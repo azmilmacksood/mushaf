@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useSurah } from '../hooks/useQuran';
+import { useSurah, useSurahList } from '../hooks/useQuran';
 import { useRecitation, RecitationProvider } from '../context/RecitationContext';
 import type { DisplayToken } from '../context/RecitationContext';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
@@ -36,14 +36,14 @@ function pageWordsToTokens(words: PageWord[]): DisplayToken[] {
 /**
  * Build the line slots (MushafLineType[]) for a single page,
  * merging selected-surah tokens with boundary fill-in words,
- * and inserting Bismillah / surah headers at surah boundaries.
+ * and inserting Bismillah / surah headers at ALL surah boundaries.
  */
 function buildPageLineSlots(
   pageNum: number,
   surahTokens: DisplayToken[],
   boundaryWords: PageWord[] | undefined,
   selectedChapter: number,
-  surahName: string,
+  surahNameMap: Map<number, string>,
 ): MushafLineType[] {
   // Collect all tokens for this page, keyed by line number
   const lineMap = new Map<number, DisplayToken[]>();
@@ -65,46 +65,50 @@ function buildPageLineSlots(
     }
   }
 
-  // Detect which lines have surah starts that need Bismillah
-  // A surah starts where the first word of the selected chapter appears on this page
-  const surahTokensOnPage = surahTokens.filter((t) => t.page_number === pageNum);
-  const firstSurahLine = surahTokensOnPage.length > 0
-    ? Math.min(...surahTokensOnPage.map((t) => t.line_number))
-    : -1;
+  // Detect ALL surah starts on this page by finding each chapter's first line
+  const chapterFirstLine = new Map<number, number>();
 
-  // Also detect other surah starts on this page (from boundary data)
-  const otherSurahStarts = new Set<number>();
+  for (const t of surahTokens) {
+    if (t.page_number !== pageNum || !t.chapterNumber) continue;
+    const cur = chapterFirstLine.get(t.chapterNumber);
+    if (cur === undefined || t.line_number < cur) {
+      chapterFirstLine.set(t.chapterNumber, t.line_number);
+    }
+  }
   if (boundaryWords) {
-    let prevCh = -1;
     for (const w of boundaryWords) {
-      if (w.chapterNumber !== prevCh && w.chapterNumber !== selectedChapter) {
-        // Find the first line of this other chapter on this page
-        const firstLine = Math.min(
-          ...boundaryWords
-            .filter((bw) => bw.chapterNumber === w.chapterNumber)
-            .map((bw) => bw.line_number)
-        );
-        otherSurahStarts.add(firstLine);
+      const cur = chapterFirstLine.get(w.chapterNumber);
+      if (cur === undefined || w.line_number < cur) {
+        chapterFirstLine.set(w.chapterNumber, w.line_number);
       }
-      prevCh = w.chapterNumber;
+    }
+  }
+
+  // Sort chapters by their first line on this page
+  const chaptersInOrder = [...chapterFirstLine.entries()].sort((a, b) => a[1] - b[1]);
+
+  // Any chapter that isn't the first on the page is a surah start needing header/Bismillah
+  const headerLines = new Map<number, MushafLineType>();
+  for (let i = 1; i < chaptersInOrder.length; i++) {
+    const [chapter, firstLine] = chaptersInOrder[i];
+    const name = surahNameMap.get(chapter) ?? `سورة ${chapter}`;
+    if (!NO_BISMILLAH_CHAPTERS.has(chapter)) {
+      headerLines.set(firstLine - 1, { kind: 'bismillah' });
+      headerLines.set(firstLine - 2, { kind: 'surahHeader', surahName: name });
+    } else {
+      // At-Tawbah (9) has no Bismillah — just header
+      headerLines.set(firstLine - 1, { kind: 'surahHeader', surahName: name });
     }
   }
 
   // Build 15 line slots
   const slots: MushafLineType[] = [];
-  const needsBismillah = firstSurahLine > 1 && !NO_BISMILLAH_CHAPTERS.has(selectedChapter);
-
   for (let line = 1; line <= LINES_PER_PAGE; line++) {
-    // Insert surah header + Bismillah just before the selected surah's first line
-    if (needsBismillah && line === firstSurahLine - 1) {
-      slots.push({ kind: 'bismillah' });
+    const special = headerLines.get(line);
+    if (special) {
+      slots.push(special);
       continue;
     }
-    if (needsBismillah && line === firstSurahLine - 2) {
-      slots.push({ kind: 'surahHeader', surahName });
-      continue;
-    }
-
     const tokens = lineMap.get(line);
     if (tokens && tokens.length > 0) {
       slots.push({ kind: 'words', tokens });
@@ -119,8 +123,16 @@ function buildPageLineSlots(
 function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
   const navigate = useNavigate();
   const { data, loading, error } = useSurah(surahNumber);
+  const { surahs: surahList } = useSurahList();
   const { chapterAudio, loading: audioLoading } = useChapterAudio(surahNumber);
   const { state, loadAyahs, reset, revealWordManually } = useRecitation();
+
+  // Build chapter-number → Arabic-name lookup for all surahs
+  const surahNameMap = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const s of surahList) map.set(s.number, s.name);
+    return map;
+  }, [surahList]);
 
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
   const [activeWordIndex, setActiveWordIndex] = useState<number>(-1);
@@ -176,10 +188,10 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
         state.tokens,
         boundaryPages.get(pageNum),
         surahNumber,
-        data.meta.name,
+        surahNameMap,
       ),
     }));
-  }, [pageRange, state.tokens, boundaryPages, surahNumber, data]);
+  }, [pageRange, state.tokens, boundaryPages, surahNumber, data, surahNameMap]);
 
   // Collect unique page numbers for QCF font loading
   const fontPageNumbers = useMemo(

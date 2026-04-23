@@ -56,7 +56,11 @@ export function MushafPage({
           if (slot.kind === 'surahHeader') {
             return (
               <div key={idx} className="mushaf-line mushaf-surah-header">
-                <span>{slot.surahName}</span>
+                <div className="surah-header-frame">
+                  <span className="surah-header-ornament">❦</span>
+                  <span className="surah-header-name">{slot.surahName}</span>
+                  <span className="surah-header-ornament">❦</span>
+                </div>
               </div>
             );
           }
@@ -64,7 +68,7 @@ export function MushafPage({
           if (slot.kind === 'bismillah') {
             return (
               <div key={idx} className="mushaf-line mushaf-bismillah">
-                <span>بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</span>
+                <span className="bismillah-text">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</span>
               </div>
             );
           }

@@ -37,21 +37,52 @@ body {
   visibility: hidden;
 }
 
-/* Surah header banner */
+/* Surah header banner — ornamental cartouche */
 .mushaf-surah-header {
   justify-content: center !important;
-  background: linear-gradient(90deg, transparent, rgba(120, 53, 15, 0.08), transparent);
-  border-top: 1px solid rgba(120, 53, 15, 0.15);
-  border-bottom: 1px solid rgba(120, 53, 15, 0.15);
-  font-family: var(--font-arabic);
-  font-size: 16px;
-  color: rgba(120, 53, 15, 0.7);
+  padding: 0 16px;
 }
 
-/* Bismillah line */
+.surah-header-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 20px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(120, 53, 15, 0.06) 15%,
+    rgba(120, 53, 15, 0.1) 50%,
+    rgba(120, 53, 15, 0.06) 85%,
+    transparent 100%
+  );
+  border: 1px solid rgba(120, 53, 15, 0.2);
+  border-radius: 24px;
+}
+
+.surah-header-name {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  font-weight: 600;
+  color: rgba(120, 53, 15, 0.85);
+  white-space: nowrap;
+}
+
+.surah-header-ornament {
+  font-size: 14px;
+  color: rgba(120, 53, 15, 0.35);
+}
+
+/* Bismillah line — elegant centered */
 .mushaf-bismillah {
   justify-content: center !important;
+}
+
+.bismillah-text {
   font-family: var(--font-arabic);
   font-size: 22px;
   color: #1a1a1a;
+  letter-spacing: 1px;
 }
