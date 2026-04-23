@@ -36,3 +36,22 @@ body {
 .mushaf-line:empty {
   visibility: hidden;
 }
+
+/* Surah header banner */
+.mushaf-surah-header {
+  justify-content: center !important;
+  background: linear-gradient(90deg, transparent, rgba(120, 53, 15, 0.08), transparent);
+  border-top: 1px solid rgba(120, 53, 15, 0.15);
+  border-bottom: 1px solid rgba(120, 53, 15, 0.15);
+  font-family: var(--font-arabic);
+  font-size: 16px;
+  color: rgba(120, 53, 15, 0.7);
+}
+
+/* Bismillah line */
+.mushaf-bismillah {
+  justify-content: center !important;
+  font-family: var(--font-arabic);
+  font-size: 22px;
+  color: #1a1a1a;
+}

@@ -139,3 +139,45 @@ export async function fetchSurah(number: number): Promise<SurahData> {
     ayahs,
   };
 }
+
+// ── Page-level word fetch (for boundary pages) ──────────────────────────────
+
+export interface PageWord {
+  chapterNumber: number;
+  verseNumber: number;
+  verse_key: string;
+  position: number;
+  text_uthmani: string;
+  code_v2: string;
+  line_number: number;
+  page_number: number;
+  char_type_name: 'word' | 'end' | 'pause';
+}
+
+export async function fetchPageWords(pageNumber: number): Promise<PageWord[]> {
+  const res = await fetch(
+    `${BASE_URL}/verses/by_page/${pageNumber}?words=true&word_fields=text_uthmani,code_v2,line_number,page_number&per_page=300`
+  );
+  if (!res.ok) throw new Error(`Failed to fetch page ${pageNumber}`);
+  const json = await res.json();
+  const words: PageWord[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const v of json.verses) {
+    const [ch, vs] = (v.verse_key as string).split(':').map(Number);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const w of v.words) {
+      words.push({
+        chapterNumber: ch,
+        verseNumber: vs,
+        verse_key: v.verse_key,
+        position: w.position,
+        text_uthmani: w.text_uthmani ?? '',
+        code_v2: w.code_v2 ?? '',
+        line_number: w.line_number,
+        page_number: w.page_number,
+        char_type_name: w.char_type_name,
+      });
+    }
+  }
+  return words;
+}

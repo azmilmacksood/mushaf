@@ -2,10 +2,119 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSurah } from '../hooks/useQuran';
 import { useRecitation, RecitationProvider } from '../context/RecitationContext';
+import type { DisplayToken } from '../context/RecitationContext';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
-import { useChapterAudio } from '../hooks/useQuran';
+import { useChapterAudio, usePageWords } from '../hooks/useQuran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { MushafPage } from './MushafPage';
+import type { MushafLineType } from './MushafPage';
+import type { PageWord } from '../api/quran';
+
+const LINES_PER_PAGE = 15;
+// Surah At-Tawbah (9) has no Bismillah; Al-Fatihah (1) IS the Bismillah
+const NO_BISMILLAH_CHAPTERS = new Set([1, 9]);
+
+/**
+ * Convert PageWord[] (from other surahs) into display-only DisplayTokens.
+ */
+function pageWordsToTokens(words: PageWord[]): DisplayToken[] {
+  return words.map((w) => ({
+    text: w.text_uthmani,
+    code_v2: w.code_v2,
+    line_number: w.line_number,
+    page_number: w.page_number,
+    char_type: w.char_type_name,
+    chapterNumber: w.chapterNumber,
+    verseNumber: w.verseNumber,
+    verseKey: w.verse_key,
+    wordPosition: w.position,
+    recitationIndex: null,
+    revealed: false,
+  }));
+}
+
+/**
+ * Build the line slots (MushafLineType[]) for a single page,
+ * merging selected-surah tokens with boundary fill-in words,
+ * and inserting Bismillah / surah headers at surah boundaries.
+ */
+function buildPageLineSlots(
+  pageNum: number,
+  surahTokens: DisplayToken[],
+  boundaryWords: PageWord[] | undefined,
+  selectedChapter: number,
+  surahName: string,
+): MushafLineType[] {
+  // Collect all tokens for this page, keyed by line number
+  const lineMap = new Map<number, DisplayToken[]>();
+
+  // Add selected surah tokens
+  for (const t of surahTokens) {
+    if (t.page_number !== pageNum) continue;
+    if (!lineMap.has(t.line_number)) lineMap.set(t.line_number, []);
+    lineMap.get(t.line_number)!.push(t);
+  }
+
+  // Add fill-in tokens from boundary page data (other surahs only)
+  if (boundaryWords) {
+    const fillIn = boundaryWords.filter((w) => w.chapterNumber !== selectedChapter);
+    const fillTokens = pageWordsToTokens(fillIn);
+    for (const t of fillTokens) {
+      if (!lineMap.has(t.line_number)) lineMap.set(t.line_number, []);
+      lineMap.get(t.line_number)!.push(t);
+    }
+  }
+
+  // Detect which lines have surah starts that need Bismillah
+  // A surah starts where the first word of the selected chapter appears on this page
+  const surahTokensOnPage = surahTokens.filter((t) => t.page_number === pageNum);
+  const firstSurahLine = surahTokensOnPage.length > 0
+    ? Math.min(...surahTokensOnPage.map((t) => t.line_number))
+    : -1;
+
+  // Also detect other surah starts on this page (from boundary data)
+  const otherSurahStarts = new Set<number>();
+  if (boundaryWords) {
+    let prevCh = -1;
+    for (const w of boundaryWords) {
+      if (w.chapterNumber !== prevCh && w.chapterNumber !== selectedChapter) {
+        // Find the first line of this other chapter on this page
+        const firstLine = Math.min(
+          ...boundaryWords
+            .filter((bw) => bw.chapterNumber === w.chapterNumber)
+            .map((bw) => bw.line_number)
+        );
+        otherSurahStarts.add(firstLine);
+      }
+      prevCh = w.chapterNumber;
+    }
+  }
+
+  // Build 15 line slots
+  const slots: MushafLineType[] = [];
+  const needsBismillah = firstSurahLine > 1 && !NO_BISMILLAH_CHAPTERS.has(selectedChapter);
+
+  for (let line = 1; line <= LINES_PER_PAGE; line++) {
+    // Insert surah header + Bismillah just before the selected surah's first line
+    if (needsBismillah && line === firstSurahLine - 1) {
+      slots.push({ kind: 'bismillah' });
+      continue;
+    }
+    if (needsBismillah && line === firstSurahLine - 2) {
+      slots.push({ kind: 'surahHeader', surahName });
+      continue;
+    }
+
+    const tokens = lineMap.get(line);
+    if (tokens && tokens.length > 0) {
+      slots.push({ kind: 'words', tokens });
+    } else {
+      slots.push({ kind: 'empty' });
+    }
+  }
+
+  return slots;
+}
 
 function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
   const navigate = useNavigate();
@@ -35,41 +144,60 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
     }
   }, [data, loadAyahs]);
 
-  // Group tokens by page → line
-  const pages = useMemo(() => {
-    const pageMap = new Map<number, Map<number, DisplayToken[]>>();
-    for (const token of state.tokens) {
-      if (!pageMap.has(token.page_number)) {
-        pageMap.set(token.page_number, new Map());
-      }
-      const lineMap = pageMap.get(token.page_number)!;
-      if (!lineMap.has(token.line_number)) {
-        lineMap.set(token.line_number, []);
-      }
-      lineMap.get(token.line_number)!.push(token);
-    }
-    return Array.from(pageMap.entries())
-      .sort(([a], [b]) => a - b)
-      .map(([pageNum, lines]) => ({ pageNum, lines }));
-  }, [state.tokens]);
+  // Determine page range and boundary pages to fetch
+  const { pageRange, boundaryPageNumbers } = useMemo(() => {
+    if (!data) return { pageRange: [] as number[], boundaryPageNumbers: [] as number[] };
+    const [startPage, endPage] = data.meta.pages;
+    const range: number[] = [];
+    for (let p = startPage; p <= endPage; p++) range.push(p);
+
+    // Boundary pages: first and last if they might have other-surah content
+    const boundaries: number[] = [];
+    // First page: if surah starts mid-page (first word line > 1)
+    const firstWordLine = data.ayahs[0]?.words[0]?.line_number ?? 1;
+    if (firstWordLine > 1) boundaries.push(startPage);
+    // Last page: check if surah ends before line 15
+    const lastAyah = data.ayahs[data.ayahs.length - 1];
+    const lastWordLine = lastAyah?.words[lastAyah.words.length - 1]?.line_number ?? 15;
+    if (lastWordLine < 15 && endPage !== startPage) boundaries.push(endPage);
+
+    return { pageRange: range, boundaryPageNumbers: [...new Set(boundaries)] };
+  }, [data]);
+
+  const { pages: boundaryPages } = usePageWords(boundaryPageNumbers);
+
+  // Build display pages with boundary fill-in and Bismillah
+  const displayPages = useMemo(() => {
+    if (!data || state.tokens.length === 0) return [];
+    return pageRange.map((pageNum) => ({
+      pageNum,
+      lineSlots: buildPageLineSlots(
+        pageNum,
+        state.tokens,
+        boundaryPages.get(pageNum),
+        surahNumber,
+        data.meta.name,
+      ),
+    }));
+  }, [pageRange, state.tokens, boundaryPages, surahNumber, data]);
 
   // Collect unique page numbers for QCF font loading
-  const pageNumbers = useMemo(
-    () => pages.map((p) => p.pageNum),
-    [pages]
+  const fontPageNumbers = useMemo(
+    () => displayPages.map((p) => p.pageNum),
+    [displayPages]
   );
-  const loadedFontPages = useQcfFont(pageNumbers);
+  const loadedFontPages = useQcfFont(fontPageNumbers);
 
   // Auto-advance page when the active word moves to the next page
   useEffect(() => {
-    if (pages.length === 0 || activeWordIndex < 0) return;
+    if (displayPages.length === 0 || activeWordIndex < 0) return;
     const activeToken = state.tokens.find(t => t.recitationIndex === activeWordIndex);
     if (!activeToken) return;
-    const targetPageIdx = pages.findIndex(p => p.pageNum === activeToken.page_number);
+    const targetPageIdx = displayPages.findIndex(p => p.pageNum === activeToken.page_number);
     if (targetPageIdx >= 0 && targetPageIdx !== currentPageIdx) {
       setCurrentPageIdx(targetPageIdx);
     }
-  }, [activeWordIndex, state.tokens, pages, currentPageIdx]);
+  }, [activeWordIndex, state.tokens, displayPages, currentPageIdx]);
 
   if (loading) {
     return (
@@ -87,7 +215,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
     );
   }
 
-  const currentPage = pages[currentPageIdx];
+  const currentPage = displayPages[currentPageIdx];
   const isPlaying = audioStatus === 'playing';
   const isAudioReady = !!chapterAudio && !audioLoading;
 
@@ -124,7 +252,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
             Words: {state.revealedCount} / {state.totalRecitableWords}
           </span>
           <span>
-            Page {currentPage?.pageNum ?? '–'} · {currentPageIdx + 1} of {pages.length}
+            Page {currentPage?.pageNum ?? '–'} · {currentPageIdx + 1} of {displayPages.length}
           </span>
         </div>
         <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
@@ -141,8 +269,9 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
       {currentPage && (
         <MushafPage
           pageNumber={currentPage.pageNum}
-          lines={currentPage.lines}
+          lineSlots={currentPage.lineSlots}
           activeRecitationIndex={activeWordIndex}
+          selectedChapter={surahNumber}
           onWordClick={revealWordManually}
           surahName={data.meta.name}
           isFontLoaded={loadedFontPages.has(currentPage.pageNum)}
@@ -150,7 +279,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
       )}
 
       {/* Page navigation */}
-      {pages.length > 1 && (
+      {displayPages.length > 1 && (
         <div className="flex justify-center gap-4 mt-2 mb-4" dir="ltr">
           <button
             onClick={() => setCurrentPageIdx(Math.max(0, currentPageIdx - 1))}
@@ -160,8 +289,8 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
             ← Previous Page
           </button>
           <button
-            onClick={() => setCurrentPageIdx(Math.min(pages.length - 1, currentPageIdx + 1))}
-            disabled={currentPageIdx === pages.length - 1}
+            onClick={() => setCurrentPageIdx(Math.min(displayPages.length - 1, currentPageIdx + 1))}
+            disabled={currentPageIdx === displayPages.length - 1}
             className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-300 shadow-sm disabled:opacity-30 hover:bg-gray-50 transition-colors"
           >
             Next Page →

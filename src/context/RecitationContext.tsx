@@ -16,6 +16,7 @@ export interface DisplayToken {
   line_number: number;
   page_number: number;
   char_type: 'word' | 'end' | 'pause';
+  chapterNumber: number;
   verseNumber: number;
   verseKey: string;
   wordPosition: number;
@@ -43,6 +44,7 @@ function buildTokens(ayahs: Ayah[]): DisplayToken[] {
   const tokens: DisplayToken[] = [];
   let recitationIdx = 0;
   for (const ayah of ayahs) {
+    const chNum = parseInt(ayah.verse_key.split(':')[0], 10);
     for (const word of ayah.words) {
       const isRecitable = word.char_type_name === 'word';
       tokens.push({
@@ -51,6 +53,7 @@ function buildTokens(ayahs: Ayah[]): DisplayToken[] {
         line_number: word.line_number,
         page_number: word.page_number,
         char_type: word.char_type_name,
+        chapterNumber: chNum,
         verseNumber: ayah.number,
         verseKey: ayah.verse_key,
         wordPosition: word.position,
