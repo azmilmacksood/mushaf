@@ -16,6 +16,8 @@ export interface DisplayToken {
   page_number: number;
   char_type: 'word' | 'end' | 'pause';
   verseNumber: number;
+  verseKey: string;
+  wordPosition: number;
   /** Index into the recitationWords array, or null for non-recitable tokens */
   recitationIndex: number | null;
   revealed: boolean;
@@ -48,6 +50,8 @@ function buildTokens(ayahs: Ayah[]): DisplayToken[] {
         page_number: word.page_number,
         char_type: word.char_type_name,
         verseNumber: ayah.number,
+        verseKey: ayah.verse_key,
+        wordPosition: word.position,
         recitationIndex: isRecitable ? recitationIdx : null,
         revealed: false,
       });

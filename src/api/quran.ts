@@ -45,6 +45,61 @@ export async function fetchSurahList(): Promise<SurahMeta[]> {
   }));
 }
 
+// ── Audio timing data ────────────────────────────────────────────────────────
+
+export interface WordSegment {
+  wordPosition: number; // 1-based position within the verse
+  startMs: number;
+  endMs: number;
+}
+
+export interface VerseTiming {
+  verseKey: string;
+  timestampFrom: number;
+  timestampTo: number;
+  segments: WordSegment[];
+}
+
+export interface ChapterAudio {
+  audioUrl: string;
+  duration: number;
+  verseTimings: VerseTiming[];
+}
+
+const AUDIO_CDN = 'https://api.qurancdn.com/api/qdc/audio/reciters';
+const DEFAULT_RECITER_ID = 7; // Mishary Alafasy
+
+export async function fetchChapterAudio(
+  chapterNumber: number,
+  reciterId = DEFAULT_RECITER_ID
+): Promise<ChapterAudio> {
+  const res = await fetch(
+    `${AUDIO_CDN}/${reciterId}/audio_files?chapter=${chapterNumber}&segments=true`
+  );
+  if (!res.ok) throw new Error(`Failed to fetch audio for chapter ${chapterNumber}`);
+  const json = await res.json();
+  const file = json.audio_files[0];
+  return {
+    audioUrl: file.audio_url,
+    duration: file.duration,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    verseTimings: file.verse_timings.map((vt: any) => ({
+      verseKey: vt.verse_key,
+      timestampFrom: vt.timestamp_from,
+      timestampTo: vt.timestamp_to,
+      // Filter out malformed segments (some have only 1 element)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      segments: (vt.segments as any[][])
+        .filter((s: number[]) => s.length >= 3)
+        .map((s: number[]) => ({
+          wordPosition: s[0],
+          startMs: s[1],
+          endMs: s[2],
+        })),
+    })),
+  };
+}
+
 export async function fetchSurah(number: number): Promise<SurahData> {
   const res = await fetch(
     `${BASE_URL}/verses/by_chapter/${number}?language=ar&words=true&word_fields=text_uthmani,line_number,page_number&per_page=300`

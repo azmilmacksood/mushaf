@@ -1,23 +1,30 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSurah } from '../hooks/useQuran';
 import { useRecitation, RecitationProvider } from '../context/RecitationContext';
-import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import { useAudioPlayer } from '../hooks/useAudioPlayer';
+import { useChapterAudio } from '../hooks/useQuran';
 import { MushafPage } from './MushafPage';
-import { MicButton } from './MicButton';
-import type { DisplayToken } from '../context/RecitationContext';
 
 function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
   const navigate = useNavigate();
   const { data, loading, error } = useSurah(surahNumber);
-  const { state, loadAyahs, handleSpokenWord, reset, revealWordManually } =
-    useRecitation();
-
-  const { status, start, stop } = useSpeechRecognition({
-    onWord: handleSpokenWord,
-  });
+  const { chapterAudio, loading: audioLoading } = useChapterAudio(surahNumber);
+  const { state, loadAyahs, reset, revealWordManually } = useRecitation();
 
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
+  const [activeWordIndex, setActiveWordIndex] = useState<number>(-1);
+
+  const onHighlightWord = useCallback((recitationIndex: number) => {
+    revealWordManually(recitationIndex);
+    setActiveWordIndex(recitationIndex);
+  }, [revealWordManually]);
+
+  const { status: audioStatus, play, pause, stop: stopAudio } = useAudioPlayer({
+    chapterAudio,
+    tokens: state.tokens,
+    onHighlightWord,
+  });
 
   // Load ayahs when data arrives
   useEffect(() => {
@@ -45,18 +52,16 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
       .map(([pageNum, lines]) => ({ pageNum, lines }));
   }, [state.tokens]);
 
-  // Auto-advance page when the expected word moves to the next page
+  // Auto-advance page when the active word moves to the next page
   useEffect(() => {
-    if (pages.length === 0) return;
-    const nextToken = state.tokens.find(
-      t => t.recitationIndex === state.expectedRecitationIndex
-    );
-    if (!nextToken) return;
-    const targetPageIdx = pages.findIndex(p => p.pageNum === nextToken.page_number);
+    if (pages.length === 0 || activeWordIndex < 0) return;
+    const activeToken = state.tokens.find(t => t.recitationIndex === activeWordIndex);
+    if (!activeToken) return;
+    const targetPageIdx = pages.findIndex(p => p.pageNum === activeToken.page_number);
     if (targetPageIdx >= 0 && targetPageIdx !== currentPageIdx) {
       setCurrentPageIdx(targetPageIdx);
     }
-  }, [state.expectedRecitationIndex, state.tokens, pages, currentPageIdx]);
+  }, [activeWordIndex, state.tokens, pages, currentPageIdx]);
 
   if (loading) {
     return (
@@ -75,6 +80,8 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
   }
 
   const currentPage = pages[currentPageIdx];
+  const isPlaying = audioStatus === 'playing';
+  const isAudioReady = !!chapterAudio && !audioLoading;
 
   return (
     <div className="min-h-screen bg-stone-100 pb-28">
@@ -82,7 +89,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
       <div className="bg-emerald-800 text-white py-4 px-4 shadow-md" dir="ltr">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <button
-            onClick={() => { stop(); navigate('/'); }}
+            onClick={() => { stopAudio(); navigate('/'); }}
             className="text-emerald-200 hover:text-white transition-colors"
           >
             ← Back
@@ -94,20 +101,13 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
             </div>
           </div>
           <button
-            onClick={reset}
+            onClick={() => { stopAudio(); reset(); setActiveWordIndex(-1); }}
             className="text-emerald-200 hover:text-white transition-colors text-sm"
           >
             Reset
           </button>
         </div>
       </div>
-
-      {/* Browser support warning */}
-      {status === 'unsupported' && (
-        <div className="bg-orange-100 border-b border-orange-300 text-orange-800 text-sm px-4 py-2 text-center" dir="ltr">
-          ⚠️ Speech recognition is not supported in your browser. Use Chrome or Edge. You can still tap words to reveal them.
-        </div>
-      )}
 
       {/* Progress bar */}
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-1" dir="ltr">
@@ -134,7 +134,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
         <MushafPage
           pageNumber={currentPage.pageNum}
           lines={currentPage.lines}
-          expectedRecitationIndex={state.expectedRecitationIndex}
+          activeRecitationIndex={activeWordIndex}
           onWordClick={revealWordManually}
           surahName={data.meta.name}
         />
@@ -167,7 +167,34 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
         </div>
       )}
 
-      <MicButton status={status} onStart={start} onStop={stop} />
+      {/* Audio player FAB */}
+      <button
+        onClick={isPlaying ? pause : play}
+        disabled={!isAudioReady}
+        className={[
+          'fixed bottom-8 right-8 z-50 flex items-center gap-2 px-5 py-3 rounded-full text-white font-semibold shadow-lg transition-all',
+          !isAudioReady
+            ? 'bg-gray-400 cursor-not-allowed'
+            : isPlaying
+            ? 'bg-red-500 hover:bg-red-600 ring-4 ring-red-300 animate-pulse'
+            : 'bg-emerald-600 hover:bg-emerald-700',
+        ].join(' ')}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+          {isPlaying ? (
+            <>{/* Pause icon */}
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </>
+          ) : (
+            /* Play icon */
+            <path d="M8 5v14l11-7z" />
+          )}
+        </svg>
+        <span dir="ltr">
+          {audioLoading ? 'Loading…' : audioStatus === 'loading' ? 'Buffering…' : isPlaying ? 'Pause' : 'Play Recitation'}
+        </span>
+      </button>
     </div>
   );
 }

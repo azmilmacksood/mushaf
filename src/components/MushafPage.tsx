@@ -4,7 +4,7 @@ import { WordToken } from './WordToken';
 interface MushafPageProps {
   pageNumber: number;
   lines: Map<number, DisplayToken[]>;
-  expectedRecitationIndex: number;
+  activeRecitationIndex: number;
   onWordClick: (recitationIndex: number) => void;
   surahName?: string;
 }
@@ -12,7 +12,7 @@ interface MushafPageProps {
 export function MushafPage({
   pageNumber,
   lines,
-  expectedRecitationIndex,
+  activeRecitationIndex,
   onWordClick,
   surahName,
 }: MushafPageProps) {
@@ -45,7 +45,7 @@ export function MushafPage({
                 <WordToken
                   key={i}
                   token={token}
-                  isNext={token.recitationIndex === expectedRecitationIndex}
+                  isActive={token.recitationIndex === activeRecitationIndex}
                   onClick={() =>
                     token.recitationIndex !== null && onWordClick(token.recitationIndex)
                   }

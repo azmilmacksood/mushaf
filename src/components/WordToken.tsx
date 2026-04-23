@@ -2,11 +2,11 @@ import type { DisplayToken } from '../context/RecitationContext';
 
 interface WordTokenProps {
   token: DisplayToken;
-  isNext: boolean;
+  isActive: boolean;
   onClick: () => void;
 }
 
-export function WordToken({ token, isNext, onClick }: WordTokenProps) {
+export function WordToken({ token, isActive, onClick }: WordTokenProps) {
   // Verse end markers — always visible, styled as decorative medallions
   if (token.char_type === 'end') {
     return (
@@ -26,13 +26,13 @@ export function WordToken({ token, isNext, onClick }: WordTokenProps) {
       onClick={isRecitable ? onClick : undefined}
       title={isRecitable && !token.revealed ? 'Click to reveal' : undefined}
       className={[
-        'inline-block select-none transition-all duration-500',
+        'inline-block select-none transition-all duration-300',
         isRecitable && !token.revealed ? 'cursor-pointer' : '',
-        token.revealed || !isRecitable
+        isActive
+          ? 'text-white bg-emerald-600 rounded px-0.5'
+          : token.revealed
           ? 'text-gray-900 opacity-100'
-          : isNext
-          ? 'text-transparent bg-amber-200/60 rounded opacity-100 animate-pulse'
-          : 'text-transparent bg-gray-200/60 rounded opacity-80 hover:bg-amber-50',
+          : 'text-gray-900 opacity-100',
       ].join(' ')}
     >
       {token.text}
