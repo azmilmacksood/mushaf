@@ -7,6 +7,7 @@ export type MushafLineType =
   | { kind: 'words'; tokens: DisplayToken[] }
   | { kind: 'bismillah' }
   | { kind: 'surahHeader'; surahName: string }
+  | { kind: 'surahBismillah'; surahName: string } // combined header + Bismillah (1 line)
   | { kind: 'empty' };
 
 interface MushafPageProps {
@@ -60,6 +61,21 @@ export function MushafPage({
                   <span className="surah-header-ornament">❦</span>
                   <span className="surah-header-name">{slot.surahName}</span>
                   <span className="surah-header-ornament">❦</span>
+                </div>
+              </div>
+            );
+          }
+
+          if (slot.kind === 'surahBismillah') {
+            return (
+              <div key={idx} className="mushaf-line mushaf-surah-bismillah-combined">
+                <div className="surah-bismillah-combined-inner">
+                  <div className="surah-header-frame">
+                    <span className="surah-header-ornament">❦</span>
+                    <span className="surah-header-name">{slot.surahName}</span>
+                    <span className="surah-header-ornament">❦</span>
+                  </div>
+                  <span className="bismillah-inline">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</span>
                 </div>
               </div>
             );

@@ -65,8 +65,9 @@ function buildPageLineSlots(
     }
   }
 
-  // Detect ALL surah starts on this page by finding each chapter's first line
+  // Track each chapter's first content line and whether verse 1 appears on this page
   const chapterFirstLine = new Map<number, number>();
+  const chapterHasVerse1 = new Set<number>();
 
   for (const t of surahTokens) {
     if (t.page_number !== pageNum || !t.chapterNumber) continue;
@@ -74,6 +75,7 @@ function buildPageLineSlots(
     if (cur === undefined || t.line_number < cur) {
       chapterFirstLine.set(t.chapterNumber, t.line_number);
     }
+    if (t.verseKey?.endsWith(':1')) chapterHasVerse1.add(t.chapterNumber);
   }
   if (boundaryWords) {
     for (const w of boundaryWords) {
@@ -81,23 +83,47 @@ function buildPageLineSlots(
       if (cur === undefined || w.line_number < cur) {
         chapterFirstLine.set(w.chapterNumber, w.line_number);
       }
+      if (w.verse_key?.endsWith(':1')) chapterHasVerse1.add(w.chapterNumber);
     }
   }
 
   // Sort chapters by their first line on this page
   const chaptersInOrder = [...chapterFirstLine.entries()].sort((a, b) => a[1] - b[1]);
 
-  // Any chapter that isn't the first on the page is a surah start needing header/Bismillah
+  // Determine which chapters need surah header / Bismillah decorations.
+  // A chapter needs decorations if:
+  //   (a) it's not the first chapter on the page (multi-chapter transition), OR
+  //   (b) it IS the first chapter but verse 1 is present and first line > 1
+  //       (solo surah start at top of page with reserved header lines)
   const headerLines = new Map<number, MushafLineType>();
-  for (let i = 1; i < chaptersInOrder.length; i++) {
+
+  for (let i = 0; i < chaptersInOrder.length; i++) {
     const [chapter, firstLine] = chaptersInOrder[i];
+    const isTransition = i > 0; // not the first chapter on the page
+    const isSoloStart = i === 0 && chapterHasVerse1.has(chapter) && firstLine > 1;
+
+    if (!isTransition && !isSoloStart) continue;
+    if (NO_BISMILLAH_CHAPTERS.has(chapter)) {
+      // At-Tawbah (9) / Al-Fatihah (1) — just header, no Bismillah
+      headerLines.set(firstLine - 1, {
+        kind: 'surahHeader',
+        surahName: surahNameMap.get(chapter) ?? `سورة ${chapter}`,
+      });
+      continue;
+    }
+
     const name = surahNameMap.get(chapter) ?? `سورة ${chapter}`;
-    if (!NO_BISMILLAH_CHAPTERS.has(chapter)) {
-      headerLines.set(firstLine - 1, { kind: 'bismillah' });
+    const emptyLinesAbove = firstLine - 1 - (i > 0
+      ? (chaptersInOrder[i - 1][1] + countChapterLines(chaptersInOrder[i - 1][0], pageNum, lineMap))
+      : 0);
+
+    if (emptyLinesAbove >= 2) {
+      // 2+ lines available: separate header and Bismillah
       headerLines.set(firstLine - 2, { kind: 'surahHeader', surahName: name });
+      headerLines.set(firstLine - 1, { kind: 'bismillah' });
     } else {
-      // At-Tawbah (9) has no Bismillah — just header
-      headerLines.set(firstLine - 1, { kind: 'surahHeader', surahName: name });
+      // Only 1 line available: combined header + Bismillah
+      headerLines.set(firstLine - 1, { kind: 'surahBismillah', surahName: name });
     }
   }
 
@@ -118,6 +144,21 @@ function buildPageLineSlots(
   }
 
   return slots;
+}
+
+/** Count how many lines a chapter occupies on a given page */
+function countChapterLines(
+  chapter: number,
+  pageNum: number,
+  lineMap: Map<number, DisplayToken[]>,
+): number {
+  let max = 0;
+  for (const [line, tokens] of lineMap) {
+    if (tokens.some((t) => t.chapterNumber === chapter && t.page_number === pageNum)) {
+      if (line > max) max = line;
+    }
+  }
+  return max;
 }
 
 function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
