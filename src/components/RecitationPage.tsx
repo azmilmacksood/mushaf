@@ -4,6 +4,7 @@ import { useSurah } from '../hooks/useQuran';
 import { useRecitation, RecitationProvider } from '../context/RecitationContext';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { useChapterAudio } from '../hooks/useQuran';
+import { useQcfFont } from '../hooks/useQcfFont';
 import { MushafPage } from './MushafPage';
 
 function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
@@ -51,6 +52,13 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
       .sort(([a], [b]) => a - b)
       .map(([pageNum, lines]) => ({ pageNum, lines }));
   }, [state.tokens]);
+
+  // Collect unique page numbers for QCF font loading
+  const pageNumbers = useMemo(
+    () => pages.map((p) => p.pageNum),
+    [pages]
+  );
+  const loadedFontPages = useQcfFont(pageNumbers);
 
   // Auto-advance page when the active word moves to the next page
   useEffect(() => {
@@ -137,6 +145,7 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
           activeRecitationIndex={activeWordIndex}
           onWordClick={revealWordManually}
           surahName={data.meta.name}
+          isFontLoaded={loadedFontPages.has(currentPage.pageNum)}
         />
       )}
 

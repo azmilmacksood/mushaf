@@ -12,6 +12,7 @@ import { normalizeArabic } from '../utils/arabicNormalize';
 
 export interface DisplayToken {
   text: string;
+  code_v2: string;           // QCF v2 glyph character
   line_number: number;
   page_number: number;
   char_type: 'word' | 'end' | 'pause';
@@ -46,6 +47,7 @@ function buildTokens(ayahs: Ayah[]): DisplayToken[] {
       const isRecitable = word.char_type_name === 'word';
       tokens.push({
         text: word.text_uthmani,
+        code_v2: word.code_v2,
         line_number: word.line_number,
         page_number: word.page_number,
         char_type: word.char_type_name,

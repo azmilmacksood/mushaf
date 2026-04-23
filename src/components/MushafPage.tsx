@@ -7,6 +7,7 @@ interface MushafPageProps {
   activeRecitationIndex: number;
   onWordClick: (recitationIndex: number) => void;
   surahName?: string;
+  isFontLoaded: boolean;
 }
 
 export function MushafPage({
@@ -15,6 +16,7 @@ export function MushafPage({
   activeRecitationIndex,
   onWordClick,
   surahName,
+  isFontLoaded,
 }: MushafPageProps) {
   const sortedLineNumbers = Array.from(lines.keys()).sort((a, b) => a - b);
 
@@ -39,13 +41,14 @@ export function MushafPage({
           return (
             <div
               key={lineNum}
-              className="flex justify-between items-baseline font-arabic leading-[3.2rem] text-[1.65rem]"
+              className="flex justify-between items-baseline leading-[3.6rem]"
             >
               {tokens.map((token, i) => (
                 <WordToken
                   key={i}
                   token={token}
                   isActive={token.recitationIndex === activeRecitationIndex}
+                  isFontLoaded={isFontLoaded}
                   onClick={() =>
                     token.recitationIndex !== null && onWordClick(token.recitationIndex)
                   }
