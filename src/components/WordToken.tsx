@@ -12,12 +12,11 @@ export function WordToken({ token, isActive, isFontLoaded, onClick }: WordTokenP
   const fontFamily = getQcfFontFamily(token.page_number);
   const useQcf = isFontLoaded && token.code_v2;
 
-  // Verse end markers — rendered with QCF glyph too
   if (token.char_type === 'end') {
     return (
       <span
-        className="inline-flex items-center justify-center select-none"
-        style={useQcf ? { fontFamily, fontSize: '1.8rem' } : { fontSize: '0.85em' }}
+        className="select-none"
+        style={useQcf ? { fontFamily } : { fontSize: '0.85em' }}
         dangerouslySetInnerHTML={useQcf ? { __html: token.code_v2 } : undefined}
       >
         {useQcf ? undefined : token.text}
@@ -32,13 +31,11 @@ export function WordToken({ token, isActive, isFontLoaded, onClick }: WordTokenP
       onClick={isRecitable ? onClick : undefined}
       title={isRecitable && !token.revealed ? 'Click to reveal' : undefined}
       className={[
-        'inline-block select-none transition-colors duration-200',
+        'select-none transition-colors duration-200',
         isRecitable && !token.revealed ? 'cursor-pointer' : '',
-        isActive
-          ? 'text-white bg-emerald-600 rounded px-0.5'
-          : '',
+        isActive ? 'text-white bg-emerald-600 rounded' : '',
       ].join(' ')}
-      style={useQcf ? { fontFamily, fontSize: '1.8rem' } : undefined}
+      style={useQcf ? { fontFamily } : undefined}
       dangerouslySetInnerHTML={useQcf ? { __html: token.code_v2 } : undefined}
     >
       {useQcf ? undefined : token.text}

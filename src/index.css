@@ -11,3 +11,28 @@
 body {
   font-family: system-ui, sans-serif;
 }
+
+/* ── Mushaf page layout ─────────────────────────────────────── */
+
+.mushaf-page {
+  width: 100%;
+  max-width: 540px;
+}
+
+.mushaf-lines {
+  padding: 8px 24px 12px;
+}
+
+.mushaf-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  height: 46px;
+  font-size: 26px;
+  line-height: 46px;
+}
+
+/* Empty lines (no children) just hold vertical space */
+.mushaf-line:empty {
+  visibility: hidden;
+}
