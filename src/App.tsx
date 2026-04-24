@@ -10,21 +10,20 @@ import './index.css';
 function App() {
   const { surahs, loading } = useSurahList();
   const [currentPage, setCurrentPage] = useState(1);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);    // mobile overlay
+  const [rightPanelOpen, setRightPanelOpen] = useState(false); // mobile overlay
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);    // desktop collapse
+  const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false); // desktop collapse
 
   // Resource selections
-  const [translationId, setTranslationId] = useState(20); // Saheeh International
-  const [reciterId, setReciterId] = useState(7); // Mishari Alafasy
+  const [translationId, setTranslationId] = useState(20);
+  const [reciterId, setReciterId] = useState(7);
 
   const activeSurah = surahs.find(
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
 
-  // Fetch page verses + translation + audio (joined)
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
-
-  // Audio player (verse-level)
   const audio = useVerseAudioPlayer(verses);
 
   const handleSelectPage = useCallback((page: number) => {
@@ -45,11 +44,14 @@ function App() {
     );
   }
 
+  // Dynamic grid columns based on collapse state
+  const leftCol = sidebarCollapsed ? '40px' : 'auto';
+  const rightCol = rightPanelCollapsed ? '40px' : 'auto';
+
   return (
     <div className="h-screen overflow-hidden bg-stone-100 flex flex-col">
-      {/* Main content area: 3-column layout */}
-      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto' }}>
-        {/* Left sidebar toggle (mobile) */}
+      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: `${leftCol} 1fr ${rightCol}` }}>
+        {/* Mobile toggles */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="fixed top-3 left-3 z-50 lg:hidden bg-emerald-700 text-white p-2 rounded-lg shadow-md"
@@ -58,8 +60,6 @@ function App() {
             <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
           </svg>
         </button>
-
-        {/* Right panel toggle (mobile/tablet) */}
         <button
           onClick={() => setRightPanelOpen(!rightPanelOpen)}
           className="fixed top-3 right-3 z-50 xl:hidden bg-blue-700 text-white p-2 rounded-lg shadow-md"
@@ -75,7 +75,9 @@ function App() {
           currentPage={currentPage}
           activeSurah={activeSurah}
           open={sidebarOpen}
+          collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelectPage={handleSelectPage}
         />
 
@@ -88,7 +90,7 @@ function App() {
           />
         </main>
 
-        {/* Right panel: Translation / Tafsir */}
+        {/* Right panel */}
         <RightPanel
           verses={verses}
           loading={dataLoading}
@@ -98,11 +100,12 @@ function App() {
           onPlayVerse={audio.playVerse}
           onPlayFrom={audio.playFrom}
           open={rightPanelOpen}
+          collapsed={rightPanelCollapsed}
           onClose={() => setRightPanelOpen(false)}
+          onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}
         />
       </div>
 
-      {/* Bottom audio bar */}
       <AudioBar
         status={audio.status}
         activeVerseKey={audio.activeVerseKey}
