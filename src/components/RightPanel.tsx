@@ -14,6 +14,8 @@ interface RightPanelProps {
   onPlayFrom: (verseKey: string) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  open: boolean;
+  onClose: () => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -34,11 +36,13 @@ export function RightPanel({
   onPlayFrom,
   collapsed,
   onToggleCollapse,
+  open,
+  onClose,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('translation');
 
-  // Collapsed strip
-  if (collapsed) {
+  // Desktop collapsed strip (only when not open on mobile)
+  if (collapsed && !open) {
     return (
       <div
         className="h-full bg-emerald-800 flex-col items-center py-3 cursor-pointer hover:bg-emerald-700 transition-colors hidden lg:flex"
@@ -54,16 +58,33 @@ export function RightPanel({
   }
 
   return (
-    <aside className="h-full bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden hidden lg:flex" dir="ltr">
-      {/* Header */}
-      <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
-        <h2 className="text-lg font-bold tracking-tight">
-          {tab === 'translation' ? 'Translation' : 'Tafsir'}
-        </h2>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-emerald-200">
-          <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-        </svg>
-      </div>
+    <>
+      {/* Backdrop (mobile) */}
+      {open && (
+        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={onClose} />
+      )}
+
+      <aside
+        className={[
+          'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden',
+          'max-lg:fixed max-lg:right-0 max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:w-80 max-lg:transition-transform max-lg:duration-200',
+          open ? 'max-lg:translate-x-0 max-lg:flex' : 'max-lg:translate-x-full max-lg:hidden',
+          'lg:flex lg:h-full',
+        ].join(' ')}
+        dir="ltr"
+      >
+        {/* Header */}
+        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
+          <h2 className="text-lg font-bold tracking-tight">
+            {tab === 'translation' ? 'Translation' : 'Tafsir'}
+          </h2>
+          <div className="flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-emerald-200">
+              <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+            </svg>
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
+          </div>
+        </div>
 
         {/* Tabs */}
         <div className="flex border-b border-gray-200 shrink-0">
@@ -126,6 +147,7 @@ export function RightPanel({
           )}
         </div>
       </aside>
+    </>
   );
 }
 
