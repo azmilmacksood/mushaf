@@ -107,11 +107,13 @@ export function RightPanel({
   }, [navSurah, navigateToVerse]);
 
   // Auto-select first verse when page loads with no selection
+  // Also re-select when verses change and current selection isn't on this page
   useEffect(() => {
-    if (!selectedVerseKey && verses.length > 0) {
+    if (verses.length === 0) return;
+    if (!selectedVerseKey || !verses.some(v => v.verseKey === selectedVerseKey)) {
       onVerseSelect(verses[0].verseKey);
     }
-  }, [verses, selectedVerseKey, onVerseSelect]);
+  }, [verses]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sync nav dropdowns when selectedVerseKey changes (e.g. from Mushaf click)
   useEffect(() => {
