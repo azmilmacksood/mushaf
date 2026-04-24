@@ -78,7 +78,7 @@ function App() {
     ? '1fr'
     : rightPanelFullscreen
       ? '1fr'
-      : '1fr 20%';
+      : '2fr 1fr';
 
   return (
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
