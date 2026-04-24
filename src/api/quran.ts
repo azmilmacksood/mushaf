@@ -159,6 +159,39 @@ export async function fetchPageAudio(
   return map;
 }
 
+/** Verse bounding lines within a page — used to position clickable overlays */
+export interface VerseBounds {
+  verseKey: string;
+  lineStart: number;
+  lineEnd: number;
+}
+
+/** Fetch the line-number bounds (start/end) for every verse on a Mushaf page */
+export async function fetchPageVerseBounds(
+  pageNumber: number,
+  signal?: AbortSignal,
+): Promise<VerseBounds[]> {
+  const res = await fetch(
+    `${BASE_URL}/verses/by_page/${pageNumber}?words=true&fields=verse_key`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch verse bounds for page ${pageNumber}`);
+  const json = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (json.verses as any[]).map((v) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const lines: number[] = (v.words as any[])
+      .filter((w) => w.char_type_name === 'word' || w.char_type_name === 'end')
+      .map((w) => w.line_number as number)
+      .filter((n) => typeof n === 'number' && !isNaN(n));
+    return {
+      verseKey: v.verse_key as string,
+      lineStart: lines.length > 0 ? Math.min(...lines) : 1,
+      lineEnd: lines.length > 0 ? Math.max(...lines) : 1,
+    };
+  });
+}
+
 // ── Page image ───────────────────────────────────────────────────────────────
 
 /** King Fahd Complex Mushaf page images (843×1140 JPGs, CORS open) */

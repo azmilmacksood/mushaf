@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
 
@@ -8,6 +8,7 @@ interface RightPanelProps {
   verses: PageVerse[];
   loading: boolean;
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   translationId: number;
   onTranslationChange: (id: number) => void;
   onPlayVerse: (verseKey: string) => void;
@@ -30,6 +31,7 @@ export function RightPanel({
   verses,
   loading,
   activeVerseKey,
+  selectedVerseKey,
   translationId,
   onTranslationChange,
   onPlayVerse,
@@ -134,6 +136,7 @@ export function RightPanel({
             <TranslationList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              selectedVerseKey={selectedVerseKey}
               onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
             />
@@ -141,6 +144,7 @@ export function RightPanel({
             <TafsirList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              selectedVerseKey={selectedVerseKey}
               onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
             />
@@ -179,29 +183,46 @@ function TafsirSelector() {
 function TranslationList({
   verses,
   activeVerseKey,
+  selectedVerseKey,
   onPlayVerse,
   onPlayFrom,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
 }) {
+  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Auto-scroll to selected verse when it changes
+  useEffect(() => {
+    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
+      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedVerseKey]);
+
   return (
     <div className="divide-y divide-gray-100 min-w-0">
       {verses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
+        const isSelected = v.verseKey === selectedVerseKey;
         return (
           <div
             key={v.verseKey}
+            ref={(el) => { verseRefs.current[v.verseKey] = el; }}
             className={[
               'px-3 py-3 transition-colors min-w-0',
               isActive ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-200' : '',
+              isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
             ].join(' ')}
           >
             {/* Verse header with play buttons */}
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+              <span className={[
+                'text-xs font-semibold px-2 py-0.5 rounded-full',
+                isSelected ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100',
+              ].join(' ')}>
                 {v.verseKey}
               </span>
               <div className="flex gap-1">
@@ -245,11 +266,13 @@ function TranslationList({
 function TafsirList({
   verses,
   activeVerseKey,
+  selectedVerseKey,
   onPlayVerse,
   onPlayFrom,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
 }) {
@@ -257,6 +280,14 @@ function TafsirList({
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
   const [tafsirLoading, setTafsirLoading] = useState<string | null>(null);
   const [selectedTafsir, setSelectedTafsir] = useState(FAMOUS_TAFSIRS[0].id);
+  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Auto-scroll to selected verse when it changes
+  useEffect(() => {
+    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
+      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedVerseKey]);
 
   const loadTafsir = useCallback(async (verseKey: string) => {
     if (expandedVerse === verseKey) {
@@ -299,6 +330,7 @@ function TafsirList({
       <div className="divide-y divide-gray-100">
         {verses.map((v) => {
           const isActive = v.verseKey === activeVerseKey;
+          const isSelected = v.verseKey === selectedVerseKey;
           const isExpanded = expandedVerse === v.verseKey;
           const cacheKey = `${selectedTafsir}:${v.verseKey}`;
           const text = tafsirText[cacheKey];
@@ -306,9 +338,11 @@ function TafsirList({
           return (
             <div
               key={v.verseKey}
+              ref={(el) => { verseRefs.current[v.verseKey] = el; }}
               className={[
                 'transition-colors',
                 isActive ? 'bg-emerald-50' : '',
+                isSelected && !isActive ? 'bg-amber-50' : '',
               ].join(' ')}
             >
               {/* Verse row - click to expand tafsir */}
@@ -317,7 +351,10 @@ function TafsirList({
                 className="w-full px-3 py-3 text-left hover:bg-gray-50 transition-colors"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  <span className={[
+                    'text-xs font-semibold px-2 py-0.5 rounded-full',
+                    isSelected ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100',
+                  ].join(' ')}>
                     {v.verseKey}
                   </span>
                   <div className="flex items-center gap-1">

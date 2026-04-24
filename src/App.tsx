@@ -21,6 +21,9 @@ function App() {
   const [translationId, setTranslationId] = useState(20);
   const [reciterId, setReciterId] = useState(7);
 
+  // Selected verse (via image overlay click)
+  const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
+
   const activeSurah = surahs.find(
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
@@ -31,11 +34,12 @@ function App() {
     setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1));
   }, []);
 
-  const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
+  const { verses, verseBounds, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
 
   const handleSelectPage = useCallback((page: number) => {
     audio.stop();
+    setSelectedVerseKey(null);
     setCurrentPage(page);
   }, [audio]);
 
@@ -145,8 +149,10 @@ function App() {
         <main className="overflow-y-auto min-h-0 min-w-0">
           <MushafViewer
             currentPage={currentPage}
-            activeSurah={activeSurah}
+            verseBounds={verseBounds}
+            selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
+            onVerseSelect={setSelectedVerseKey}
           />
         </main>
 
@@ -167,6 +173,7 @@ function App() {
           verses={verses}
           loading={dataLoading}
           activeVerseKey={audio.activeVerseKey}
+          selectedVerseKey={selectedVerseKey}
           translationId={translationId}
           onTranslationChange={setTranslationId}
           onPlayVerse={audio.playVerse}

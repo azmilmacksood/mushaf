@@ -1,19 +1,32 @@
 import { MushafPageImage } from './MushafPageImage';
-import type { SurahMeta } from '../api/quran';
+import type { VerseBounds } from '../api/quran';
 
 const TOTAL_PAGES = 604;
 
 interface MushafViewerProps {
   currentPage: number;
-  activeSurah: SurahMeta | null;
+  verseBounds: VerseBounds[];
+  selectedVerseKey: string | null;
   onPageChange: (page: number) => void;
+  onVerseSelect: (verseKey: string) => void;
 }
 
-export function MushafViewer({ currentPage, activeSurah, onPageChange }: MushafViewerProps) {
+export function MushafViewer({
+  currentPage,
+  verseBounds,
+  selectedVerseKey,
+  onPageChange,
+  onVerseSelect,
+}: MushafViewerProps) {
   return (
     <div className="flex flex-col items-center min-h-full py-2 px-1 sm:py-4 sm:px-4">
-      {/* Mushaf page image */}
-      <MushafPageImage pageNumber={currentPage} />
+      {/* Mushaf page image with interactive verse overlay */}
+      <MushafPageImage
+        pageNumber={currentPage}
+        verseBounds={verseBounds}
+        selectedVerseKey={selectedVerseKey}
+        onVerseSelect={onVerseSelect}
+      />
 
       {/* Page navigation */}
       <div className="flex items-center gap-4 mt-3" dir="ltr">
