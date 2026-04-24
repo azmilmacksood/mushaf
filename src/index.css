@@ -31,27 +31,4 @@ body {
   height: auto;
 }
 
-/* Verse overlay — invisible by default, clickable */
-.mushaf-verse-overlay {
-  position: absolute;
-  cursor: pointer;
-  border-radius: 3px;
-  transition: background-color 0.2s ease;
-}
 
-.mushaf-verse-overlay:hover {
-  background-color: rgba(251, 191, 36, 0.18);
-}
-
-/* Active (currently playing) verse highlight */
-.mushaf-verse-active {
-  background-color: rgba(251, 191, 36, 0.35) !important;
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.7), 0 0 8px rgba(251, 191, 36, 0.4);
-  border-radius: 4px;
-}
-
-/* Verses from other surahs — not interactive */
-.mushaf-verse-other {
-  cursor: default;
-  pointer-events: none;
-}

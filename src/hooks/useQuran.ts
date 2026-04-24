@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { fetchSurahList, fetchSurah, fetchChapterAudio, fetchPageCoords } from '../api/quran';
-import type { SurahMeta, SurahData, ChapterAudio, AyahCoord } from '../api/quran';
+import { fetchSurahList, fetchSurah, fetchChapterAudio } from '../api/quran';
+import type { SurahMeta, SurahData, ChapterAudio } from '../api/quran';
 
 export function useSurahList() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -71,29 +71,3 @@ export function useChapterAudio(chapterNumber: number | null) {
   return { chapterAudio, loading, error };
 }
 
-// ── Page coordinate data (ayah bounding boxes) ─────────────────────────────
-
-const coordCache = new Map<number, AyahCoord[]>();
-
-export function usePageCoords(pageNumber: number | null) {
-  const [coords, setCoords] = useState<AyahCoord[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (pageNumber === null) return;
-    if (coordCache.has(pageNumber)) {
-      setCoords(coordCache.get(pageNumber)!);
-      return;
-    }
-    setLoading(true);
-    fetchPageCoords(pageNumber)
-      .then((data) => {
-        coordCache.set(pageNumber, data);
-        setCoords(data);
-      })
-      .catch(() => setCoords([]))
-      .finally(() => setLoading(false));
-  }, [pageNumber]);
-
-  return { coords, loading };
-}

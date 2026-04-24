@@ -140,31 +140,9 @@ export async function fetchSurah(number: number): Promise<SurahData> {
   };
 }
 
-// ── Page image + ayah coordinate data ────────────────────────────────────────
+// ── Page image ───────────────────────────────────────────────────────────────
 
-/** King Fahd Complex Mushaf page images (807×1205 JPGs, CORS open) */
+/** King Fahd Complex Mushaf page images (843×1140 JPGs, CORS open) */
 export function getMushafPageImageUrl(pageNumber: number): string {
   return `https://raw.githubusercontent.com/QuranHub/quran-pages-images/main/kfgqpc/hafs-wasat/${pageNumber}.jpg`;
-}
-
-/** Bounding box for one ayah segment on a page */
-export interface AyahCoord {
-  page_number: number;
-  line_number: number;
-  surah_number: number;
-  ayah_number: number;
-  position: number;
-  min_x: number;
-  max_x: number;
-  min_y: number;
-  max_y: number;
-}
-
-const COORDS_BASE =
-  'https://raw.githubusercontent.com/GitCreativeCode/quran-ayah-coords/main/glyph_coords';
-
-export async function fetchPageCoords(pageNumber: number): Promise<AyahCoord[]> {
-  const res = await fetch(`${COORDS_BASE}/${pageNumber}.json`);
-  if (!res.ok) throw new Error(`Failed to fetch coords for page ${pageNumber}`);
-  return res.json();
 }

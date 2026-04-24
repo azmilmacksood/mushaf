@@ -1,38 +1,23 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useSurah, useChapterAudio, usePageCoords } from '../hooks/useQuran';
-import { useRecitation, RecitationProvider } from '../context/RecitationContext';
+import { useSurah, useChapterAudio } from '../hooks/useQuran';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { MushafPageImage } from './MushafPageImage';
 
-function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
+export function RecitationPage() {
+  const { surahNumber: surahParam } = useParams<{ surahNumber: string }>();
+  const surahNumber = parseInt(surahParam ?? '1', 10);
   const navigate = useNavigate();
   const { data, loading, error } = useSurah(surahNumber);
   const { chapterAudio, loading: audioLoading } = useChapterAudio(surahNumber);
-  const { state, loadAyahs, reset, revealWordManually } = useRecitation();
+  const { status: audioStatus, play, pause, stop: stopAudio } = useAudioPlayer(chapterAudio);
 
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
 
-  const onHighlightWord = useCallback((recitationIndex: number) => {
-    revealWordManually(recitationIndex);
-  }, [revealWordManually]);
-
-  const { status: audioStatus, activeVerseKey, play, pause, stop: stopAudio, seekToVerse } =
-    useAudioPlayer({
-      chapterAudio,
-      tokens: state.tokens,
-      onHighlightWord,
-    });
-
-  // Load ayahs when data arrives
   useEffect(() => {
-    if (data) {
-      loadAyahs(data.ayahs);
-      setCurrentPageIdx(0);
-    }
-  }, [data, loadAyahs]);
+    if (data) setCurrentPageIdx(0);
+  }, [data]);
 
-  // Determine page range
   const pageRange = useMemo(() => {
     if (!data) return [] as number[];
     const [startPage, endPage] = data.meta.pages;
@@ -42,32 +27,6 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
   }, [data]);
 
   const currentPageNum = pageRange[currentPageIdx] ?? null;
-
-  // Load coordinates for current page
-  const { coords } = usePageCoords(currentPageNum);
-
-  // Map verse key to page number for auto-advance
-  const versePageMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const token of state.tokens) {
-      if (token.verseKey && token.page_number) {
-        map.set(token.verseKey, token.page_number);
-      }
-    }
-    return map;
-  }, [state.tokens]);
-
-  // Auto-advance page when the active verse moves to a different page
-  useEffect(() => {
-    if (!activeVerseKey || pageRange.length === 0) return;
-    const versePage = versePageMap.get(activeVerseKey);
-    if (versePage) {
-      const targetIdx = pageRange.indexOf(versePage);
-      if (targetIdx >= 0 && targetIdx !== currentPageIdx) {
-        setCurrentPageIdx(targetIdx);
-      }
-    }
-  }, [activeVerseKey, versePageMap, pageRange, currentPageIdx]);
 
   if (loading) {
     return (
@@ -105,51 +64,21 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
               {data.meta.englishName} · {data.meta.numberOfAyahs} verses
             </div>
           </div>
-          <button
-            onClick={() => { stopAudio(); reset(); }}
-            className="text-emerald-200 hover:text-white transition-colors text-sm"
-          >
-            Reset
-          </button>
+          <div className="w-12" />
         </div>
       </div>
 
-      {/* Progress bar */}
-      <div className="max-w-2xl mx-auto px-4 pt-4 pb-1" dir="ltr">
-        <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-          <span>
-            {activeVerseKey
-              ? `Verse ${activeVerseKey.split(':')[1]}`
-              : `${state.revealedCount} / ${state.totalRecitableWords} words`}
-          </span>
-          <span>
-            Page {currentPageNum ?? '–'} · {currentPageIdx + 1} of {pageRange.length}
-          </span>
-        </div>
-        <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-emerald-500 transition-all duration-500"
-            style={{
-              width: `${state.totalRecitableWords ? (state.revealedCount / state.totalRecitableWords) * 100 : 0}%`,
-            }}
-          />
-        </div>
+      {/* Page info */}
+      <div className="max-w-2xl mx-auto px-4 pt-4 pb-1 text-right" dir="ltr">
+        <span className="text-xs text-gray-500">
+          Page {currentPageNum ?? '–'} · {currentPageIdx + 1} of {pageRange.length}
+        </span>
       </div>
 
-      {/* Mushaf page image with verse overlays */}
+      {/* Mushaf page image */}
       {currentPageNum && (
         <div className="px-4 my-4">
-          <MushafPageImage
-            pageNumber={currentPageNum}
-            coords={coords}
-            activeVerseKey={activeVerseKey}
-            selectedChapter={surahNumber}
-            onVerseClick={(verseKey) => {
-              if (audioStatus === 'playing' || audioStatus === 'paused') {
-                seekToVerse(verseKey);
-              }
-            }}
-          />
+          <MushafPageImage pageNumber={currentPageNum} />
         </div>
       )}
 
@@ -173,13 +102,6 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
         </div>
       )}
 
-      {/* Completion message */}
-      {state.revealedCount > 0 && state.revealedCount === state.totalRecitableWords && (
-        <div className="text-center py-8 text-emerald-700 font-semibold text-lg animate-bounce">
-          🎉 Surah Complete!
-        </div>
-      )}
-
       {/* Audio player FAB */}
       <button
         onClick={isPlaying ? pause : play}
@@ -200,7 +122,6 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
               <rect x="14" y="4" width="4" height="16" rx="1" />
             </>
           ) : (
-            /* Play icon */
             <path d="M8 5v14l11-7z" />
           )}
         </svg>
@@ -209,16 +130,5 @@ function RecitationPageInner({ surahNumber }: { surahNumber: number }) {
         </span>
       </button>
     </div>
-  );
-}
-
-export function RecitationPage() {
-  const { surahNumber } = useParams<{ surahNumber: string }>();
-  const num = parseInt(surahNumber ?? '1', 10);
-
-  return (
-    <RecitationProvider>
-      <RecitationPageInner surahNumber={num} />
-    </RecitationProvider>
   );
 }
