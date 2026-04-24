@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
@@ -9,6 +9,7 @@ interface RightPanelProps {
   verses: PageVerse[];
   loading: boolean;
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   translationId: number;
   currentPage: number;
   bookmarks: BookmarkedVerse[];
@@ -36,6 +37,7 @@ export function RightPanel({
   verses,
   loading,
   activeVerseKey,
+  selectedVerseKey,
   translationId,
   currentPage,
   bookmarks,
@@ -169,6 +171,7 @@ export function RightPanel({
             <TranslationList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              selectedVerseKey={selectedVerseKey}
               currentPage={currentPage}
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
@@ -179,6 +182,7 @@ export function RightPanel({
             <TafsirList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              selectedVerseKey={selectedVerseKey}
               currentPage={currentPage}
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
@@ -292,6 +296,7 @@ function BookmarksList({
 function TranslationList({
   verses,
   activeVerseKey,
+  selectedVerseKey,
   currentPage,
   isBookmarked,
   onToggleBookmark,
@@ -300,28 +305,44 @@ function TranslationList({
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   currentPage: number;
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
 }) {
+  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Auto-scroll to selected verse when it changes
+  useEffect(() => {
+    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
+      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedVerseKey]);
+
   return (
     <div className="divide-y divide-gray-100 min-w-0">
       {verses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
+        const isSelected = v.verseKey === selectedVerseKey;
         const bookmarked = isBookmarked(v.verseKey);
         return (
           <div
             key={v.verseKey}
+            ref={(el) => { verseRefs.current[v.verseKey] = el; }}
             className={[
               'px-3 py-3 transition-colors min-w-0',
               isActive ? 'bg-purple-50 ring-1 ring-inset ring-purple-200' : '',
+              isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
             ].join(' ')}
           >
             {/* Verse header with play and bookmark buttons */}
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+              <span className={[
+                'text-xs font-semibold px-2 py-0.5 rounded-full',
+                isSelected ? 'text-amber-800 bg-amber-100' : 'text-purple-700 bg-purple-100',
+              ].join(' ')}>
                 {v.verseKey}
               </span>
               <div className="flex gap-1">
@@ -382,6 +403,7 @@ function TranslationList({
 function TafsirList({
   verses,
   activeVerseKey,
+  selectedVerseKey,
   currentPage,
   isBookmarked,
   onToggleBookmark,
@@ -390,6 +412,7 @@ function TafsirList({
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   currentPage: number;
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
@@ -400,6 +423,14 @@ function TafsirList({
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
   const [tafsirLoading, setTafsirLoading] = useState<string | null>(null);
   const [selectedTafsir, setSelectedTafsir] = useState(FAMOUS_TAFSIRS[0].id);
+  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Auto-scroll to selected verse when it changes
+  useEffect(() => {
+    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
+      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedVerseKey]);
 
   const isArabicTafsir = useMemo(
     () => FAMOUS_TAFSIRS.find((t) => t.id === selectedTafsir)?.languageName === 'arabic',
@@ -457,6 +488,7 @@ function TafsirList({
       <div className="divide-y divide-gray-100">
         {verses.map((v) => {
           const isActive = v.verseKey === activeVerseKey;
+          const isSelected = v.verseKey === selectedVerseKey;
           const isExpanded = expandedVerse === v.verseKey;
           const cacheKey = `${selectedTafsir}:${v.verseKey}`;
           const text = tafsirText[cacheKey];
@@ -465,9 +497,11 @@ function TafsirList({
           return (
             <div
               key={v.verseKey}
+              ref={(el) => { verseRefs.current[v.verseKey] = el; }}
               className={[
                 'transition-colors',
                 isActive ? 'bg-purple-50' : '',
+                isSelected && !isActive ? 'bg-amber-50' : '',
               ].join(' ')}
             >
               {/* Verse row - click to expand tafsir */}
@@ -476,7 +510,10 @@ function TafsirList({
                 className="w-full px-3 py-3 text-left hover:bg-gray-50 transition-colors"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                  <span className={[
+                    'text-xs font-semibold px-2 py-0.5 rounded-full',
+                    isSelected ? 'text-amber-800 bg-amber-100' : 'text-purple-700 bg-purple-100',
+                  ].join(' ')}>
                     {v.verseKey}
                   </span>
                   <div className="flex items-center gap-1">

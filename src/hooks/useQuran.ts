@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { fetchSurahList, fetchPageVerses, fetchPageTranslation, fetchPageAudio } from '../api/quran';
-import type { SurahMeta, PageVerse } from '../api/quran';
+import { fetchSurahList, fetchPageVerses, fetchPageTranslation, fetchPageAudio, fetchPageVerseBounds } from '../api/quran';
+import type { SurahMeta, PageVerse, VerseBounds } from '../api/quran';
 
 export function useSurahList() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -27,6 +27,7 @@ export function usePageData(
   reciterId: number,
 ) {
   const [verses, setVerses] = useState<PageVerse[]>([]);
+  const [verseBounds, setVerseBounds] = useState<VerseBounds[]>([]);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -40,8 +41,9 @@ export function usePageData(
       fetchPageVerses(page, ctrl.signal),
       fetchPageTranslation(page, translationId, ctrl.signal),
       fetchPageAudio(page, reciterId, ctrl.signal),
+      fetchPageVerseBounds(page, ctrl.signal),
     ])
-      .then(([vList, tList, audioMap]) => {
+      .then(([vList, tList, audioMap, bounds]) => {
         if (ctrl.signal.aborted) return;
         const merged = vList.map((v, i) => ({
           ...v,
@@ -49,6 +51,7 @@ export function usePageData(
           audioUrl: audioMap[v.verseKey] ?? undefined,
         }));
         setVerses(merged);
+        setVerseBounds(bounds);
       })
       .catch((e) => {
         if (e instanceof DOMException && e.name === 'AbortError') return;
@@ -61,5 +64,5 @@ export function usePageData(
     return () => ctrl.abort();
   }, [page, translationId, reciterId]);
 
-  return { verses, loading };
+  return { verses, verseBounds, loading };
 }
