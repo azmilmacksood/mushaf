@@ -44,17 +44,17 @@ export function RightPanel({
   // Desktop collapsed strip
   if (collapsed) {
     return (
-      <div className="h-full bg-blue-800 flex flex-col items-center py-3 max-xl:hidden">
+      <div className="h-full bg-emerald-800 flex flex-col items-center py-3 max-xl:hidden">
         <button
           onClick={onToggleCollapse}
-          className="text-white hover:text-blue-200 transition-colors p-1"
+          className="text-white hover:text-emerald-200 transition-colors p-1"
           title="Expand Translation/Tafsir panel"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
             <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
           </svg>
         </button>
-        <span className="text-blue-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Translation / Tafsir</span>
+        <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Translation / Tafsir</span>
       </div>
     );
   }
@@ -75,17 +75,17 @@ export function RightPanel({
         dir="ltr"
       >
         {/* Header */}
-        <div className="bg-blue-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
-          <h2 className="text-sm font-bold tracking-tight">
-            {tab === 'translation' ? '📖 Translation' : '📚 Tafsir'}
+        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
+          <h2 className="text-lg font-bold tracking-tight">
+            {tab === 'translation' ? 'Translation' : 'Tafsir'}
           </h2>
           <div className="flex items-center gap-1">
-            <button onClick={onToggleCollapse} className="max-xl:hidden text-blue-200 hover:text-white" title="Collapse panel">
+            <button onClick={onToggleCollapse} className="max-xl:hidden text-emerald-200 hover:text-white" title="Collapse panel">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
               </svg>
             </button>
-            <button onClick={onClose} className="xl:hidden text-blue-200 hover:text-white text-lg">✕</button>
+            <button onClick={onClose} className="xl:hidden text-emerald-200 hover:text-white text-lg">✕</button>
           </div>
         </div>
 
@@ -96,7 +96,7 @@ export function RightPanel({
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors',
               tab === 'translation'
-                ? 'text-blue-700 border-b-2 border-blue-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -107,7 +107,7 @@ export function RightPanel({
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors',
               tab === 'tafsir'
-                ? 'text-blue-700 border-b-2 border-blue-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -131,7 +131,7 @@ export function RightPanel({
         >
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
             </div>
           ) : tab === 'translation' ? (
             <TranslationList
@@ -161,7 +161,7 @@ function TranslatorSelector({ value, onChange }: { value: number; onChange: (id:
     <select
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-blue-400"
+      className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
     >
       {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
         <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
@@ -199,19 +199,19 @@ function TranslationList({
             key={v.verseKey}
             className={[
               'px-3 py-3 transition-colors',
-              isActive ? 'bg-blue-50 ring-1 ring-inset ring-blue-200' : '',
+              isActive ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-200' : '',
             ].join(' ')}
           >
             {/* Verse header with play buttons */}
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                 {v.verseKey}
               </span>
               <div className="flex gap-1">
                 <button
                   onClick={() => onPlayVerse(v.verseKey)}
                   title="Play this verse"
-                  className="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-600 transition-colors"
+                  className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600 transition-colors"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                     <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
@@ -220,7 +220,7 @@ function TranslationList({
                 <button
                   onClick={() => onPlayFrom(v.verseKey)}
                   title="Play from this verse"
-                  className="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-600 transition-colors text-xs font-medium"
+                  className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600 transition-colors text-xs font-medium"
                 >
                   ▶▶
                 </button>
@@ -291,7 +291,7 @@ function TafsirList({
             setSelectedTafsir(Number(e.target.value));
             setExpandedVerse(null);
           }}
-          className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-blue-400"
+          className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
         >
           {FAMOUS_TAFSIRS.map((t: TafsirInfo) => (
             <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
@@ -311,7 +311,7 @@ function TafsirList({
               key={v.verseKey}
               className={[
                 'transition-colors',
-                isActive ? 'bg-blue-50' : '',
+                isActive ? 'bg-emerald-50' : '',
               ].join(' ')}
             >
               {/* Verse row - click to expand tafsir */}
@@ -320,14 +320,14 @@ function TafsirList({
                 className="w-full px-3 py-3 text-left hover:bg-gray-50 transition-colors"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                     {v.verseKey}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={(e) => { e.stopPropagation(); onPlayVerse(v.verseKey); }}
                       title="Play this verse"
-                      className="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-600"
+                      className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
                         <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
@@ -336,7 +336,7 @@ function TafsirList({
                     <button
                       onClick={(e) => { e.stopPropagation(); onPlayFrom(v.verseKey); }}
                       title="Play from this verse"
-                      className="p-1 rounded hover:bg-blue-100 text-gray-400 hover:text-blue-600 text-xs"
+                      className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600 text-xs"
                     >
                       ▶▶
                     </button>
@@ -353,7 +353,7 @@ function TafsirList({
                 <div className="px-3 pb-3">
                   {tafsirLoading === v.verseKey ? (
                     <div className="flex justify-center py-4">
-                      <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
                     </div>
                   ) : text ? (
                     <div
