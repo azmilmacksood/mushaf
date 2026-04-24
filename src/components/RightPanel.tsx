@@ -99,6 +99,24 @@ export function RightPanel({
     setNavVerse((v) => Math.min(v, maxVerse));
   }, [maxVerse]);
 
+  // Auto-select first verse when page loads with no selection
+  useEffect(() => {
+    if (!selectedVerseKey && verses.length > 0) {
+      onVerseSelect(verses[0].verseKey);
+    }
+  }, [verses, selectedVerseKey, onVerseSelect]);
+
+  // Sync nav dropdowns when selectedVerseKey changes (e.g. from Mushaf click)
+  useEffect(() => {
+    if (selectedVerseKey) {
+      const [s, v] = selectedVerseKey.split(':').map(Number);
+      if (s && v) {
+        setNavSurah(s);
+        setNavVerse(v);
+      }
+    }
+  }, [selectedVerseKey]);
+
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
     return (
@@ -251,7 +269,7 @@ export function RightPanel({
             </div>
           ) : (
             <UnifiedVerseList
-              verses={verses}
+              verses={selectedVerseKey ? verses.filter(v => v.verseKey === selectedVerseKey) : verses.slice(0, 1)}
               activeVerseKey={activeVerseKey}
               selectedVerseKey={selectedVerseKey}
               currentPage={currentPage}
