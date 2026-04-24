@@ -1,5 +1,3 @@
-import { useChapterAudio } from '../hooks/useQuran';
-import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { MushafPageImage } from './MushafPageImage';
 import type { SurahMeta } from '../api/quran';
 
@@ -12,12 +10,6 @@ interface MushafViewerProps {
 }
 
 export function MushafViewer({ currentPage, activeSurah, onPageChange }: MushafViewerProps) {
-  const { chapterAudio, loading: audioLoading } = useChapterAudio(activeSurah?.number ?? null);
-  const { status: audioStatus, play, pause, stop: stopAudio } = useAudioPlayer(chapterAudio);
-
-  const isPlaying = audioStatus === 'playing';
-  const isAudioReady = !!chapterAudio && !audioLoading;
-
   return (
     <div className="flex flex-col items-center min-h-full py-6 px-4">
       {/* Page info bar */}
@@ -55,40 +47,6 @@ export function MushafViewer({ currentPage, activeSurah, onPageChange }: MushafV
           Next →
         </button>
       </div>
-
-      {/* Audio player FAB */}
-      <button
-        onClick={() => {
-          if (isPlaying) pause();
-          else {
-            stopAudio();
-            play();
-          }
-        }}
-        disabled={!isAudioReady}
-        className={[
-          'fixed bottom-8 right-8 z-50 flex items-center gap-2 px-5 py-3 rounded-full text-white font-semibold shadow-lg transition-all',
-          !isAudioReady
-            ? 'bg-gray-400 cursor-not-allowed'
-            : isPlaying
-            ? 'bg-red-500 hover:bg-red-600 ring-4 ring-red-300 animate-pulse'
-            : 'bg-emerald-600 hover:bg-emerald-700',
-        ].join(' ')}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-          {isPlaying ? (
-            <>
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
-            </>
-          ) : (
-            <path d="M8 5v14l11-7z" />
-          )}
-        </svg>
-        <span dir="ltr">
-          {audioLoading ? 'Loading…' : audioStatus === 'loading' ? 'Buffering…' : isPlaying ? 'Pause' : 'Play Recitation'}
-        </span>
-      </button>
     </div>
   );
 }

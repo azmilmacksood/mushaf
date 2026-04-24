@@ -1,4 +1,7 @@
 const BASE_URL = 'https://api.quran.com/api/v4';
+const VERSE_AUDIO_CDN = 'https://verses.quran.com/';
+
+// ── Types ────────────────────────────────────────────────────────────────────
 
 export interface SurahMeta {
   number: number;
@@ -9,6 +12,66 @@ export interface SurahMeta {
   revelationType: string;
   pages: [number, number]; // [startPage, endPage] in Medina Mushaf
 }
+
+export interface PageVerse {
+  verseKey: string;       // e.g. "1:1"
+  verseNumber: number;
+  textUthmani: string;    // Arabic text
+  translation?: string;   // Joined later
+  audioUrl?: string;      // Joined later
+}
+
+export interface ReciterInfo {
+  id: number;
+  name: string;
+  style: string | null;
+}
+
+export interface TranslatorInfo {
+  id: number;
+  name: string;
+  authorName: string;
+  languageName: string;
+}
+
+export interface TafsirInfo {
+  id: number;
+  name: string;
+  authorName: string;
+  languageName: string;
+}
+
+// ── Curated lists ────────────────────────────────────────────────────────────
+
+export const FAMOUS_TRANSLATORS: TranslatorInfo[] = [
+  { id: 20, name: 'Saheeh International', authorName: 'Saheeh International', languageName: 'english' },
+  { id: 85, name: 'Abdul Haleem', authorName: 'M.A.S. Abdel Haleem', languageName: 'english' },
+  { id: 22, name: 'Yusuf Ali', authorName: 'Abdullah Yusuf Ali', languageName: 'english' },
+  { id: 19, name: 'Pickthall', authorName: 'Mohammed Marmaduke Pickthall', languageName: 'english' },
+  { id: 84, name: 'Mufti Taqi Usmani', authorName: 'Mufti Taqi Usmani', languageName: 'english' },
+  { id: 203, name: 'Hilali & Khan', authorName: 'Muhammad Taqi-ud-Din al-Hilali & Muhammad Muhsin Khan', languageName: 'english' },
+  { id: 95, name: 'Abul Ala Maududi', authorName: 'Sayyid Abul Ala Maududi', languageName: 'english' },
+];
+
+export const FAMOUS_TAFSIRS: TafsirInfo[] = [
+  { id: 169, name: 'Ibn Kathir (Abridged)', authorName: 'Hafiz Ibn Kathir', languageName: 'english' },
+  { id: 168, name: "Ma'arif al-Qur'an", authorName: 'Mufti Muhammad Shafi', languageName: 'english' },
+  { id: 817, name: 'Tazkirul Quran', authorName: 'Maulana Wahiduddin Khan', languageName: 'english' },
+];
+
+export const FAMOUS_RECITERS: ReciterInfo[] = [
+  { id: 7, name: 'Mishari Rashid al-Afasy', style: 'Murattal' },
+  { id: 1, name: 'AbdulBaset AbdulSamad', style: 'Mujawwad' },
+  { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
+  { id: 3, name: 'Abdur-Rahman as-Sudais', style: null },
+  { id: 4, name: 'Abu Bakr al-Shatri', style: null },
+  { id: 5, name: 'Hani ar-Rifai', style: null },
+  { id: 6, name: 'Mahmoud Khalil Al-Husary', style: null },
+  { id: 8, name: 'Mohamed Siddiq al-Minshawi', style: null },
+  { id: 10, name: "Sa'ud ash-Shuraym", style: null },
+];
+
+// ── Fetch functions ──────────────────────────────────────────────────────────
 
 export async function fetchSurahList(): Promise<SurahMeta[]> {
   const res = await fetch(`${BASE_URL}/chapters`);
@@ -26,59 +89,74 @@ export async function fetchSurahList(): Promise<SurahMeta[]> {
   }));
 }
 
-// ── Audio timing data ────────────────────────────────────────────────────────
-
-export interface WordSegment {
-  wordPosition: number; // 1-based position within the verse
-  startMs: number;
-  endMs: number;
-}
-
-export interface VerseTiming {
-  verseKey: string;
-  timestampFrom: number;
-  timestampTo: number;
-  segments: WordSegment[];
-}
-
-export interface ChapterAudio {
-  audioUrl: string;
-  duration: number;
-  verseTimings: VerseTiming[];
-}
-
-const AUDIO_CDN = 'https://api.qurancdn.com/api/qdc/audio/reciters';
-const DEFAULT_RECITER_ID = 7; // Mishary Alafasy
-
-export async function fetchChapterAudio(
-  chapterNumber: number,
-  reciterId = DEFAULT_RECITER_ID
-): Promise<ChapterAudio> {
+/** Fetch verses for a Mushaf page (Arabic text + verse keys) */
+export async function fetchPageVerses(
+  pageNumber: number,
+  signal?: AbortSignal,
+): Promise<PageVerse[]> {
   const res = await fetch(
-    `${AUDIO_CDN}/${reciterId}/audio_files?chapter=${chapterNumber}&segments=true`
+    `${BASE_URL}/verses/by_page/${pageNumber}?fields=text_uthmani,verse_key`,
+    { signal },
   );
-  if (!res.ok) throw new Error(`Failed to fetch audio for chapter ${chapterNumber}`);
+  if (!res.ok) throw new Error(`Failed to fetch verses for page ${pageNumber}`);
   const json = await res.json();
-  const file = json.audio_files[0];
-  return {
-    audioUrl: file.audio_url,
-    duration: file.duration,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    verseTimings: file.verse_timings.map((vt: any) => ({
-      verseKey: vt.verse_key,
-      timestampFrom: vt.timestamp_from,
-      timestampTo: vt.timestamp_to,
-      // Filter out malformed segments (some have only 1 element)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      segments: (vt.segments as any[][])
-        .filter((s: number[]) => s.length >= 3)
-        .map((s: number[]) => ({
-          wordPosition: s[0],
-          startMs: s[1],
-          endMs: s[2],
-        })),
-    })),
-  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return json.verses.map((v: any) => ({
+    verseKey: v.verse_key,
+    verseNumber: v.verse_number,
+    textUthmani: v.text_uthmani,
+  }));
+}
+
+/** Fetch translations for a Mushaf page (returns texts in verse order) */
+export async function fetchPageTranslation(
+  pageNumber: number,
+  translationId: number,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const res = await fetch(
+    `${BASE_URL}/quran/translations/${translationId}?page_number=${pageNumber}`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch translations for page ${pageNumber}`);
+  const json = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return json.translations.map((t: any) => t.text as string);
+}
+
+/** Fetch tafsir for a single verse */
+export async function fetchVerseTafsir(
+  verseKey: string,
+  tafsirId: number,
+  signal?: AbortSignal,
+): Promise<string> {
+  const res = await fetch(
+    `${BASE_URL}/tafsirs/${tafsirId}/by_ayah/${verseKey}`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch tafsir for ${verseKey}`);
+  const json = await res.json();
+  return json.tafsir?.text ?? '';
+}
+
+/** Fetch per-verse audio URLs for a page */
+export async function fetchPageAudio(
+  pageNumber: number,
+  reciterId: number,
+  signal?: AbortSignal,
+): Promise<Record<string, string>> {
+  const res = await fetch(
+    `${BASE_URL}/quran/recitations/${reciterId}?page_number=${pageNumber}`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch audio for page ${pageNumber}`);
+  const json = await res.json();
+  const map: Record<string, string> = {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const f of json.audio_files as any[]) {
+    map[f.verse_key] = `${VERSE_AUDIO_CDN}${f.url}`;
+  }
+  return map;
 }
 
 // ── Page image ───────────────────────────────────────────────────────────────
