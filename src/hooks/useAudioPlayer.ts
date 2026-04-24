@@ -35,11 +35,13 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   const cleanup = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = '';
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
       audioRef.current = null;
     }
     if (nextAudioRef.current) {
-      nextAudioRef.current.src = '';
+      nextAudioRef.current.removeAttribute('src');
+      nextAudioRef.current.load();
       nextAudioRef.current = null;
     }
     isActiveRef.current = false;
@@ -83,7 +85,8 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = '';
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load(); // release network resources without triggering error
     }
     audioRef.current = audio;
     setState({ status: 'loading', activeVerseKey: verse.verseKey });
@@ -152,8 +155,8 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = ''; }
-      if (nextAudioRef.current) { nextAudioRef.current.src = ''; }
+      if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
+      if (nextAudioRef.current) { nextAudioRef.current.removeAttribute('src'); }
     };
   }, []);
 
