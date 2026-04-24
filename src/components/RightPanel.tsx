@@ -189,32 +189,45 @@ export function RightPanel({
 
   return (
     <>
-      {/* Backdrop (mobile) */}
-      {open && (
-        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={onClose} />
+      {/* Backdrop (mobile, fullscreen only) */}
+      {open && fullscreen && (
+        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={() => { onToggleFullscreen(); onClose(); }} />
       )}
 
       <aside
         className={[
           'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden',
-          'max-lg:fixed max-lg:right-0 max-lg:left-0 max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
-          open ? 'max-lg:translate-x-0 max-lg:flex' : 'max-lg:translate-x-full max-lg:hidden',
+          // Mobile: fixed overlay, half-screen by default, full when fullscreen
+          'max-lg:fixed max-lg:right-0 max-lg:left-0 max-lg:transition-all max-lg:duration-200',
+          open && fullscreen
+            ? 'max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:translate-x-0 max-lg:flex'
+            : open
+              ? 'max-lg:top-[50vh] max-lg:bottom-0 max-lg:translate-x-0 max-lg:flex'
+              : 'max-lg:top-[50vh] max-lg:bottom-0 max-lg:translate-x-full max-lg:hidden',
           'lg:flex lg:h-full',
         ].join(' ')}
         dir="ltr"
       >
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors"
-          onClick={() => { if (open) onClose(); else onToggleCollapse(); }}
+          onClick={() => {
+            if (fullscreen) {
+              onToggleFullscreen();
+            } else if (open) {
+              onClose();
+            } else {
+              onToggleCollapse();
+            }
+          }}
         >
           <h2 className="text-lg font-bold tracking-tight">
             {tab === 'verses' ? 'Translation & Tafsir' : 'Bookmarks'}
           </h2>
           <div className="flex items-center gap-1">
-            {/* Fullscreen toggle (desktop only) */}
+            {/* Fullscreen toggle */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="max-lg:hidden p-1 rounded text-purple-200 hover:text-white transition-colors"
+              className="p-1 rounded text-purple-200 hover:text-white transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -231,7 +244,7 @@ export function RightPanel({
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-purple-200">
               <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
             </svg>
-            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-purple-200 hover:text-white">✕</button>
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden text-purple-200 hover:text-white">✕</button>
           </div>
         </div>
 

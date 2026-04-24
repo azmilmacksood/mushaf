@@ -184,7 +184,7 @@ function App() {
           fullscreen={rightPanelFullscreen}
           onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
-          onClose={() => setRightPanelOpen(false)}
+          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
         />
       </div>
 
