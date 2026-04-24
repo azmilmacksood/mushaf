@@ -15,6 +15,7 @@ function App() {
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
+  const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const { favorites, toggleFavorite } = useFavorites();
 
   // Resource selections
@@ -68,7 +69,9 @@ function App() {
   const leftCol = sidebarCollapsed ? '40px' : 'auto';
   const gridColsLg = rightPanelCollapsed
     ? `${leftCol} 1fr 40px`
-    : `${leftCol} 1fr`;
+    : rightPanelFullscreen
+      ? `${leftCol} 1fr`
+      : `${leftCol} 1fr 320px`;
 
   return (
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
@@ -138,10 +141,10 @@ function App() {
           onToggleFavorite={toggleFavorite}
         />
 
-        {/* Center: Mushaf viewer (hidden on desktop when right panel is expanded) */}
+        {/* Center: Mushaf viewer (hidden on desktop when right panel is fullscreen) */}
         <main className={[
           'overflow-hidden min-h-0 min-w-0',
-          !rightPanelCollapsed ? 'lg:hidden' : '',
+          rightPanelFullscreen ? 'lg:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
@@ -171,7 +174,15 @@ function App() {
           onNavigateToPage={handleSelectPage}
           onVerseSelect={setSelectedVerseKey}
           collapsed={rightPanelCollapsed}
-          onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}
+          onToggleCollapse={() => {
+            if (rightPanelFullscreen) {
+              setRightPanelFullscreen(false);
+            } else {
+              setRightPanelCollapsed((c) => !c);
+            }
+          }}
+          fullscreen={rightPanelFullscreen}
+          onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
           onClose={() => setRightPanelOpen(false)}
         />
