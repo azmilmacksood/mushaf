@@ -4,13 +4,12 @@ import type { AyahCoord } from '../api/quran';
 
 /**
  * Source coordinate space (from GitCreativeCode/quran-ayah-coords).
- * Coords range: ~0–992 X, ~0–1614 Y. We use independent per-axis
- * scaling since the source image aspect ratio differs from mp3quran images.
- * These values represent the full source image dimensions (slightly larger
- * than max coord values to account for margins).
+ * Coords range: ~46–992 X, ~25–1616 Y. These are pixel positions in the
+ * original high-res King Fahd Complex scans. We pad slightly beyond the
+ * observed maximums to account for the full page extent.
  */
-const SOURCE_WIDTH = 1010;
-const SOURCE_HEIGHT = 1650;
+const SOURCE_WIDTH = 1006;
+const SOURCE_HEIGHT = 1644;
 
 interface MushafPageImageProps {
   pageNumber: number;

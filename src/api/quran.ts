@@ -142,10 +142,9 @@ export async function fetchSurah(number: number): Promise<SurahData> {
 
 // ── Page image + ayah coordinate data ────────────────────────────────────────
 
-/** CDN for Medina Mushaf page images (654×960 PNGs, CORS open) */
+/** King Fahd Complex Mushaf page images (807×1205 JPGs, CORS open) */
 export function getMushafPageImageUrl(pageNumber: number): string {
-  const padded = String(pageNumber).padStart(3, '0');
-  return `https://www.mp3quran.net/api/quran_pages_arabic/${padded}.png`;
+  return `https://raw.githubusercontent.com/QuranHub/quran-pages-images/main/kfgqpc/hafs-wasat/${pageNumber}.jpg`;
 }
 
 /** Bounding box for one ayah segment on a page */
