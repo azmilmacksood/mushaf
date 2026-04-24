@@ -37,16 +37,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   // Desktop collapsed strip
   if (collapsed) {
     return (
-      <div className="h-full bg-emerald-800 flex flex-col items-center py-3 max-lg:hidden">
-        <button
-          onClick={onToggleCollapse}
-          className="text-white hover:text-emerald-200 transition-colors p-1"
-          title="Expand Surah/Juz panel"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-            <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-          </svg>
-        </button>
+      <div
+        className="h-full bg-emerald-800 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-emerald-700 transition-colors"
+        onClick={onToggleCollapse}
+        title="Expand Surah/Juz panel"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-white">
+          <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+        </svg>
         <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
       </div>
     );
@@ -68,15 +66,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
         dir="ltr"
       >
         {/* Header */}
-        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
           <h1 className="text-lg font-bold tracking-tight">📖 Quran</h1>
           <div className="flex items-center gap-1">
-            <button onClick={onToggleCollapse} className="max-lg:hidden text-emerald-200 hover:text-white" title="Collapse panel">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
-              </svg>
-            </button>
-            <button onClick={onClose} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-emerald-200">
+              <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
+            </svg>
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
           </div>
         </div>
 
