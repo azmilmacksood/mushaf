@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
 
@@ -258,6 +258,14 @@ function TafsirList({
   const [tafsirLoading, setTafsirLoading] = useState<string | null>(null);
   const [selectedTafsir, setSelectedTafsir] = useState(FAMOUS_TAFSIRS[0].id);
 
+  const isArabicTafsir = useMemo(
+    () => FAMOUS_TAFSIRS.find((t) => t.id === selectedTafsir)?.languageName === 'arabic',
+    [selectedTafsir],
+  );
+
+  const englishTafsirs = FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english');
+  const arabicTafsirs = FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic');
+
   const loadTafsir = useCallback(async (verseKey: string) => {
     if (expandedVerse === verseKey) {
       setExpandedVerse(null);
@@ -290,9 +298,16 @@ function TafsirList({
           }}
           className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
         >
-          {FAMOUS_TAFSIRS.map((t: TafsirInfo) => (
-            <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
-          ))}
+          <optgroup label="English">
+            {englishTafsirs.map((t: TafsirInfo) => (
+              <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
+            ))}
+          </optgroup>
+          <optgroup label="Classical Arabic / عربي كلاسيكي">
+            {arabicTafsirs.map((t: TafsirInfo) => (
+              <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
+            ))}
+          </optgroup>
         </select>
       </div>
 
@@ -354,7 +369,13 @@ function TafsirList({
                     </div>
                   ) : text ? (
                     <div
-                      className="text-sm text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:text-sm [&_h2]:font-semibold [&_p]:my-1"
+                      className={[
+                        'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                        isArabicTafsir
+                          ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
+                          : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
+                      ].join(' ')}
+                      dir={isArabicTafsir ? 'rtl' : 'ltr'}
                       dangerouslySetInnerHTML={{ __html: text }}
                     />
                   ) : (
