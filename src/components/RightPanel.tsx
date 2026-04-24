@@ -1,17 +1,23 @@
 import { useState, useCallback, useMemo } from 'react';
 import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
+import type { BookmarkedVerse } from '../hooks/useBookmarks';
 
-type Tab = 'translation' | 'tafsir';
+type Tab = 'translation' | 'tafsir' | 'bookmarks';
 
 interface RightPanelProps {
   verses: PageVerse[];
   loading: boolean;
   activeVerseKey: string | null;
   translationId: number;
+  currentPage: number;
+  bookmarks: BookmarkedVerse[];
+  isBookmarked: (verseKey: string) => boolean;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
   onTranslationChange: (id: number) => void;
   onPlayVerse: (verseKey: string) => void;
   onPlayFrom: (verseKey: string) => void;
+  onNavigateToPage: (page: number) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
   open: boolean;
@@ -31,9 +37,14 @@ export function RightPanel({
   loading,
   activeVerseKey,
   translationId,
+  currentPage,
+  bookmarks,
+  isBookmarked,
+  onToggleBookmark,
   onTranslationChange,
   onPlayVerse,
   onPlayFrom,
+  onNavigateToPage,
   collapsed,
   onToggleCollapse,
   open,
@@ -76,7 +87,7 @@ export function RightPanel({
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors" onClick={onToggleCollapse}>
           <h2 className="text-lg font-bold tracking-tight">
-            {tab === 'translation' ? 'Translation' : 'Tafsir'}
+            {tab === 'translation' ? 'Translation' : tab === 'tafsir' ? 'Tafsir' : 'Bookmarks'}
           </h2>
           <div className="flex items-center gap-1">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-purple-200">
@@ -110,23 +121,47 @@ export function RightPanel({
           >
             Tafsir
           </button>
+          <button
+            onClick={() => setTab('bookmarks')}
+            className={[
+              'flex-1 py-2.5 text-sm font-medium transition-colors relative',
+              tab === 'bookmarks'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
+                : 'text-gray-500 hover:text-gray-700',
+            ].join(' ')}
+          >
+            Bookmarks
+            {bookmarks.length > 0 && (
+              <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">
+                {bookmarks.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Resource selector */}
-        <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-          {tab === 'translation' ? (
-            <TranslatorSelector value={translationId} onChange={onTranslationChange} />
-          ) : (
-            <TafsirSelector />
-          )}
-        </div>
+        {tab !== 'bookmarks' && (
+          <div className="px-3 py-2 border-b border-gray-100 shrink-0">
+            {tab === 'translation' ? (
+              <TranslatorSelector value={translationId} onChange={onTranslationChange} />
+            ) : (
+              <TafsirSelector />
+            )}
+          </div>
+        )}
 
         {/* Scrollable verse list */}
         <div
           className="flex-1 overflow-y-auto overscroll-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {loading ? (
+          {tab === 'bookmarks' ? (
+            <BookmarksList
+              bookmarks={bookmarks}
+              onNavigateToPage={onNavigateToPage}
+              onToggleBookmark={onToggleBookmark}
+            />
+          ) : loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
             </div>
@@ -134,6 +169,9 @@ export function RightPanel({
             <TranslationList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              currentPage={currentPage}
+              isBookmarked={isBookmarked}
+              onToggleBookmark={onToggleBookmark}
               onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
             />
@@ -141,6 +179,9 @@ export function RightPanel({
             <TafsirList
               verses={verses}
               activeVerseKey={activeVerseKey}
+              currentPage={currentPage}
+              isBookmarked={isBookmarked}
+              onToggleBookmark={onToggleBookmark}
               onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
             />
@@ -176,14 +217,92 @@ function TafsirSelector() {
   );
 }
 
+// ── Bookmark icon (shared) ────────────────────────────────────────────────────
+
+function BookmarkIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 20 20"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={filled ? 0 : 1.5}
+      className="w-4 h-4"
+    >
+      <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
+    </svg>
+  );
+}
+
+// ── BookmarksList ─────────────────────────────────────────────────────────────
+
+function BookmarksList({
+  bookmarks,
+  onNavigateToPage,
+  onToggleBookmark,
+}: {
+  bookmarks: BookmarkedVerse[];
+  onNavigateToPage: (page: number) => void;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
+}) {
+  if (bookmarks.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 px-6 text-center gap-3">
+        <BookmarkIcon filled={false} />
+        <p className="text-sm text-gray-500">No bookmarks yet.</p>
+        <p className="text-xs text-gray-400">Tap the bookmark icon next to any verse to save it here.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-gray-100">
+      {bookmarks.map((b) => (
+        <div key={b.verseKey} className="px-3 py-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <button
+              onClick={() => onNavigateToPage(b.pageNumber)}
+              className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full hover:bg-emerald-200 transition-colors"
+              title={`Go to page ${b.pageNumber}`}
+            >
+              {b.verseKey} · p.{b.pageNumber}
+            </button>
+            <button
+              onClick={() => onToggleBookmark(b)}
+              title="Remove bookmark"
+              className="p-1 rounded text-emerald-600 hover:text-red-400 transition-colors"
+            >
+              <BookmarkIcon filled={true} />
+            </button>
+          </div>
+          <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+            {b.textUthmani}
+          </p>
+          {b.translation && (
+            <p className="text-sm text-gray-600 leading-relaxed break-words">
+              {stripHtml(b.translation)}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TranslationList({
   verses,
   activeVerseKey,
+  currentPage,
+  isBookmarked,
+  onToggleBookmark,
   onPlayVerse,
   onPlayFrom,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  currentPage: number;
+  isBookmarked: (verseKey: string) => boolean;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
   onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
 }) {
@@ -191,6 +310,7 @@ function TranslationList({
     <div className="divide-y divide-gray-100 min-w-0">
       {verses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
+        const bookmarked = isBookmarked(v.verseKey);
         return (
           <div
             key={v.verseKey}
@@ -199,7 +319,7 @@ function TranslationList({
               isActive ? 'bg-purple-50 ring-1 ring-inset ring-purple-200' : '',
             ].join(' ')}
           >
-            {/* Verse header with play buttons */}
+            {/* Verse header with play and bookmark buttons */}
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-semibold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
                 {v.verseKey}
@@ -220,6 +340,23 @@ function TranslationList({
                   className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors text-xs font-medium"
                 >
                   ▶▶
+                </button>
+                <button
+                  onClick={() => onToggleBookmark({
+                    verseKey: v.verseKey,
+                    textUthmani: v.textUthmani,
+                    translation: v.translation ?? '',
+                    pageNumber: currentPage,
+                  })}
+                  title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
+                  className={[
+                    'p-1 rounded transition-colors',
+                    bookmarked
+                      ? 'text-emerald-600 hover:text-red-400'
+                      : 'text-gray-400 hover:text-emerald-600',
+                  ].join(' ')}
+                >
+                  <BookmarkIcon filled={bookmarked} />
                 </button>
               </div>
             </div>
@@ -245,11 +382,17 @@ function TranslationList({
 function TafsirList({
   verses,
   activeVerseKey,
+  currentPage,
+  isBookmarked,
+  onToggleBookmark,
   onPlayVerse,
   onPlayFrom,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
+  currentPage: number;
+  isBookmarked: (verseKey: string) => boolean;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
   onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
 }) {
@@ -317,6 +460,7 @@ function TafsirList({
           const isExpanded = expandedVerse === v.verseKey;
           const cacheKey = `${selectedTafsir}:${v.verseKey}`;
           const text = tafsirText[cacheKey];
+          const bookmarked = isBookmarked(v.verseKey);
 
           return (
             <div
@@ -351,6 +495,26 @@ function TafsirList({
                       className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 text-xs"
                     >
                       ▶▶
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleBookmark({
+                          verseKey: v.verseKey,
+                          textUthmani: v.textUthmani,
+                          translation: v.translation ?? '',
+                          pageNumber: currentPage,
+                        });
+                      }}
+                      title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
+                      className={[
+                        'p-1 rounded transition-colors',
+                        bookmarked
+                          ? 'text-emerald-600 hover:text-red-400'
+                          : 'text-gray-400 hover:text-emerald-600',
+                      ].join(' ')}
+                    >
+                      <BookmarkIcon filled={bookmarked} />
                     </button>
                     <span className="text-gray-400 text-xs ml-1">{isExpanded ? '▲' : '▼'}</span>
                   </div>
