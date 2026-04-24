@@ -11,38 +11,26 @@ interface MushafViewerProps {
 
 export function MushafViewer({ currentPage, activeSurah, onPageChange }: MushafViewerProps) {
   return (
-    <div className="flex flex-col items-center min-h-full py-6 px-4">
-      {/* Page info bar */}
-      <div className="w-full max-w-xl flex items-center justify-between mb-3 text-sm text-gray-500" dir="ltr">
-        <span>
-          Page {currentPage} of {TOTAL_PAGES}
-        </span>
-        {activeSurah && (
-          <span className="font-arabic text-gray-700" dir="rtl">
-            {activeSurah.name} — {activeSurah.englishName}
-          </span>
-        )}
-      </div>
-
+    <div className="flex flex-col items-center min-h-full py-4 px-4">
       {/* Mushaf page image */}
       <MushafPageImage pageNumber={currentPage} />
 
       {/* Page navigation */}
-      <div className="flex items-center gap-4 mt-4" dir="ltr">
+      <div className="flex items-center gap-4 mt-3" dir="ltr">
         <button
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage <= 1}
-          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-300 shadow-sm disabled:opacity-30 hover:bg-gray-50 transition-colors"
+          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
         >
           ← Previous
         </button>
-        <span className="text-sm text-gray-500 tabular-nums w-20 text-center">
+        <span className="text-sm text-gray-500 tabular-nums w-20 text-center font-medium">
           {currentPage} / {TOTAL_PAGES}
         </span>
         <button
           onClick={() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1))}
           disabled={currentPage >= TOTAL_PAGES}
-          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-300 shadow-sm disabled:opacity-30 hover:bg-gray-50 transition-colors"
+          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
         >
           Next →
         </button>

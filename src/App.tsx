@@ -14,6 +14,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(320);
+  const [audioBarCollapsed, setAudioBarCollapsed] = useState(false);
 
   // Resource selections
   const [translationId, setTranslationId] = useState(20);
@@ -46,7 +47,7 @@ function App() {
 
     const onMove = (ev: MouseEvent | TouchEvent) => {
       const currentX = 'touches' in ev ? ev.touches[0].clientX : (ev as MouseEvent).clientX;
-      const delta = startX - currentX; // dragging left = wider panel
+      const delta = startX - currentX;
       const newWidth = Math.max(200, Math.min(800, startWidth + delta));
       setRightPanelWidth(newWidth);
     };
@@ -85,17 +86,42 @@ function App() {
 
   return (
     <div className="h-screen overflow-hidden bg-stone-100 flex flex-col">
-      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: gridCols }}>
-        {/* Mobile sidebar toggle */}
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="fixed top-3 left-3 z-50 lg:hidden bg-emerald-700 text-white p-2 rounded-lg shadow-md"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-            <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
-          </svg>
-        </button>
+      {/* Top banner */}
+      <header className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shrink-0 shadow-lg relative overflow-hidden" dir="ltr">
+        {/* Decorative geometric pattern */}
+        <div className="absolute inset-0 opacity-[0.07]" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30z' fill='none' stroke='white' stroke-width='1'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z' fill='none' stroke='white' stroke-width='0.5'/%3E%3C/svg%3E")`,
+          backgroundSize: '40px 40px',
+        }} />
+        <div className="relative flex items-center justify-between px-5 py-2.5">
+          <div className="flex items-center gap-3">
+            {/* Mobile sidebar toggle */}
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="lg:hidden text-emerald-200 hover:text-white p-1"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
+              </svg>
+            </button>
+            <div>
+              <h1 className="text-lg font-bold tracking-tight leading-tight">
+                <span className="font-arabic mr-2">القرآن الكريم</span>
+                <span className="text-emerald-200 font-normal text-sm hidden sm:inline">— The Noble Quran</span>
+              </h1>
+            </div>
+          </div>
+          {activeSurah && (
+            <div className="text-right hidden sm:block">
+              <span className="font-arabic text-emerald-100 text-base" dir="rtl">{activeSurah.name}</span>
+              <span className="text-emerald-300 text-xs block">{activeSurah.englishName} · Page {currentPage}</span>
+            </div>
+          )}
+        </div>
+      </header>
 
+      {/* Main content grid */}
+      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: gridCols }}>
         {/* Left sidebar */}
         <Sidebar
           surahs={surahs}
@@ -143,15 +169,18 @@ function App() {
         />
       </div>
 
+      {/* Audio bar */}
       <AudioBar
         status={audio.status}
         activeVerseKey={audio.activeVerseKey}
         reciterId={reciterId}
+        collapsed={audioBarCollapsed}
         onReciterChange={handleReciterChange}
         onPlayAll={audio.playAll}
         onPause={audio.pause}
         onResume={audio.resume}
         onStop={audio.stop}
+        onToggleCollapse={() => setAudioBarCollapsed((c) => !c)}
       />
     </div>
   );
