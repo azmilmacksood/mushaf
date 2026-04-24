@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
+import { useBookmarks } from './hooks/useBookmarks';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -35,6 +36,7 @@ function App() {
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
+  const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
 
   const handleSelectPage = useCallback((page: number) => {
     audio.stop();
@@ -105,24 +107,48 @@ function App() {
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
-      <header ref={bannerRef} className="bg-gradient-to-r from-purple-900 via-purple-800 to-purple-900 text-white shrink-0 shadow-lg relative overflow-hidden" dir="ltr">
-        <div className="absolute inset-0 opacity-[0.07]" style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30z' fill='none' stroke='white' stroke-width='1'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z' fill='none' stroke='white' stroke-width='0.5'/%3E%3C/svg%3E")`,
-          backgroundSize: '40px 40px',
+      <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
+        {/* Geometric pattern overlay */}
+        <div className="absolute inset-0 opacity-[0.08]" style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolygon points='40,4 76,22 76,58 40,76 4,58 4,22' fill='none' stroke='white' stroke-width='1'/%3E%3Cpolygon points='40,16 64,28 64,52 40,64 16,52 16,28' fill='none' stroke='white' stroke-width='0.6'/%3E%3Cpolygon points='40,28 52,34 52,46 40,52 28,46 28,34' fill='none' stroke='white' stroke-width='0.4'/%3E%3C/svg%3E")`,
+          backgroundSize: '80px 80px',
         }} />
-        <div className="relative flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
+        {/* Gold top accent line */}
+        <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+        {/* Gold bottom accent line */}
+        <div className="absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+
+        <div className="relative flex items-center justify-between px-6 py-5 md:py-7 gap-4">
+          {/* Left: menu + English title */}
+          <div className="flex items-center gap-4 min-w-0">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden text-purple-200 hover:text-white p-1"
+              className="lg:hidden text-purple-200 hover:text-white p-1 shrink-0"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
                 <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
               </svg>
             </button>
-            <span className="text-2xl font-bold tracking-tight">The Noble Quran</span>
+            <div className="min-w-0">
+              <p className="text-[10px] md:text-xs font-semibold tracking-[0.22em] text-amber-300 uppercase mb-0.5 leading-none">Digital Mushaf</p>
+              <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
+              <p className="hidden sm:block text-[11px] md:text-xs text-purple-300 tracking-wide mt-0.5">Read · Listen · Reflect</p>
+            </div>
           </div>
-          <span className="font-arabic text-3xl font-bold" dir="rtl">القرآن الكريم</span>
+
+          {/* Centre: Bismillah (hidden on small screens) */}
+          <div className="hidden lg:flex flex-col items-center gap-1 shrink-0">
+            <span className="font-arabic text-xl md:text-2xl text-amber-200/90 leading-relaxed" dir="rtl">
+              بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
+            </span>
+            <span className="text-[9px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah</span>
+          </div>
+
+          {/* Right: Arabic title */}
+          <div className="text-right shrink-0">
+            <p className="text-[10px] md:text-xs font-semibold tracking-[0.22em] text-amber-300 uppercase mb-0.5 leading-none">المصحف الشريف</p>
+            <span className="font-arabic text-3xl md:text-4xl lg:text-5xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
+          </div>
         </div>
       </header>
 
@@ -172,9 +198,14 @@ function App() {
           loading={dataLoading}
           activeVerseKey={audio.activeVerseKey}
           translationId={translationId}
+          currentPage={currentPage}
+          bookmarks={bookmarks}
+          isBookmarked={isBookmarked}
+          onToggleBookmark={toggleBookmark}
           onTranslationChange={setTranslationId}
           onPlayVerse={audio.playVerse}
           onPlayFrom={audio.playFrom}
+          onNavigateToPage={handleSelectPage}
           collapsed={rightPanelCollapsed}
           onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}
           open={rightPanelOpen}
