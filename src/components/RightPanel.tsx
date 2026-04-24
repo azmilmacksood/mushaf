@@ -56,7 +56,7 @@ export function RightPanel({
   }
 
   return (
-    <aside className="h-full bg-white border-l border-gray-200 flex flex-col min-h-0" dir="ltr">
+    <aside className="h-full bg-white border-l border-gray-200 flex flex-col min-h-0 min-w-0 overflow-hidden" dir="ltr">
       {/* Header */}
       <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
         <h2 className="text-lg font-bold tracking-tight">
@@ -170,14 +170,14 @@ function TranslationList({
   onPlayFrom: (k: string) => void;
 }) {
   return (
-    <div className="divide-y divide-gray-100">
+    <div className="divide-y divide-gray-100 min-w-0">
       {verses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
         return (
           <div
             key={v.verseKey}
             className={[
-              'px-3 py-3 transition-colors',
+              'px-3 py-3 transition-colors min-w-0',
               isActive ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-200' : '',
             ].join(' ')}
           >
@@ -207,13 +207,13 @@ function TranslationList({
             </div>
 
             {/* Arabic text */}
-            <p className="font-arabic text-base leading-loose text-gray-800 mb-2" dir="rtl">
+            <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
               {v.textUthmani}
             </p>
 
             {/* Translation */}
             {v.translation && (
-              <p className="text-sm text-gray-600 leading-relaxed">
+              <p className="text-sm text-gray-600 leading-relaxed break-words">
                 {stripHtml(v.translation)}
               </p>
             )}
