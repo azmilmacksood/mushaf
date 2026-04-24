@@ -88,7 +88,7 @@ function App() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-stone-100">
-        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -103,7 +103,7 @@ function App() {
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
-      <header ref={bannerRef} className="bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
+      <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
         {/* Geometric pattern overlay */}
         <div className="absolute inset-0 opacity-[0.08]" style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolygon points='40,4 76,22 76,58 40,76 4,58 4,22' fill='none' stroke='white' stroke-width='1'/%3E%3Cpolygon points='40,16 64,28 64,52 40,64 16,52 16,28' fill='none' stroke='white' stroke-width='0.6'/%3E%3Cpolygon points='40,28 52,34 52,46 40,52 28,46 28,34' fill='none' stroke='white' stroke-width='0.4'/%3E%3C/svg%3E")`,
@@ -119,7 +119,7 @@ function App() {
           <div className="flex items-center gap-4 min-w-0">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden text-emerald-200 hover:text-white p-1 shrink-0"
+              className="lg:hidden text-purple-200 hover:text-white p-1 shrink-0"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
                 <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
@@ -128,7 +128,7 @@ function App() {
             <div className="min-w-0">
               <p className="text-[10px] md:text-xs font-semibold tracking-[0.22em] text-amber-300 uppercase mb-0.5 leading-none">Digital Mushaf</p>
               <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
-              <p className="hidden sm:block text-[11px] md:text-xs text-emerald-300 tracking-wide mt-0.5">Read · Listen · Reflect</p>
+              <p className="hidden sm:block text-[11px] md:text-xs text-purple-300 tracking-wide mt-0.5">Read · Listen · Reflect</p>
             </div>
           </div>
 
@@ -137,7 +137,7 @@ function App() {
             <span className="font-arabic text-xl md:text-2xl text-amber-200/90 leading-relaxed" dir="rtl">
               بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
             </span>
-            <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase">In the name of Allah</span>
+            <span className="text-[9px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah</span>
           </div>
 
           {/* Right: Arabic title */}
@@ -177,7 +177,7 @@ function App() {
         {/* Resize handle */}
         {!rightPanelCollapsed && (
           <div
-            className="w-1.5 cursor-col-resize bg-gray-200 hover:bg-emerald-400 active:bg-emerald-500 transition-colors items-center justify-center group hidden lg:flex"
+            className="w-1.5 cursor-col-resize bg-gray-200 hover:bg-purple-400 active:bg-purple-500 transition-colors items-center justify-center group hidden lg:flex"
             onMouseDown={handleResizeStart}
             onTouchStart={handleResizeStart}
             title="Drag to resize"
@@ -205,7 +205,7 @@ function App() {
       {/* Mobile Translation/Tafsir FAB */}
       <button
         onClick={() => setRightPanelOpen(!rightPanelOpen)}
-        className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-20 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 active:bg-emerald-800 transition-colors"
+        className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-20 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
         title="Translation / Tafsir"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
@@ -220,7 +220,7 @@ function App() {
           else if (audio.status === 'paused') audio.resume();
           else if (audio.status === 'playing') audio.pause();
         }}
-        className="lg:hidden fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 active:bg-emerald-800 transition-colors"
+        className="lg:hidden fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
         title={audio.status === 'playing' ? 'Pause' : 'Play'}
       >
         {audio.status === 'playing' ? (
