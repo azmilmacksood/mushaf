@@ -88,11 +88,6 @@ export function MushafViewer({
           </svg>
         </button>
       </div>
-
-      {/* Page indicator */}
-      <span className="text-xs text-gray-400 tabular-nums mt-1 shrink-0">
-        {currentPage} / {TOTAL_PAGES}
-      </span>
     </div>
   );
 }
