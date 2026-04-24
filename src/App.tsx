@@ -105,22 +105,8 @@ function App() {
     ? `${leftCol} 1fr ${rightCol}`
     : `${leftCol} 1fr auto ${rightCol}`;
 
-  // On desktop (lg+), offset FABs past the right panel so they don't overlap
-  // On mobile, panel is overlay/hidden so no offset needed — handled via CSS variable
-  const rpOffset = rightPanelCollapsed ? 40 : rightPanelWidth;
-  const fabRight = 16; // base right in px
-  const fabRightLg = rpOffset + 16;
-  const stopFabRightLg = rpOffset + 80;
-
   return (
-    <div
-      className="h-screen overflow-hidden bg-stone-200 flex flex-col"
-      style={{
-        '--fab-right': `${fabRight}px`,
-        '--fab-right-lg': `${fabRightLg}px`,
-        '--stop-right-lg': `${stopFabRightLg}px`,
-      } as React.CSSProperties}
-    >
+    <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
       <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
@@ -242,40 +228,6 @@ function App() {
           <path d="M11.25 4.533A9.707 9.707 0 006 3a9.735 9.735 0 00-3.25.555.75.75 0 00-.5.707v14.25a.75.75 0 001 .707A8.237 8.237 0 016 18.75c1.995 0 3.823.707 5.25 1.886V4.533zM12.75 20.636A8.214 8.214 0 0118 18.75c.966 0 1.89.166 2.75.47a.75.75 0 001-.708V4.262a.75.75 0 00-.5-.707A9.735 9.735 0 0018 3a9.707 9.707 0 00-5.25 1.533v16.103z" />
         </svg>
       </button>
-
-      {/* Play/Pause FAB - bottom right, offset past RightPanel on desktop */}
-      <button
-        onClick={() => {
-          if (audio.status === 'idle') audio.playAll();
-          else if (audio.status === 'paused') audio.resume();
-          else if (audio.status === 'playing') audio.pause();
-        }}
-        className="fixed right-4 lg:right-[var(--fab-right-lg)] bottom-6 z-50 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-all"
-        title={audio.status === 'playing' ? 'Pause' : 'Play'}
-      >
-        {audio.status === 'playing' ? (
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7">
-            <path d="M5.75 3a.75.75 0 00-.75.75v16.5c0 .414.336.75.75.75h2.5a.75.75 0 00.75-.75V3.75A.75.75 0 008.25 3h-2.5zM15.75 3a.75.75 0 00-.75.75v16.5c0 .414.336.75.75.75h2.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-2.5z" />
-          </svg>
-        ) : (
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7">
-            <path fillRule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clipRule="evenodd" />
-          </svg>
-        )}
-      </button>
-
-      {/* Stop FAB - visible only when playing/paused */}
-      {audio.status !== 'idle' && (
-        <button
-          onClick={audio.stop}
-          className="fixed right-20 lg:right-[var(--stop-right-lg)] bottom-6 z-50 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-all"
-          title="Stop"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-            <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h9a3 3 0 013 3v9a3 3 0 01-3 3h-9a3 3 0 01-3-3v-9z" clipRule="evenodd" />
-          </svg>
-        </button>
-      )}
 
       </div>
     </div>
