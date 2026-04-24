@@ -117,6 +117,47 @@ export function RightPanel({
     }
   }, [selectedVerseKey]);
 
+  // Navigate to prev/next verse (handles cross-surah and cross-page)
+  const goAdjacentVerse = useCallback(async (direction: -1 | 1) => {
+    const [curS, curV] = (selectedVerseKey ?? `${navSurah}:${navVerse}`).split(':').map(Number);
+    let nextS = curS;
+    let nextV = curV + direction;
+
+    if (nextV < 1) {
+      // Go to previous surah's last verse
+      nextS = curS - 1;
+      if (nextS < 1) return; // already at 1:1
+      const prevSurah = surahs.find((s) => s.number === nextS);
+      nextV = prevSurah?.numberOfAyahs ?? 1;
+    } else {
+      const curSurah = surahs.find((s) => s.number === curS);
+      if (curSurah && nextV > curSurah.numberOfAyahs) {
+        // Go to next surah's first verse
+        nextS = curS + 1;
+        if (nextS > 114) return; // already at last verse of Quran
+        nextV = 1;
+      }
+    }
+
+    const verseKey = `${nextS}:${nextV}`;
+    try {
+      const page = await fetchVersePageNumber(verseKey);
+      onNavigateToPage(page);
+      onVerseSelect(verseKey);
+    } catch { /* ignore */ }
+  }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage, onVerseSelect]);
+
+  // Arrow key navigation for verses
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+      if (e.key === 'ArrowUp') { e.preventDefault(); goAdjacentVerse(-1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); goAdjacentVerse(1); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [goAdjacentVerse]);
+
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
     return (
@@ -249,6 +290,27 @@ export function RightPanel({
                 ))}
               </optgroup>
             </select>
+          </div>
+        )}
+
+        {/* Prev/Next verse buttons */}
+        {tab === 'verses' && (
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
+            <button
+              onClick={() => goAdjacentVerse(-1)}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded hover:bg-purple-100 transition-colors"
+            >
+              <span>◀</span> Prev Verse
+            </button>
+            <span className="text-xs font-semibold text-gray-600">
+              {selectedVerseKey ?? ''}
+            </span>
+            <button
+              onClick={() => goAdjacentVerse(1)}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded hover:bg-purple-100 transition-colors"
+            >
+              Next Verse <span>▶</span>
+            </button>
           </div>
         )}
 
