@@ -34,8 +34,8 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
-  // Desktop collapsed strip
-  if (collapsed) {
+  // Desktop collapsed strip (only when not open on mobile)
+  if (collapsed && !open) {
     return (
       <div
         className="h-full bg-emerald-800 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-emerald-700 transition-colors"
