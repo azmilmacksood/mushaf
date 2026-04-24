@@ -1,17 +1,22 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { MushafPageImage } from './MushafPageImage';
+import type { VerseBounds } from '../api/quran';
 
 const TOTAL_PAGES = 604;
 
 interface MushafViewerProps {
   currentPage: number;
+  verseBounds: VerseBounds[];
   onPageChange: (page: number) => void;
+  onVerseSelect: (verseKey: string) => void;
   disableKeyboard?: boolean;
 }
 
 export function MushafViewer({
   currentPage,
+  verseBounds,
   onPageChange,
+  onVerseSelect,
   disableKeyboard,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,7 +70,11 @@ export function MushafViewer({
           </svg>
         </button>
 
-        <MushafPageImage pageNumber={currentPage} />
+        <MushafPageImage
+          pageNumber={currentPage}
+          verseBounds={verseBounds}
+          onVerseSelect={onVerseSelect}
+        />
 
         {/* Next page arrow */}
         <button
