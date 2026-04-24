@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, TRANSLATION_LANGUAGES, translateText } from '../api/quran';
-import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
+import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNumber, TRANSLATION_LANGUAGES, translateText } from '../api/quran';
+import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
 
 type Tab = 'verses' | 'bookmarks';
@@ -12,6 +12,7 @@ interface RightPanelProps {
   selectedVerseKey: string | null;
   translationId: number;
   currentPage: number;
+  surahs: SurahMeta[];
   bookmarks: BookmarkedVerse[];
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
@@ -48,6 +49,7 @@ export function RightPanel({
   selectedVerseKey,
   translationId,
   currentPage,
+  surahs,
   bookmarks,
   isBookmarked,
   onToggleBookmark,
@@ -72,6 +74,28 @@ export function RightPanel({
   }, [onTranslationChange]);
 
   const resourceKey = `${resource.kind}:${resource.id}`;
+
+  // Surah/Verse quick navigation
+  const [navSurah, setNavSurah] = useState(1);
+  const [navVerse, setNavVerse] = useState(1);
+  const selectedSurahMeta = surahs.find((s) => s.number === navSurah);
+  const maxVerse = selectedSurahMeta?.numberOfAyahs ?? 1;
+
+  const handleGoToVerse = useCallback(async () => {
+    const verseKey = `${navSurah}:${navVerse}`;
+    try {
+      const page = await fetchVersePageNumber(verseKey);
+      onNavigateToPage(page);
+    } catch {
+      // fallback: navigate to surah start page
+      if (selectedSurahMeta) onNavigateToPage(selectedSurahMeta.pages[0]);
+    }
+  }, [navSurah, navVerse, selectedSurahMeta, onNavigateToPage]);
+
+  // Clamp verse when surah changes
+  useEffect(() => {
+    setNavVerse((v) => Math.min(v, maxVerse));
+  }, [maxVerse]);
 
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
@@ -173,6 +197,38 @@ export function RightPanel({
                 ))}
               </optgroup>
             </select>
+          </div>
+        )}
+
+        {/* Quick navigation: Surah + Verse */}
+        {tab === 'verses' && (
+          <div className="px-3 py-2 border-b border-gray-100 shrink-0 flex items-center gap-2">
+            <select
+              value={navSurah}
+              onChange={(e) => setNavSurah(Number(e.target.value))}
+              className="flex-1 min-w-0 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+            >
+              {surahs.map((s) => (
+                <option key={s.number} value={s.number}>
+                  {s.number}. {s.englishName}
+                </option>
+              ))}
+            </select>
+            <select
+              value={navVerse}
+              onChange={(e) => setNavVerse(Number(e.target.value))}
+              className="w-20 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+            >
+              {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
+                <option key={v} value={v}>Ayah {v}</option>
+              ))}
+            </select>
+            <button
+              onClick={handleGoToVerse}
+              className="px-3 py-1.5 text-xs font-medium bg-purple-700 text-white rounded hover:bg-purple-600 transition-colors shrink-0"
+            >
+              Go
+            </button>
           </div>
         )}
 

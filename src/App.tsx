@@ -160,6 +160,7 @@ function App() {
           selectedVerseKey={selectedVerseKey}
           translationId={translationId}
           currentPage={currentPage}
+          surahs={surahs}
           bookmarks={bookmarks}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleBookmark}
