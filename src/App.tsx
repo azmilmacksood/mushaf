@@ -221,7 +221,7 @@ function App() {
       {/* Mobile Translation/Tafsir FAB */}
       <button
         onClick={() => setRightPanelOpen(!rightPanelOpen)}
-        className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-20 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+        className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-50 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
         title="Translation / Tafsir"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
@@ -236,7 +236,7 @@ function App() {
           else if (audio.status === 'paused') audio.resume();
           else if (audio.status === 'playing') audio.pause();
         }}
-        className="fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+        className="fixed right-4 bottom-6 z-50 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
         title={audio.status === 'playing' ? 'Pause' : 'Play'}
       >
         {audio.status === 'playing' ? (
@@ -254,7 +254,7 @@ function App() {
       {audio.status !== 'idle' && (
         <button
           onClick={audio.stop}
-          className="fixed right-20 bottom-6 z-20 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-colors"
+          className="fixed right-20 bottom-6 z-50 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-colors"
           title="Stop"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
