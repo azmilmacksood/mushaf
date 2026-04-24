@@ -25,8 +25,14 @@ function App() {
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
 
+  const TOTAL_PAGES = 604;
+
+  const handlePageEnd = useCallback(() => {
+    setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1));
+  }, []);
+
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
-  const audio = useVerseAudioPlayer(verses);
+  const audio = useVerseAudioPlayer(verses, handlePageEnd);
 
   const handleSelectPage = useCallback((page: number) => {
     audio.stop();

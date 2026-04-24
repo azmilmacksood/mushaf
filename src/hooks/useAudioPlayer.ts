@@ -11,16 +11,38 @@ interface AudioState {
 /**
  * Verse-level audio player with sequential playback and preloading.
  */
-export function useVerseAudioPlayer(verses: PageVerse[]) {
+export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void) {
   const [state, setState] = useState<AudioState>({ status: 'idle', activeVerseKey: null });
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const nextAudioRef = useRef<HTMLAudioElement | null>(null);
   const playlistRef = useRef<PageVerse[]>([]);
   const playIndexRef = useRef(-1);
+  const onPageEndRef = useRef(onPageEnd);
+  const continuousRef = useRef(false);
 
-  // Keep playlist in sync
+  // Keep refs in sync
   useEffect(() => {
     playlistRef.current = verses;
+  }, [verses]);
+  useEffect(() => {
+    onPageEndRef.current = onPageEnd;
+  }, [onPageEnd]);
+
+  // When verses change and we're in continuous mode, auto-play from first verse
+  const prevVersesRef = useRef(verses);
+  useEffect(() => {
+    if (
+      continuousRef.current &&
+      verses.length > 0 &&
+      verses !== prevVersesRef.current &&
+      verses[0]?.audioUrl
+    ) {
+      prevVersesRef.current = verses;
+      // Small delay to let audio URLs settle
+      const timer = setTimeout(() => playIndex(0), 300);
+      return () => clearTimeout(timer);
+    }
+    prevVersesRef.current = verses;
   }, [verses]);
 
   const cleanup = useCallback(() => {
@@ -34,6 +56,7 @@ export function useVerseAudioPlayer(verses: PageVerse[]) {
       nextAudioRef.current = null;
     }
     playIndexRef.current = -1;
+    continuousRef.current = false;
     setState({ status: 'idle', activeVerseKey: null });
   }, []);
 
@@ -83,6 +106,10 @@ export function useVerseAudioPlayer(verses: PageVerse[]) {
       const nextIdx = idx + 1;
       if (nextIdx < playlistRef.current.length && playlistRef.current[nextIdx]?.audioUrl) {
         playIndex(nextIdx);
+      } else if (continuousRef.current && onPageEndRef.current) {
+        // Reached end of page in continuous mode — advance to next page
+        setState({ status: 'loading', activeVerseKey: null });
+        onPageEndRef.current();
       } else {
         cleanup();
       }
@@ -111,16 +138,18 @@ export function useVerseAudioPlayer(verses: PageVerse[]) {
     }
   }, [playIndex, cleanup]);
 
-  /** Play sequentially from a specific verse to end of page */
+  /** Play sequentially from a specific verse to end of page (and beyond) */
   const playFrom = useCallback((verseKey: string) => {
     const idx = playlistRef.current.findIndex((v) => v.verseKey === verseKey);
     if (idx < 0) return;
+    continuousRef.current = true;
     playIndex(idx);
   }, [playIndex]);
 
-  /** Play all verses on the page */
+  /** Play all verses on the page, continuing to next pages */
   const playAll = useCallback(() => {
     if (playlistRef.current.length === 0) return;
+    continuousRef.current = true;
     playIndex(0);
   }, [playIndex]);
 
