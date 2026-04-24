@@ -18,31 +18,20 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   const playlistRef = useRef<PageVerse[]>([]);
   const playIndexRef = useRef(-1);
   const onPageEndRef = useRef(onPageEnd);
-  const continuousRef = useRef(false);
+  const waitingForNextPage = useRef(false);
 
   // Keep refs in sync
-  useEffect(() => {
-    playlistRef.current = verses;
-  }, [verses]);
   useEffect(() => {
     onPageEndRef.current = onPageEnd;
   }, [onPageEnd]);
 
-  // When verses change and we're in continuous mode, auto-play from first verse
-  const prevVersesRef = useRef(verses);
+  // When verses change and we're waiting for next page, start playing
   useEffect(() => {
-    if (
-      continuousRef.current &&
-      verses.length > 0 &&
-      verses !== prevVersesRef.current &&
-      verses[0]?.audioUrl
-    ) {
-      prevVersesRef.current = verses;
-      // Small delay to let audio URLs settle
-      const timer = setTimeout(() => playIndex(0), 300);
-      return () => clearTimeout(timer);
+    playlistRef.current = verses;
+    if (waitingForNextPage.current && verses.length > 0 && verses[0]?.audioUrl) {
+      waitingForNextPage.current = false;
+      setTimeout(() => playIndexFn(0), 100);
     }
-    prevVersesRef.current = verses;
   }, [verses]);
 
   const cleanup = useCallback(() => {
@@ -56,11 +45,10 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
       nextAudioRef.current = null;
     }
     playIndexRef.current = -1;
-    continuousRef.current = false;
+    waitingForNextPage.current = false;
     setState({ status: 'idle', activeVerseKey: null });
   }, []);
 
-  // Preload the next verse audio
   const preloadNext = useCallback((currentIdx: number) => {
     const nextIdx = currentIdx + 1;
     const nextVerse = playlistRef.current[nextIdx];
@@ -71,14 +59,23 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     }
   }, []);
 
-  const playIndex = useCallback((idx: number) => {
+  // Use a plain function (not useCallback) so the ended handler always calls the latest version via ref
+  const playIndexRef2 = useRef<(idx: number) => void>(() => {});
+
+  function playIndexFn(idx: number) {
     const verse = playlistRef.current[idx];
     if (!verse?.audioUrl) {
-      cleanup();
+      // No audio URL — if we're playing, request next page
+      if (onPageEndRef.current && (state.status === 'playing' || state.status === 'loading' || waitingForNextPage.current)) {
+        waitingForNextPage.current = true;
+        setState({ status: 'loading', activeVerseKey: null });
+        onPageEndRef.current();
+      } else {
+        cleanup();
+      }
       return;
     }
 
-    // Use preloaded audio if available
     let audio: HTMLAudioElement;
     if (nextAudioRef.current && nextAudioRef.current.src === verse.audioUrl) {
       audio = nextAudioRef.current;
@@ -105,11 +102,12 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     };
 
     audio.addEventListener('ended', () => {
-      // Auto-advance to next verse
       const nextIdx = idx + 1;
       if (nextIdx < playlistRef.current.length && playlistRef.current[nextIdx]?.audioUrl) {
-        playIndex(nextIdx);
-      } else if (continuousRef.current && onPageEndRef.current) {
+        playIndexRef2.current(nextIdx);
+      } else if (onPageEndRef.current) {
+        // End of page — advance to next page
+        waitingForNextPage.current = true;
         setState({ status: 'loading', activeVerseKey: null });
         onPageEndRef.current();
       } else {
@@ -121,37 +119,33 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
       cleanup();
     }, { once: true });
 
-    // If already loaded (e.g. preloaded), play immediately
     if (audio.readyState >= 3) {
       startPlayback();
     } else {
       audio.addEventListener('canplay', startPlayback, { once: true });
       audio.load();
     }
-  }, [cleanup, preloadNext]);
+  }
 
-  /** Play from a specific verse, continuing to next verses/pages */
+  // Keep ref in sync so ended handler always calls latest version
+  playIndexRef2.current = playIndexFn;
+
   const playVerse = useCallback((verseKey: string) => {
     const idx = playlistRef.current.findIndex((v) => v.verseKey === verseKey);
     if (idx < 0) return;
-    continuousRef.current = true;
-    playIndex(idx);
-  }, [playIndex]);
+    playIndexRef2.current(idx);
+  }, []);
 
-  /** Play sequentially from a specific verse to end of page (and beyond) */
   const playFrom = useCallback((verseKey: string) => {
     const idx = playlistRef.current.findIndex((v) => v.verseKey === verseKey);
     if (idx < 0) return;
-    continuousRef.current = true;
-    playIndex(idx);
-  }, [playIndex]);
+    playIndexRef2.current(idx);
+  }, []);
 
-  /** Play all verses on the page, continuing to next pages */
   const playAll = useCallback(() => {
     if (playlistRef.current.length === 0) return;
-    continuousRef.current = true;
-    playIndex(0);
-  }, [playIndex]);
+    playIndexRef2.current(0);
+  }, []);
 
   const pause = useCallback(() => {
     audioRef.current?.pause();
