@@ -183,49 +183,26 @@ function App() {
         </svg>
       </button>
 
-      {/* Mobile bottom recite bar */}
-      <div className="lg:hidden shrink-0 bg-emerald-800 text-white flex items-center justify-between px-4 py-2">
-        <span className="text-sm font-medium truncate">
-          {audio.status === 'playing' && audio.activeVerseKey
-            ? `Playing ${audio.activeVerseKey}`
-            : audio.status === 'paused'
-            ? 'Paused'
-            : 'Recitation'}
-        </span>
-        <div className="flex items-center gap-2">
-          {audio.status === 'playing' ? (
-            <>
-              <button onClick={audio.pause} className="p-2 rounded-full hover:bg-emerald-700 transition-colors" title="Pause">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z" />
-                </svg>
-              </button>
-              <button onClick={audio.stop} className="p-2 rounded-full hover:bg-emerald-700 transition-colors" title="Stop">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path fillRule="evenodd" d="M4.5 2A1.5 1.5 0 003 3.5v13A1.5 1.5 0 004.5 18h11a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0015.5 2h-11z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </>
-          ) : audio.status === 'paused' ? (
-            <>
-              <button onClick={audio.resume} className="p-2 rounded-full hover:bg-emerald-700 transition-colors" title="Resume">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                </svg>
-              </button>
-              <button onClick={audio.stop} className="p-2 rounded-full hover:bg-emerald-700 transition-colors" title="Stop">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path fillRule="evenodd" d="M4.5 2A1.5 1.5 0 003 3.5v13A1.5 1.5 0 004.5 18h11a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0015.5 2h-11z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </>
-          ) : (
-            <button onClick={audio.playAll} className="px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 transition-colors text-sm font-medium" title="Play all">
-              ▶ Recite
-            </button>
-          )}
-        </div>
-      </div>
+      {/* Mobile Play FAB - bottom right */}
+      <button
+        onClick={() => {
+          if (audio.status === 'idle') audio.playAll();
+          else if (audio.status === 'paused') audio.resume();
+          else if (audio.status === 'playing') audio.pause();
+        }}
+        className="lg:hidden fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 active:bg-emerald-800 transition-colors"
+        title={audio.status === 'playing' ? 'Pause' : 'Play'}
+      >
+        {audio.status === 'playing' ? (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7">
+            <path d="M5.75 3a.75.75 0 00-.75.75v16.5c0 .414.336.75.75.75h2.5a.75.75 0 00.75-.75V3.75A.75.75 0 008.25 3h-2.5zM15.75 3a.75.75 0 00-.75.75v16.5c0 .414.336.75.75.75h2.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-2.5z" />
+          </svg>
+        ) : (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7">
+            <path fillRule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clipRule="evenodd" />
+          </svg>
+        )}
+      </button>
 
       {/* Desktop Audio bar */}
       <div className="hidden lg:block">
