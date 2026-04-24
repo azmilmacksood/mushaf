@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
+import { useBookmarks } from './hooks/useBookmarks';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -33,6 +34,7 @@ function App() {
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
+  const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
 
   const handleSelectPage = useCallback((page: number) => {
     audio.stop();
@@ -168,9 +170,14 @@ function App() {
           loading={dataLoading}
           activeVerseKey={audio.activeVerseKey}
           translationId={translationId}
+          currentPage={currentPage}
+          bookmarks={bookmarks}
+          isBookmarked={isBookmarked}
+          onToggleBookmark={toggleBookmark}
           onTranslationChange={setTranslationId}
           onPlayVerse={audio.playVerse}
           onPlayFrom={audio.playFrom}
+          onNavigateToPage={handleSelectPage}
           collapsed={rightPanelCollapsed}
           onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}
           open={rightPanelOpen}
