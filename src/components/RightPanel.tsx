@@ -191,7 +191,9 @@ export function RightPanel({
         dir="ltr"
       >
         {/* Header */}
-        <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors" onClick={onToggleCollapse}>
+        <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors"
+          onClick={() => { if (open) onClose(); else onToggleCollapse(); }}
+        >
           <h2 className="text-lg font-bold tracking-tight">
             {tab === 'verses' ? 'Translation & Tafsir' : 'Bookmarks'}
           </h2>
