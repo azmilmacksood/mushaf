@@ -41,7 +41,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
 
       <aside
         className={[
-          'z-40 top-0 left-0 h-full w-72 bg-white border-r border-gray-200 flex flex-col shrink-0',
+          'z-40 top-0 left-0 h-full w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
           'max-lg:fixed max-lg:transition-transform max-lg:duration-200',
           open ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full',
         ].join(' ')}
@@ -80,7 +80,10 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
         </div>
 
         {/* Scrollable list */}
-        <div className="flex-1 overflow-y-auto">
+        <div
+          className="flex-1 overflow-y-auto overscroll-contain"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
           {tab === 'surah' ? (
             <SurahList
               surahs={surahs}
