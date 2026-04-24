@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SurahMeta } from '../api/quran';
+import type { BookmarkedVerse } from '../hooks/useBookmarks';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -17,7 +18,7 @@ function getActiveJuz(page: number): number {
   return juz;
 }
 
-type Tab = 'surah' | 'juz' | 'favorites';
+type Tab = 'surah' | 'juz' | 'bookmarks' | 'goto';
 
 interface SidebarProps {
   surahs: SurahMeta[];
@@ -28,11 +29,11 @@ interface SidebarProps {
   onClose: () => void;
   onToggleCollapse: () => void;
   onSelectPage: (page: number) => void;
-  favorites: Set<number>;
-  onToggleFavorite: (surahNumber: number) => void;
+  bookmarks: BookmarkedVerse[];
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, bookmarks, onToggleBookmark }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
@@ -104,23 +105,26 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             Juz
           </button>
           <button
-            onClick={() => setTab('favorites')}
+            onClick={() => setTab('bookmarks')}
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1',
-              tab === 'favorites'
-                ? 'text-purple-700 border-b-2 border-purple-600'
+              tab === 'bookmarks'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-              <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
+              <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
             </svg>
-            <span>Favs</span>
-            {favorites.size > 0 && (
-              <span className="bg-purple-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
+            <span>Bookmarks</span>
+            {bookmarks.length > 0 && (
+              <span className="bg-emerald-600 text-white text-xs rounded-full px-1.5 leading-4">{bookmarks.length}</span>
             )}
           </button>
         </div>
+
+        {/* Go to verse input */}
+        <GoToVerse surahs={surahs} onSelectPage={onSelectPage} onClose={onClose} />
 
         {/* Scrollable list */}
         <div
@@ -131,17 +135,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             <SurahList
               surahs={surahs}
               activeSurah={activeSurah}
-              favorites={favorites}
               onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
-              onToggleFavorite={onToggleFavorite}
             />
-          ) : tab === 'favorites' ? (
-            <FavoritesList
-              surahs={surahs}
-              activeSurah={activeSurah}
-              favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
-              onToggleFavorite={onToggleFavorite}
+          ) : tab === 'bookmarks' ? (
+            <SidebarBookmarksList
+              bookmarks={bookmarks}
+              onNavigateToPage={(page) => { onSelectPage(page); onClose(); }}
+              onToggleBookmark={onToggleBookmark}
             />
           ) : (
             <JuzList
@@ -155,12 +155,10 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   );
 }
 
-function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite }: {
+function SurahListItem({ surah, isActive, onSelect }: {
   surah: SurahMeta;
   isActive: boolean;
-  isFavorite: boolean;
   onSelect: (s: SurahMeta) => void;
-  onToggleFavorite: (surahNumber: number) => void;
 }) {
   return (
     <div className={[
@@ -188,29 +186,14 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
           <div className="text-xs text-gray-400">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
         </div>
       </button>
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
-        className={[
-          'px-3 py-2.5 shrink-0 transition-colors',
-          isFavorite ? 'text-rose-500 hover:text-rose-400' : 'text-gray-300 hover:text-rose-400',
-        ].join(' ')}
-        title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-        aria-label={isFavorite ? `Remove ${surah.englishName} from favorites` : `Add ${surah.englishName} to favorites`}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-          <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
-        </svg>
-      </button>
     </div>
   );
 }
 
-function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite }: {
+function SurahList({ surahs, activeSurah, onSelect }: {
   surahs: SurahMeta[];
   activeSurah: SurahMeta | null;
-  favorites: Set<number>;
   onSelect: (s: SurahMeta) => void;
-  onToggleFavorite: (surahNumber: number) => void;
 }) {
   return (
     <ul className="py-1">
@@ -219,9 +202,7 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
           <SurahListItem
             surah={s}
             isActive={activeSurah?.number === s.number}
-            isFavorite={favorites.has(s.number)}
             onSelect={onSelect}
-            onToggleFavorite={onToggleFavorite}
           />
         </li>
       ))}
@@ -229,41 +210,106 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
   );
 }
 
-function FavoritesList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite }: {
-  surahs: SurahMeta[];
-  activeSurah: SurahMeta | null;
-  favorites: Set<number>;
-  onSelect: (s: SurahMeta) => void;
-  onToggleFavorite: (surahNumber: number) => void;
+function SidebarBookmarksList({ bookmarks, onNavigateToPage, onToggleBookmark }: {
+  bookmarks: BookmarkedVerse[];
+  onNavigateToPage: (page: number) => void;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
 }) {
-  const favSurahs = surahs.filter((s) => favorites.has(s.number));
-
-  if (favSurahs.length === 0) {
+  if (bookmarks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center text-gray-400">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-12 h-12 mb-3 text-gray-200">
-          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-10 h-10 mb-3 text-gray-200">
+          <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
         </svg>
-        <p className="text-sm font-medium">No favorites yet</p>
-        <p className="text-xs mt-1">Tap the heart icon next to any Surah to add it here</p>
+        <p className="text-sm font-medium">No bookmarks yet</p>
+        <p className="text-xs mt-1">Bookmark verses from the Translation or Tafsir panel</p>
       </div>
     );
   }
 
   return (
-    <ul className="py-1">
-      {favSurahs.map((s) => (
-        <li key={s.number}>
-          <SurahListItem
-            surah={s}
-            isActive={activeSurah?.number === s.number}
-            isFavorite={true}
-            onSelect={onSelect}
-            onToggleFavorite={onToggleFavorite}
-          />
+    <ul className="py-1 divide-y divide-gray-100">
+      {bookmarks.map((b) => (
+        <li key={b.verseKey} className="px-3 py-2.5">
+          <div className="flex items-center justify-between mb-1">
+            <button
+              onClick={() => onNavigateToPage(b.pageNumber)}
+              className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full hover:bg-emerald-200 transition-colors"
+              title={`Go to page ${b.pageNumber}`}
+            >
+              {b.verseKey} · p.{b.pageNumber}
+            </button>
+            <button
+              onClick={() => onToggleBookmark(b)}
+              title="Remove bookmark"
+              className="p-1 rounded text-emerald-600 hover:text-red-400 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
+              </svg>
+            </button>
+          </div>
+          <p className="font-arabic text-sm leading-loose text-gray-800 truncate" dir="rtl">{b.textUthmani}</p>
         </li>
       ))}
     </ul>
+  );
+}
+
+function GoToVerse({ surahs, onSelectPage, onClose }: {
+  surahs: SurahMeta[];
+  onSelectPage: (page: number) => void;
+  onClose: () => void;
+}) {
+  const [surahNum, setSurahNum] = useState('');
+  const [verseNum, setVerseNum] = useState('');
+
+  const handleGo = () => {
+    const sNum = parseInt(surahNum, 10);
+    const surah = surahs.find((s) => s.number === sNum);
+    if (!surah) return;
+    // Navigate to the surah's start page
+    // For verse-level, we'd need to compute exact page, but start page is a good approximation
+    // A more precise approach: estimate page from verse number relative to total verses
+    const vNum = parseInt(verseNum, 10) || 1;
+    const totalPages = surah.pages[1] - surah.pages[0] + 1;
+    const fraction = Math.max(0, Math.min(1, (vNum - 1) / surah.numberOfAyahs));
+    const targetPage = surah.pages[0] + Math.floor(fraction * totalPages);
+    onSelectPage(Math.min(targetPage, surah.pages[1]));
+    onClose();
+  };
+
+  return (
+    <div className="px-3 py-2 border-b border-gray-100 shrink-0">
+      <div className="flex items-center gap-1.5">
+        <select
+          value={surahNum}
+          onChange={(e) => setSurahNum(e.target.value)}
+          className="flex-1 text-xs border border-gray-200 rounded px-1.5 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400 min-w-0"
+        >
+          <option value="">Surah…</option>
+          {surahs.map((s) => (
+            <option key={s.number} value={s.number}>{s.number}. {s.englishName}</option>
+          ))}
+        </select>
+        <input
+          type="number"
+          min={1}
+          placeholder="Verse"
+          value={verseNum}
+          onChange={(e) => setVerseNum(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleGo()}
+          className="w-16 text-xs border border-gray-200 rounded px-1.5 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+        />
+        <button
+          onClick={handleGo}
+          disabled={!surahNum}
+          className="px-2.5 py-1.5 text-xs font-medium bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-30 transition-colors shrink-0"
+        >
+          Go
+        </button>
+      </div>
+    </div>
   );
 }
 

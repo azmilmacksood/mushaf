@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
-import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
@@ -16,7 +15,6 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(320);
-  const { favorites, toggleFavorite } = useFavorites();
 
   // Resource selections
   const [translationId, setTranslationId] = useState(20);
@@ -183,8 +181,8 @@ function App() {
           onClose={() => setSidebarOpen(false)}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelectPage={handleSelectPage}
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
+          bookmarks={bookmarks}
+          onToggleBookmark={toggleBookmark}
         />
 
         {/* Center: Mushaf viewer */}
