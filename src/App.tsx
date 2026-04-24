@@ -111,7 +111,7 @@ function App() {
             <span className="font-arabic text-lg md:text-xl text-amber-200/90 leading-relaxed" dir="rtl">
               بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
             </span>
-            <span className="text-[8px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah</span>
+            <span className="text-[8px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah, the Most Gracious, the Most Merciful</span>
           </div>
 
           {/* Right: Arabic title */}
