@@ -33,6 +33,14 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+// Type to distinguish selection: 'translation:ID' or 'tafsir:ID'
+type ResourceSelection = { kind: 'translation'; id: number } | { kind: 'tafsir'; id: number };
+
+function parseResourceKey(key: string): ResourceSelection {
+  const [kind, idStr] = key.split(':');
+  return { kind: kind as 'translation' | 'tafsir', id: Number(idStr) };
+}
+
 export function RightPanel({
   verses,
   loading,
@@ -53,6 +61,17 @@ export function RightPanel({
   onClose,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
+  const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
+
+  const handleResourceChange = useCallback((key: string) => {
+    const sel = parseResourceKey(key);
+    setResource(sel);
+    if (sel.kind === 'translation') {
+      onTranslationChange(sel.id);
+    }
+  }, [onTranslationChange]);
+
+  const resourceKey = `${resource.kind}:${resource.id}`;
 
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
@@ -133,7 +152,27 @@ export function RightPanel({
         {/* Resource selector */}
         {tab === 'verses' && (
           <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-            <TranslatorSelector value={translationId} onChange={onTranslationChange} />
+            <select
+              value={resourceKey}
+              onChange={(e) => handleResourceChange(e.target.value)}
+              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+            >
+              <optgroup label="Translations">
+                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
+                  <option key={`translation:${t.id}`} value={`translation:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Tafsir (English)">
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => (
+                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Tafsir (Classical Arabic / عربي كلاسيكي)">
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => (
+                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+            </select>
           </div>
         )}
 
@@ -162,6 +201,7 @@ export function RightPanel({
               onToggleBookmark={onToggleBookmark}
               onPlayFrom={onPlayFrom}
               onStop={onStop}
+              resource={resource}
             />
           )}
         </div>
@@ -172,21 +212,197 @@ export function RightPanel({
 
 // ── Sub-components ───────────────────────────────────────────────────────────
 
-function TranslatorSelector({ value, onChange }: { value: number; onChange: (id: number) => void }) {
+// ── UnifiedVerseList ──────────────────────────────────────────────────────────
+
+function UnifiedVerseList({
+  verses,
+  activeVerseKey,
+  selectedVerseKey,
+  currentPage,
+  isBookmarked,
+  onToggleBookmark,
+  onPlayFrom,
+  onStop,
+  resource,
+}: {
+  verses: PageVerse[];
+  activeVerseKey: string | null;
+  selectedVerseKey: string | null;
+  currentPage: number;
+  isBookmarked: (verseKey: string) => boolean;
+  onToggleBookmark: (verse: BookmarkedVerse) => void;
+  onPlayFrom: (k: string) => void;
+  onStop: () => void;
+  resource: ResourceSelection;
+}) {
+  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
+  const [tafsirLoading, setTafsirLoading] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
+      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedVerseKey]);
+
+  const isArabicTafsir = useMemo(
+    () => resource.kind === 'tafsir' && FAMOUS_TAFSIRS.find((t) => t.id === resource.id)?.languageName === 'arabic',
+    [resource],
+  );
+
+  // Auto-fetch tafsir for all visible verses when a tafsir source is selected
+  useEffect(() => {
+    if (resource.kind !== 'tafsir') return;
+    const tafsirId = resource.id;
+    let cancelled = false;
+
+    verses.forEach(async (v) => {
+      const cacheKey = `${tafsirId}:${v.verseKey}`;
+      if (tafsirText[cacheKey]) return;
+
+      setTafsirLoading((prev) => new Set(prev).add(v.verseKey));
+      try {
+        const text = await fetchVerseTafsir(v.verseKey, tafsirId);
+        if (!cancelled) {
+          setTafsirText((prev) => ({ ...prev, [cacheKey]: text }));
+        }
+      } catch {
+        if (!cancelled) {
+          setTafsirText((prev) => ({ ...prev, [cacheKey]: 'Failed to load tafsir.' }));
+        }
+      } finally {
+        if (!cancelled) {
+          setTafsirLoading((prev) => {
+            const next = new Set(prev);
+            next.delete(v.verseKey);
+            return next;
+          });
+        }
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [resource, verses]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-    >
-      {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
-        <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
-      ))}
-    </select>
+    <div className="divide-y divide-gray-100">
+      {verses.map((v) => {
+        const isActive = v.verseKey === activeVerseKey;
+        const isSelected = v.verseKey === selectedVerseKey;
+        const bookmarked = isBookmarked(v.verseKey);
+
+        // Content below verse depends on resource type
+        const isTafsir = resource.kind === 'tafsir';
+        const cacheKey = isTafsir ? `${resource.id}:${v.verseKey}` : '';
+        const tafsir = isTafsir ? tafsirText[cacheKey] : undefined;
+        const isLoadingTafsir = isTafsir && tafsirLoading.has(v.verseKey);
+
+        return (
+          <div
+            key={v.verseKey}
+            ref={(el) => { verseRefs.current[v.verseKey] = el; }}
+            className={[
+              'px-3 py-3 transition-colors min-w-0',
+              isActive ? 'bg-purple-50 ring-1 ring-inset ring-purple-200' : '',
+              isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
+            ].join(' ')}
+          >
+            {/* Verse header */}
+            <div className="flex items-center justify-between mb-1.5">
+              <span className={[
+                'text-xs font-semibold px-2 py-0.5 rounded-full',
+                isSelected ? 'text-amber-800 bg-amber-100' : 'text-purple-700 bg-purple-100',
+              ].join(' ')}>
+                {v.verseKey}
+              </span>
+              <div className="flex items-center gap-1">
+                {isActive ? (
+                  <button
+                    onClick={() => onStop()}
+                    title="Stop"
+                    className="p-1 rounded hover:bg-red-100 text-red-500 hover:text-red-600 transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => onPlayFrom(v.verseKey)}
+                    title="Play from this verse"
+                    className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  onClick={() => onToggleBookmark({
+                    verseKey: v.verseKey,
+                    textUthmani: v.textUthmani,
+                    translation: v.translation ?? '',
+                    pageNumber: currentPage,
+                  })}
+                  title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
+                  className={[
+                    'p-1 rounded transition-colors',
+                    bookmarked
+                      ? 'text-emerald-600 hover:text-red-400'
+                      : 'text-gray-400 hover:text-emerald-600',
+                  ].join(' ')}
+                >
+                  <BookmarkIcon filled={bookmarked} />
+                </button>
+              </div>
+            </div>
+
+            {/* Arabic text */}
+            <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
+              {v.textUthmani}
+            </p>
+
+            {/* Content: either translation or tafsir */}
+            {isTafsir ? (
+              isLoadingTafsir ? (
+                <div className="flex items-center gap-2 py-2">
+                  <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-xs text-gray-400">Loading tafsir…</span>
+                </div>
+              ) : tafsir ? (
+                <>
+                  <div
+                    className={[
+                      'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                      isArabicTafsir
+                        ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
+                        : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
+                    ].join(' ')}
+                    dir={isArabicTafsir ? 'rtl' : 'ltr'}
+                    dangerouslySetInnerHTML={{ __html: tafsir }}
+                  />
+                  {isArabicTafsir && (
+                    <TafsirTranslation
+                      tafsirId={resource.id}
+                      verseKey={v.verseKey}
+                      arabicHtml={tafsir}
+                    />
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-gray-400 italic">No tafsir available.</p>
+              )
+            ) : v.translation ? (
+              <p className="text-sm text-gray-600 leading-relaxed break-words">
+                {stripHtml(v.translation)}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
   );
 }
-
-// ── Bookmark icon (shared) ────────────────────────────────────────────────────
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
@@ -258,221 +474,6 @@ function BookmarksList({
   );
 }
 
-// ── UnifiedVerseList (Translation + Tafsir combined) ──────────────────────────
-
-function UnifiedVerseList({
-  verses,
-  activeVerseKey,
-  selectedVerseKey,
-  currentPage,
-  isBookmarked,
-  onToggleBookmark,
-  onPlayFrom,
-  onStop,
-}: {
-  verses: PageVerse[];
-  activeVerseKey: string | null;
-  selectedVerseKey: string | null;
-  currentPage: number;
-  isBookmarked: (verseKey: string) => boolean;
-  onToggleBookmark: (verse: BookmarkedVerse) => void;
-  onPlayFrom: (k: string) => void;
-  onStop: () => void;
-}) {
-  const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const [expandedVerse, setExpandedVerse] = useState<string | null>(null);
-  const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
-  const [tafsirLoading, setTafsirLoading] = useState<string | null>(null);
-  const [selectedTafsir, setSelectedTafsir] = useState(FAMOUS_TAFSIRS[0].id);
-
-  useEffect(() => {
-    if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
-      verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [selectedVerseKey]);
-
-  const isArabicTafsir = useMemo(
-    () => FAMOUS_TAFSIRS.find((t) => t.id === selectedTafsir)?.languageName === 'arabic',
-    [selectedTafsir],
-  );
-
-  const englishTafsirs = FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english');
-  const arabicTafsirs = FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic');
-
-  const loadTafsir = useCallback(async (verseKey: string) => {
-    if (expandedVerse === verseKey) {
-      setExpandedVerse(null);
-      return;
-    }
-    setExpandedVerse(verseKey);
-    const cacheKey = `${selectedTafsir}:${verseKey}`;
-    if (tafsirText[cacheKey]) return;
-
-    setTafsirLoading(verseKey);
-    try {
-      const text = await fetchVerseTafsir(verseKey, selectedTafsir);
-      setTafsirText((prev) => ({ ...prev, [cacheKey]: text }));
-    } catch {
-      setTafsirText((prev) => ({ ...prev, [cacheKey]: 'Failed to load tafsir.' }));
-    } finally {
-      setTafsirLoading(null);
-    }
-  }, [expandedVerse, selectedTafsir, tafsirText]);
-
-  return (
-    <div>
-      {/* Tafsir source selector */}
-      <div className="px-3 py-2 border-b border-gray-100">
-        <label className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Tafsir Source</label>
-        <select
-          value={selectedTafsir}
-          onChange={(e) => {
-            setSelectedTafsir(Number(e.target.value));
-            setExpandedVerse(null);
-          }}
-          className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-        >
-          <optgroup label="English">
-            {englishTafsirs.map((t: TafsirInfo) => (
-              <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
-            ))}
-          </optgroup>
-          <optgroup label="Classical Arabic / عربي كلاسيكي">
-            {arabicTafsirs.map((t: TafsirInfo) => (
-              <option key={t.id} value={t.id}>{t.name} — {t.authorName}</option>
-            ))}
-          </optgroup>
-        </select>
-      </div>
-
-      <div className="divide-y divide-gray-100">
-        {verses.map((v) => {
-          const isActive = v.verseKey === activeVerseKey;
-          const isSelected = v.verseKey === selectedVerseKey;
-          const isExpanded = expandedVerse === v.verseKey;
-          const cacheKey = `${selectedTafsir}:${v.verseKey}`;
-          const text = tafsirText[cacheKey];
-          const bookmarked = isBookmarked(v.verseKey);
-
-          return (
-            <div
-              key={v.verseKey}
-              ref={(el) => { verseRefs.current[v.verseKey] = el; }}
-              className={[
-                'px-3 py-3 transition-colors min-w-0',
-                isActive ? 'bg-purple-50 ring-1 ring-inset ring-purple-200' : '',
-                isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
-              ].join(' ')}
-            >
-              {/* Verse header */}
-              <div className="flex items-center justify-between mb-1.5">
-                <span className={[
-                  'text-xs font-semibold px-2 py-0.5 rounded-full',
-                  isSelected ? 'text-amber-800 bg-amber-100' : 'text-purple-700 bg-purple-100',
-                ].join(' ')}>
-                  {v.verseKey}
-                </span>
-                <div className="flex items-center gap-1">
-                  {isActive ? (
-                    <button
-                      onClick={() => onStop()}
-                      title="Stop"
-                      className="p-1 rounded hover:bg-red-100 text-red-500 hover:text-red-600 transition-colors"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                        <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => onPlayFrom(v.verseKey)}
-                      title="Play from this verse"
-                      className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                        <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                      </svg>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => onToggleBookmark({
-                      verseKey: v.verseKey,
-                      textUthmani: v.textUthmani,
-                      translation: v.translation ?? '',
-                      pageNumber: currentPage,
-                    })}
-                    title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
-                    className={[
-                      'p-1 rounded transition-colors',
-                      bookmarked
-                        ? 'text-emerald-600 hover:text-red-400'
-                        : 'text-gray-400 hover:text-emerald-600',
-                    ].join(' ')}
-                  >
-                    <BookmarkIcon filled={bookmarked} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Arabic text */}
-              <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
-                {v.textUthmani}
-              </p>
-
-              {/* Translation */}
-              {v.translation && (
-                <p className="text-sm text-gray-600 leading-relaxed break-words mb-2">
-                  {stripHtml(v.translation)}
-                </p>
-              )}
-
-              {/* Tafsir toggle */}
-              <button
-                onClick={() => loadTafsir(v.verseKey)}
-                className="text-xs text-purple-600 hover:text-purple-800 font-medium flex items-center gap-1 transition-colors"
-              >
-                <span>{isExpanded ? '▲ Hide Tafsir' : '▼ Show Tafsir'}</span>
-              </button>
-
-              {/* Expanded tafsir */}
-              {isExpanded && (
-                <div className="mt-2 pl-2 border-l-2 border-purple-200">
-                  {tafsirLoading === v.verseKey ? (
-                    <div className="flex justify-center py-4">
-                      <div className="w-5 h-5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                    </div>
-                  ) : text ? (
-                    <>
-                      <div
-                        className={[
-                          'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
-                          isArabicTafsir
-                            ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
-                            : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
-                        ].join(' ')}
-                        dir={isArabicTafsir ? 'rtl' : 'ltr'}
-                        dangerouslySetInnerHTML={{ __html: text }}
-                      />
-                      {isArabicTafsir && (
-                        <TafsirTranslation
-                          tafsirId={selectedTafsir}
-                          verseKey={v.verseKey}
-                          arabicHtml={text}
-                        />
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-sm text-gray-400 italic">No tafsir available for this verse.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 // ── TafsirTranslation ─────────────────────────────────────────────────────────
 
