@@ -191,19 +191,14 @@ export function RightPanel({
     <>
       {/* Backdrop (mobile, fullscreen only) */}
       {open && fullscreen && (
-        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={() => { onToggleFullscreen(); onClose(); }} />
+        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={() => { onToggleFullscreen(); }} />
       )}
 
       <aside
         className={[
           'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden',
-          // Mobile: fixed overlay, right 75% by default, full when fullscreen
-          'max-lg:fixed max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:transition-all max-lg:duration-200',
-          open && fullscreen
-            ? 'max-lg:left-0 max-lg:right-0 max-lg:translate-x-0 max-lg:flex'
-            : open
-              ? 'max-lg:left-[25%] max-lg:right-0 max-lg:translate-x-0 max-lg:flex'
-              : 'max-lg:left-[25%] max-lg:right-0 max-lg:translate-x-full max-lg:hidden',
+          // Mobile: grid child, hidden when not open
+          open ? 'max-lg:flex' : 'max-lg:hidden',
           'lg:flex lg:h-full',
         ].join(' ')}
         dir="ltr"

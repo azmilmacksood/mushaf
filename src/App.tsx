@@ -73,6 +73,13 @@ function App() {
       ? `${leftCol} 1fr`
       : `${leftCol} 1fr 320px`;
 
+  // Mobile grid: when panel is open, split Mushaf and panel
+  const mobileGridCols = !rightPanelOpen
+    ? '1fr'
+    : rightPanelFullscreen
+      ? '1fr'
+      : '20% 1fr';
+
   return (
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
@@ -124,8 +131,8 @@ function App() {
 
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[1fr] lg:grid-cols-[var(--grid-cols-lg)]"
-        style={{ '--grid-cols-lg': gridColsLg } as React.CSSProperties}
+        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
+        style={{ '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -145,6 +152,7 @@ function App() {
         <main className={[
           'overflow-hidden min-h-0 min-w-0',
           rightPanelFullscreen ? 'lg:hidden' : '',
+          rightPanelOpen && rightPanelFullscreen ? 'max-lg:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
