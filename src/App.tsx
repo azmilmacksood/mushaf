@@ -135,7 +135,7 @@ function App() {
         {/* Resize handle */}
         {!rightPanelCollapsed && (
           <div
-            className="w-1.5 cursor-col-resize bg-gray-200 hover:bg-emerald-400 active:bg-emerald-500 transition-colors flex items-center justify-center group"
+            className="w-1.5 cursor-col-resize bg-gray-200 hover:bg-emerald-400 active:bg-emerald-500 transition-colors items-center justify-center group hidden lg:flex"
             onMouseDown={handleResizeStart}
             onTouchStart={handleResizeStart}
             title="Drag to resize"

@@ -41,7 +41,7 @@ export function RightPanel({
   if (collapsed) {
     return (
       <div
-        className="h-full bg-emerald-800 flex flex-col items-center py-3 cursor-pointer hover:bg-emerald-700 transition-colors"
+        className="h-full bg-emerald-800 flex-col items-center py-3 cursor-pointer hover:bg-emerald-700 transition-colors hidden lg:flex"
         onClick={onToggleCollapse}
         title="Expand Translation/Tafsir panel"
       >
@@ -54,7 +54,7 @@ export function RightPanel({
   }
 
   return (
-    <aside className="h-full bg-white border-l border-gray-200 flex flex-col min-h-0 min-w-0 overflow-hidden" dir="ltr">
+    <aside className="h-full bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden hidden lg:flex" dir="ltr">
       {/* Header */}
       <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
         <h2 className="text-lg font-bold tracking-tight">
