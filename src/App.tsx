@@ -118,13 +118,13 @@ function App() {
           backgroundSize: '80px 80px',
         }} />
         {/* Gold top accent line */}
-        <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
         {/* Gold bottom accent line */}
-        <div className="absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
+        <div className="absolute bottom-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
 
-        <div className="relative flex items-center justify-between px-6 py-5 md:py-7 gap-4">
+        <div className="relative flex items-center justify-between px-4 py-2 md:px-6 md:py-3 gap-4">
           {/* Left: menu + English title */}
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="lg:hidden text-purple-200 hover:text-white p-1 shrink-0"
@@ -134,24 +134,24 @@ function App() {
               </svg>
             </button>
             <div className="min-w-0">
-              <p className="text-[10px] md:text-xs font-semibold tracking-[0.22em] text-amber-300 uppercase mb-0.5 leading-none">Digital Mushaf</p>
-              <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
-              <p className="hidden sm:block text-[11px] md:text-xs text-purple-300 tracking-wide mt-0.5">Read · Listen · Reflect</p>
+              <p className="text-[9px] md:text-[10px] font-semibold tracking-[0.22em] text-amber-300 uppercase leading-none">Digital Mushaf</p>
+              <h1 className="text-lg md:text-2xl lg:text-3xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
+              <p className="hidden sm:block text-[10px] md:text-xs text-purple-300 tracking-wide">Read · Listen · Reflect</p>
             </div>
           </div>
 
           {/* Centre: Bismillah (hidden on small screens) */}
-          <div className="hidden lg:flex flex-col items-center gap-1 shrink-0">
-            <span className="font-arabic text-xl md:text-2xl text-amber-200/90 leading-relaxed" dir="rtl">
+          <div className="hidden lg:flex flex-col items-center gap-0.5 shrink-0">
+            <span className="font-arabic text-lg md:text-xl text-amber-200/90 leading-relaxed" dir="rtl">
               بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
             </span>
-            <span className="text-[9px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah</span>
+            <span className="text-[8px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah</span>
           </div>
 
           {/* Right: Arabic title */}
           <div className="text-right shrink-0">
-            <p className="text-[10px] md:text-xs font-semibold tracking-[0.22em] text-amber-300 uppercase mb-0.5 leading-none">المصحف الشريف</p>
-            <span className="font-arabic text-3xl md:text-4xl lg:text-5xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
+            <p className="text-[9px] md:text-[10px] font-semibold tracking-[0.22em] text-amber-300 uppercase leading-none">المصحف الشريف</p>
+            <span className="font-arabic text-2xl md:text-3xl lg:text-4xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
           </div>
         </div>
       </header>
