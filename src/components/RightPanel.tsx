@@ -356,9 +356,7 @@ function TranslationList({
                       : 'text-gray-400 hover:text-emerald-600',
                   ].join(' ')}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill={bookmarked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={bookmarked ? 0 : 1.5} className="w-4 h-4">
-                    <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
-                  </svg>
+                  <BookmarkIcon filled={bookmarked} />
                 </button>
               </div>
             </div>
@@ -447,6 +445,7 @@ function TafsirList({
           const isExpanded = expandedVerse === v.verseKey;
           const cacheKey = `${selectedTafsir}:${v.verseKey}`;
           const text = tafsirText[cacheKey];
+          const bookmarked = isBookmarked(v.verseKey);
 
           return (
             <div
@@ -492,17 +491,15 @@ function TafsirList({
                           pageNumber: currentPage,
                         });
                       }}
-                      title={isBookmarked(v.verseKey) ? 'Remove bookmark' : 'Bookmark this verse'}
+                      title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
                       className={[
                         'p-1 rounded transition-colors',
-                        isBookmarked(v.verseKey)
+                        bookmarked
                           ? 'text-emerald-600 hover:text-red-400'
                           : 'text-gray-400 hover:text-emerald-600',
                       ].join(' ')}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill={isBookmarked(v.verseKey) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={isBookmarked(v.verseKey) ? 0 : 1.5} className="w-3.5 h-3.5">
-                        <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
-                      </svg>
+                      <BookmarkIcon filled={bookmarked} />
                     </button>
                     <span className="text-gray-400 text-xs ml-1">{isExpanded ? '▲' : '▼'}</span>
                   </div>
