@@ -95,11 +95,14 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     playIndexRef.current = idx;
     setState({ status: 'loading', activeVerseKey: verse.verseKey });
 
-    audio.addEventListener('canplay', () => {
-      audio.play();
-      setState({ status: 'playing', activeVerseKey: verse.verseKey });
-      preloadNext(idx);
-    }, { once: true });
+    const startPlayback = () => {
+      audio.play().then(() => {
+        setState({ status: 'playing', activeVerseKey: verse.verseKey });
+        preloadNext(idx);
+      }).catch(() => {
+        cleanup();
+      });
+    };
 
     audio.addEventListener('ended', () => {
       // Auto-advance to next verse
@@ -107,7 +110,6 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
       if (nextIdx < playlistRef.current.length && playlistRef.current[nextIdx]?.audioUrl) {
         playIndex(nextIdx);
       } else if (continuousRef.current && onPageEndRef.current) {
-        // Reached end of page in continuous mode — advance to next page
         setState({ status: 'loading', activeVerseKey: null });
         onPageEndRef.current();
       } else {
@@ -119,7 +121,13 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
       cleanup();
     }, { once: true });
 
-    audio.load();
+    // If already loaded (e.g. preloaded), play immediately
+    if (audio.readyState >= 3) {
+      startPlayback();
+    } else {
+      audio.addEventListener('canplay', startPlayback, { once: true });
+      audio.load();
+    }
   }, [cleanup, preloadNext]);
 
   /** Play from a specific verse, continuing to next verses/pages */
