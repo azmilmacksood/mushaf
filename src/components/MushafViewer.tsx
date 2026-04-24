@@ -19,17 +19,19 @@ export function MushafViewer({
   onVerseSelect,
 }: MushafViewerProps) {
   return (
-    <div className="flex flex-col items-center min-h-full py-2 px-1 sm:py-4 sm:px-4">
+    <div className="flex flex-col items-center h-full py-1 px-1 sm:py-2 sm:px-4">
       {/* Mushaf page image with interactive verse overlay */}
-      <MushafPageImage
-        pageNumber={currentPage}
-        verseBounds={verseBounds}
-        selectedVerseKey={selectedVerseKey}
-        onVerseSelect={onVerseSelect}
-      />
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full">
+        <MushafPageImage
+          pageNumber={currentPage}
+          verseBounds={verseBounds}
+          selectedVerseKey={selectedVerseKey}
+          onVerseSelect={onVerseSelect}
+        />
+      </div>
 
       {/* Page navigation */}
-      <div className="flex items-center gap-4 mt-3" dir="ltr">
+      <div className="flex items-center gap-4 mt-1 shrink-0" dir="ltr">
         <button
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage <= 1}

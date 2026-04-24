@@ -16,8 +16,9 @@ body {
 
 .mushaf-image-container {
   position: relative;
-  width: 100%;
+  width: auto;
   max-width: 100%;
+  max-height: 100%;
   margin: 0 auto;
   user-select: none;
   background: #f5f0e8;
@@ -33,7 +34,9 @@ body {
 
 .mushaf-page-img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
   height: auto;
 }
 

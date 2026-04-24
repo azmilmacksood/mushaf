@@ -188,7 +188,7 @@ function App() {
         />
 
         {/* Center: Mushaf viewer */}
-        <main className="overflow-y-auto min-h-0 min-w-0">
+        <main className="overflow-hidden min-h-0 min-w-0">
           <MushafViewer
             currentPage={currentPage}
             verseBounds={verseBounds}
