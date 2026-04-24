@@ -85,7 +85,8 @@ function App() {
     : `${leftCol} 1fr auto ${rightCol}`;
 
   return (
-    <div className="h-screen overflow-hidden bg-stone-100 flex flex-col">
+    <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
+      <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
       <header className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shrink-0 shadow-lg relative overflow-hidden" dir="ltr">
         <div className="absolute inset-0 opacity-[0.07]" style={{
@@ -170,6 +171,7 @@ function App() {
         onStop={audio.stop}
         onToggleCollapse={() => setAudioBarCollapsed((c) => !c)}
       />
+      </div>
     </div>
   );
 }
