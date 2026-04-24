@@ -50,6 +50,7 @@ export function useAudioPlayer({
 }: UseAudioPlayerOptions) {
   const [status, setStatus] = useState<AudioStatus>('idle');
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
+  const [activeVerseKey, setActiveVerseKey] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number>(0);
   const lastRevealedRef = useRef(-1);
@@ -69,10 +70,20 @@ export function useAudioPlayer({
     const ms = audio.currentTime * 1000;
     setCurrentTimeMs(ms);
 
+    // Determine current verse from verse timings
+    if (chapterAudio) {
+      for (let i = chapterAudio.verseTimings.length - 1; i >= 0; i--) {
+        const vt = chapterAudio.verseTimings[i];
+        if (ms >= vt.timestampFrom) {
+          setActiveVerseKey(vt.verseKey);
+          break;
+        }
+      }
+    }
+
     const timeline = timelineRef.current;
     for (let i = timeline.length - 1; i >= 0; i--) {
       if (ms >= timeline[i].startMs && timeline[i].recitationIndex > lastRevealedRef.current) {
-        // Reveal all words up to and including this one
         for (let j = lastRevealedRef.current + 1; j <= timeline[i].recitationIndex; j++) {
           onHighlightWord(j);
         }
@@ -82,7 +93,7 @@ export function useAudioPlayer({
     }
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [onHighlightWord]);
+  }, [onHighlightWord, chapterAudio]);
 
   const play = useCallback(() => {
     if (!chapterAudio) return;
@@ -162,5 +173,5 @@ export function useAudioPlayer({
     };
   }, []);
 
-  return { status, currentTimeMs, play, pause, stop, seekToVerse };
+  return { status, currentTimeMs, activeVerseKey, play, pause, stop, seekToVerse };
 }

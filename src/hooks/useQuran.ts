@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { fetchSurahList, fetchSurah, fetchChapterAudio, fetchPageWords } from '../api/quran';
-import type { SurahMeta, SurahData, ChapterAudio, PageWord } from '../api/quran';
+import { fetchSurahList, fetchSurah, fetchChapterAudio, fetchPageCoords } from '../api/quran';
+import type { SurahMeta, SurahData, ChapterAudio, AyahCoord } from '../api/quran';
 
 export function useSurahList() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -71,34 +71,29 @@ export function useChapterAudio(chapterNumber: number | null) {
   return { chapterAudio, loading, error };
 }
 
-const pageCache = new Map<number, PageWord[]>();
+// ── Page coordinate data (ayah bounding boxes) ─────────────────────────────
 
-export function usePageWords(pageNumbers: number[]) {
-  const [pages, setPages] = useState<Map<number, PageWord[]>>(new Map());
+const coordCache = new Map<number, AyahCoord[]>();
+
+export function usePageCoords(pageNumber: number | null) {
+  const [coords, setCoords] = useState<AyahCoord[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (pageNumbers.length === 0) return;
-
-    const missing = pageNumbers.filter((p) => !pageCache.has(p));
-    if (missing.length === 0) {
-      const map = new Map<number, PageWord[]>();
-      for (const p of pageNumbers) map.set(p, pageCache.get(p)!);
-      setPages(map);
+    if (pageNumber === null) return;
+    if (coordCache.has(pageNumber)) {
+      setCoords(coordCache.get(pageNumber)!);
       return;
     }
-
     setLoading(true);
-    Promise.all(missing.map((p) => fetchPageWords(p).then((w) => ({ page: p, words: w }))))
-      .then((results) => {
-        for (const r of results) pageCache.set(r.page, r.words);
-        const map = new Map<number, PageWord[]>();
-        for (const p of pageNumbers) map.set(p, pageCache.get(p)!);
-        setPages(map);
+    fetchPageCoords(pageNumber)
+      .then((data) => {
+        coordCache.set(pageNumber, data);
+        setCoords(data);
       })
-      .catch(() => {})
+      .catch(() => setCoords([]))
       .finally(() => setLoading(false));
-  }, [pageNumbers.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pageNumber]);
 
-  return { pages, loading };
+  return { coords, loading };
 }

@@ -12,107 +12,45 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-/* ── Mushaf page layout ─────────────────────────────────────── */
+/* ── Image-based Mushaf page ────────────────────────────────── */
 
-.mushaf-page {
+.mushaf-image-container {
+  position: relative;
   width: 100%;
   max-width: 540px;
-}
-
-.mushaf-lines {
-  padding: 8px 24px 12px;
-}
-
-.mushaf-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  height: 46px;
-  font-size: 26px;
-  line-height: 46px;
-}
-
-/* Empty lines (no children) just hold vertical space */
-.mushaf-line:empty {
-  visibility: hidden;
-}
-
-/* Surah header banner — ornamental cartouche */
-.mushaf-surah-header {
-  justify-content: center !important;
-  padding: 0 16px;
-}
-
-.surah-header-frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  padding: 2px 20px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(120, 53, 15, 0.06) 15%,
-    rgba(120, 53, 15, 0.1) 50%,
-    rgba(120, 53, 15, 0.06) 85%,
-    transparent 100%
-  );
+  margin: 0 auto;
+  user-select: none;
+  background: #f5f0e8;
   border: 1px solid rgba(120, 53, 15, 0.2);
-  border-radius: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
 }
 
-.surah-header-name {
-  font-family: var(--font-arabic);
-  font-size: 18px;
-  font-weight: 600;
-  color: rgba(120, 53, 15, 0.85);
-  white-space: nowrap;
+.mushaf-page-img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.surah-header-ornament {
-  font-size: 14px;
-  color: rgba(120, 53, 15, 0.35);
+/* Verse overlay — invisible by default, clickable */
+.mushaf-verse-overlay {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.2s ease;
 }
 
-/* Bismillah line — elegant centered */
-.mushaf-bismillah {
-  justify-content: center !important;
+.mushaf-verse-overlay:hover {
+  background-color: rgba(16, 185, 129, 0.12);
 }
 
-.bismillah-text {
-  font-family: var(--font-arabic);
-  font-size: 22px;
-  color: #1a1a1a;
-  letter-spacing: 1px;
+/* Active (currently playing) verse highlight */
+.mushaf-verse-active {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4);
 }
 
-/* Combined surah header + Bismillah (single line, for tight layouts) */
-.mushaf-surah-bismillah-combined {
-  justify-content: center !important;
-  height: auto !important;
-  padding: 0 16px;
-}
-
-.surah-bismillah-combined-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-
-.mushaf-surah-bismillah-combined .surah-header-frame {
-  padding: 1px 14px;
-  font-size: 13px;
-}
-
-.mushaf-surah-bismillah-combined .surah-header-name {
-  font-size: 13px;
-}
-
-.bismillah-inline {
-  font-family: var(--font-arabic);
-  font-size: 16px;
-  color: #1a1a1a;
-  line-height: 1.2;
+/* Verses from other surahs — not interactive */
+.mushaf-verse-other {
+  cursor: default;
+  pointer-events: none;
 }
