@@ -83,21 +83,28 @@ export function RightPanel({
   const selectedSurahMeta = surahs.find((s) => s.number === navSurah);
   const maxVerse = selectedSurahMeta?.numberOfAyahs ?? 1;
 
-  const handleGoToVerse = useCallback(async () => {
-    const verseKey = `${navSurah}:${navVerse}`;
+  const navigateToVerse = useCallback(async (surah: number, verse: number) => {
+    const verseKey = `${surah}:${verse}`;
     try {
       const page = await fetchVersePageNumber(verseKey);
       onNavigateToPage(page);
       onVerseSelect(verseKey);
     } catch {
-      if (selectedSurahMeta) onNavigateToPage(selectedSurahMeta.pages[0]);
+      const meta = surahs.find((s) => s.number === surah);
+      if (meta) onNavigateToPage(meta.pages[0]);
     }
-  }, [navSurah, navVerse, selectedSurahMeta, onNavigateToPage, onVerseSelect]);
+  }, [surahs, onNavigateToPage, onVerseSelect]);
 
-  // Clamp verse when surah changes
-  useEffect(() => {
-    setNavVerse((v) => Math.min(v, maxVerse));
-  }, [maxVerse]);
+  const handleSurahChange = useCallback((surah: number) => {
+    setNavSurah(surah);
+    setNavVerse(1);
+    navigateToVerse(surah, 1);
+  }, [navigateToVerse]);
+
+  const handleVerseChange = useCallback((verse: number) => {
+    setNavVerse(verse);
+    navigateToVerse(navSurah, verse);
+  }, [navSurah, navigateToVerse]);
 
   // Auto-select first verse when page loads with no selection
   useEffect(() => {
@@ -241,7 +248,7 @@ export function RightPanel({
           <div className="px-3 py-2 border-b border-gray-100 shrink-0 flex items-center gap-2">
             <select
               value={navSurah}
-              onChange={(e) => setNavSurah(Number(e.target.value))}
+              onChange={(e) => handleSurahChange(Number(e.target.value))}
               className="flex-1 min-w-0 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
             >
               {surahs.map((s) => (
@@ -252,19 +259,13 @@ export function RightPanel({
             </select>
             <select
               value={navVerse}
-              onChange={(e) => setNavVerse(Number(e.target.value))}
+              onChange={(e) => handleVerseChange(Number(e.target.value))}
               className="w-20 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
               ))}
             </select>
-            <button
-              onClick={handleGoToVerse}
-              className="px-3 py-1.5 text-xs font-medium bg-purple-700 text-white rounded hover:bg-purple-600 transition-colors shrink-0"
-            >
-              Go
-            </button>
           </div>
         )}
 
