@@ -33,7 +33,7 @@ export function MushafViewer({
         <button
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage <= 1}
-          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
+          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-purple-50 hover:border-purple-200 transition-colors"
         >
           ← Previous
         </button>
@@ -43,7 +43,7 @@ export function MushafViewer({
         <button
           onClick={() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1))}
           disabled={currentPage >= TOTAL_PAGES}
-          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
+          className="px-4 py-2 text-sm rounded-lg bg-white border border-gray-200 shadow-sm disabled:opacity-30 hover:bg-purple-50 hover:border-purple-200 transition-colors"
         >
           Next →
         </button>

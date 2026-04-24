@@ -54,9 +54,17 @@ export const FAMOUS_TRANSLATORS: TranslatorInfo[] = [
 ];
 
 export const FAMOUS_TAFSIRS: TafsirInfo[] = [
+  // English tafsirs
   { id: 169, name: 'Ibn Kathir (Abridged)', authorName: 'Hafiz Ibn Kathir', languageName: 'english' },
   { id: 168, name: "Ma'arif al-Qur'an", authorName: 'Mufti Muhammad Shafi', languageName: 'english' },
   { id: 817, name: 'Tazkirul Quran', authorName: 'Maulana Wahiduddin Khan', languageName: 'english' },
+  // Classical Arabic tafsirs
+  { id: 14, name: 'تفسير ابن كثير', authorName: 'Ibn Kathir', languageName: 'arabic' },
+  { id: 15, name: 'تفسير الطبري', authorName: 'Ibn Jarir al-Tabari', languageName: 'arabic' },
+  { id: 20, name: 'تفسير الجلالين', authorName: 'Al-Suyuti & Al-Mahalli', languageName: 'arabic' },
+  { id: 90, name: 'تفسير القرطبي', authorName: 'Al-Qurtubi', languageName: 'arabic' },
+  { id: 91, name: 'تفسير السعدي', authorName: 'Abd al-Rahman al-Sa\'di', languageName: 'arabic' },
+  { id: 16, name: 'التفسير الميسر', authorName: 'King Fahd Quran Complex', languageName: 'arabic' },
 ];
 
 export const FAMOUS_RECITERS: ReciterInfo[] = [
