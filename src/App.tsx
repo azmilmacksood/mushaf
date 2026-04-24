@@ -222,8 +222,8 @@ function App() {
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleBookmark}
           onTranslationChange={setTranslationId}
-          onPlayVerse={audio.playVerse}
           onPlayFrom={audio.playFrom}
+          onStop={audio.stop}
           onNavigateToPage={handleSelectPage}
           collapsed={rightPanelCollapsed}
           onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}

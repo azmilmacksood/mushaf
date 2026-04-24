@@ -16,8 +16,8 @@ interface RightPanelProps {
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onTranslationChange: (id: number) => void;
-  onPlayVerse: (verseKey: string) => void;
   onPlayFrom: (verseKey: string) => void;
+  onStop: () => void;
   onNavigateToPage: (page: number) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -44,8 +44,8 @@ export function RightPanel({
   isBookmarked,
   onToggleBookmark,
   onTranslationChange,
-  onPlayVerse,
   onPlayFrom,
+  onStop,
   onNavigateToPage,
   collapsed,
   onToggleCollapse,
@@ -175,8 +175,8 @@ export function RightPanel({
               currentPage={currentPage}
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
-              onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
+              onStop={onStop}
             />
           ) : (
             <TafsirList
@@ -186,8 +186,8 @@ export function RightPanel({
               currentPage={currentPage}
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
-              onPlayVerse={onPlayVerse}
               onPlayFrom={onPlayFrom}
+              onStop={onStop}
             />
           )}
         </div>
@@ -300,8 +300,8 @@ function TranslationList({
   currentPage,
   isBookmarked,
   onToggleBookmark,
-  onPlayVerse,
   onPlayFrom,
+  onStop,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -309,8 +309,8 @@ function TranslationList({
   currentPage: number;
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
-  onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
+  onStop: () => void;
 }) {
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -346,22 +346,27 @@ function TranslationList({
                 {v.verseKey}
               </span>
               <div className="flex gap-1">
-                <button
-                  onClick={() => onPlayVerse(v.verseKey)}
-                  title="Play this verse"
-                  className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                    <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => onPlayFrom(v.verseKey)}
-                  title="Play from this verse"
-                  className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors text-xs font-medium"
-                >
-                  ▶▶
-                </button>
+                {isActive ? (
+                  <button
+                    onClick={onStop}
+                    title="Stop"
+                    className="p-1 rounded hover:bg-red-100 text-red-500 hover:text-red-600 transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => onPlayFrom(v.verseKey)}
+                    title="Play from this verse"
+                    className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                      <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   onClick={() => onToggleBookmark({
                     verseKey: v.verseKey,
@@ -407,8 +412,8 @@ function TafsirList({
   currentPage,
   isBookmarked,
   onToggleBookmark,
-  onPlayVerse,
   onPlayFrom,
+  onStop,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -416,8 +421,8 @@ function TafsirList({
   currentPage: number;
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
-  onPlayVerse: (k: string) => void;
   onPlayFrom: (k: string) => void;
+  onStop: () => void;
 }) {
   const [expandedVerse, setExpandedVerse] = useState<string | null>(null);
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
@@ -517,22 +522,27 @@ function TafsirList({
                     {v.verseKey}
                   </span>
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onPlayVerse(v.verseKey); }}
-                      title="Play this verse"
-                      className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-                        <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onPlayFrom(v.verseKey); }}
-                      title="Play from this verse"
-                      className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 text-xs"
-                    >
-                      ▶▶
-                    </button>
+                    {isActive ? (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onStop(); }}
+                        title="Stop"
+                        className="p-1 rounded hover:bg-red-100 text-red-500 hover:text-red-600"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                          <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onPlayFrom(v.verseKey); }}
+                        title="Play from this verse"
+                        className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                          <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                        </svg>
+                      </button>
+                    )
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
