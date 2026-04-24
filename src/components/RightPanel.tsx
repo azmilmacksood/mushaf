@@ -99,7 +99,7 @@ export function RightPanel({
       <aside
         className={[
           'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden',
-          'max-lg:fixed max-lg:right-0 max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:w-80 max-lg:transition-transform max-lg:duration-200',
+          'max-lg:fixed max-lg:right-0 max-lg:left-0 max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
           open ? 'max-lg:translate-x-0 max-lg:flex' : 'max-lg:translate-x-full max-lg:hidden',
           'lg:flex lg:h-full',
         ].join(' ')}
