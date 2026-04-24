@@ -20,6 +20,7 @@ interface RightPanelProps {
   onPlayFrom: (verseKey: string) => void;
   onStop: () => void;
   onNavigateToPage: (page: number) => void;
+  onVerseSelect: (verseKey: string) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
   open: boolean;
@@ -57,6 +58,7 @@ export function RightPanel({
   onPlayFrom,
   onStop,
   onNavigateToPage,
+  onVerseSelect,
   collapsed,
   onToggleCollapse,
   open,
@@ -86,11 +88,11 @@ export function RightPanel({
     try {
       const page = await fetchVersePageNumber(verseKey);
       onNavigateToPage(page);
+      onVerseSelect(verseKey);
     } catch {
-      // fallback: navigate to surah start page
       if (selectedSurahMeta) onNavigateToPage(selectedSurahMeta.pages[0]);
     }
-  }, [navSurah, navVerse, selectedSurahMeta, onNavigateToPage]);
+  }, [navSurah, navVerse, selectedSurahMeta, onNavigateToPage, onVerseSelect]);
 
   // Clamp verse when surah changes
   useEffect(() => {
@@ -173,33 +175,6 @@ export function RightPanel({
           </button>
         </div>
 
-        {/* Resource selector */}
-        {tab === 'verses' && (
-          <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-            <select
-              value={resourceKey}
-              onChange={(e) => handleResourceChange(e.target.value)}
-              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-            >
-              <optgroup label="Translations">
-                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
-                  <option key={`translation:${t.id}`} value={`translation:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Tafsir (English)">
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => (
-                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Tafsir (Classical Arabic / عربي كلاسيكي)">
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => (
-                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
-        )}
-
         {/* Quick navigation: Surah + Verse */}
         {tab === 'verses' && (
           <div className="px-3 py-2 border-b border-gray-100 shrink-0 flex items-center gap-2">
@@ -229,6 +204,33 @@ export function RightPanel({
             >
               Go
             </button>
+          </div>
+        )}
+
+        {/* Resource selector */}
+        {tab === 'verses' && (
+          <div className="px-3 py-2 border-b border-gray-100 shrink-0">
+            <select
+              value={resourceKey}
+              onChange={(e) => handleResourceChange(e.target.value)}
+              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+            >
+              <optgroup label="Translations">
+                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
+                  <option key={`translation:${t.id}`} value={`translation:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Tafsir (English)">
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => (
+                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Tafsir (Classical Arabic / عربي كلاسيكي)">
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => (
+                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
+                ))}
+              </optgroup>
+            </select>
           </div>
         )}
 

@@ -168,6 +168,7 @@ function App() {
           onPlayFrom={audio.playFrom}
           onStop={audio.stop}
           onNavigateToPage={handleSelectPage}
+          onVerseSelect={setSelectedVerseKey}
           collapsed={rightPanelCollapsed}
           onToggleCollapse={() => setRightPanelCollapsed((c) => !c)}
           open={rightPanelOpen}
