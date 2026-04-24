@@ -39,9 +39,9 @@ function App() {
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
   const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
 
-  const handleSelectPage = useCallback((page: number) => {
+  const handleSelectPage = useCallback((page: number, verseKey?: string) => {
     audio.stop();
-    setSelectedVerseKey(null);
+    setSelectedVerseKey(verseKey ?? null);
     setCurrentPage(page);
   }, [audio]);
 

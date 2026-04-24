@@ -27,7 +27,7 @@ interface SidebarProps {
   collapsed: boolean;
   onClose: () => void;
   onToggleCollapse: () => void;
-  onSelectPage: (page: number) => void;
+  onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
 }
@@ -132,7 +132,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
           ) : tab === 'favorites' ? (
@@ -140,7 +140,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
           ) : (

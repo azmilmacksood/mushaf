@@ -19,7 +19,7 @@ interface RightPanelProps {
   onTranslationChange: (id: number) => void;
   onPlayFrom: (verseKey: string) => void;
   onStop: () => void;
-  onNavigateToPage: (page: number) => void;
+  onNavigateToPage: (page: number, verseKey?: string) => void;
   onVerseSelect: (verseKey: string) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -91,13 +91,12 @@ export function RightPanel({
     const verseKey = `${surah}:${verse}`;
     try {
       const page = await fetchVersePageNumber(verseKey);
-      onNavigateToPage(page);
-      onVerseSelect(verseKey);
+      onNavigateToPage(page, verseKey);
     } catch {
       const meta = surahs.find((s) => s.number === surah);
-      if (meta) onNavigateToPage(meta.pages[0]);
+      if (meta) onNavigateToPage(meta.pages[0], verseKey);
     }
-  }, [surahs, onNavigateToPage, onVerseSelect]);
+  }, [surahs, onNavigateToPage]);
 
   const handleSurahChange = useCallback((surah: number) => {
     setNavSurah(surah);
@@ -155,10 +154,9 @@ export function RightPanel({
     const verseKey = `${nextS}:${nextV}`;
     try {
       const page = await fetchVersePageNumber(verseKey);
-      onNavigateToPage(page);
-      onVerseSelect(verseKey);
+      onNavigateToPage(page, verseKey);
     } catch { /* ignore */ }
-  }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage, onVerseSelect]);
+  }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage]);
 
   // Arrow key navigation for verses
   useEffect(() => {
