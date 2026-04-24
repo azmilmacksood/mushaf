@@ -156,10 +156,7 @@ function App() {
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
-            verseBounds={verseBounds}
-            selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
-            onVerseSelect={setSelectedVerseKey}
             disableKeyboard={!rightPanelCollapsed}
           />
         </main>
