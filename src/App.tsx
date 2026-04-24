@@ -6,7 +6,6 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
-import { AudioBar } from './components/AudioBar';
 import './index.css';
 
 function App() {
@@ -17,7 +16,6 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(320);
-  const [audioBarCollapsed, setAudioBarCollapsed] = useState(false);
   const { favorites, toggleFavorite } = useFavorites();
 
   // Resource selections
@@ -231,14 +229,14 @@ function App() {
         </svg>
       </button>
 
-      {/* Mobile Play FAB - bottom right */}
+      {/* Play/Pause FAB - bottom right */}
       <button
         onClick={() => {
           if (audio.status === 'idle') audio.playAll();
           else if (audio.status === 'paused') audio.resume();
           else if (audio.status === 'playing') audio.pause();
         }}
-        className="lg:hidden fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+        className="fixed right-4 bottom-6 z-20 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
         title={audio.status === 'playing' ? 'Pause' : 'Play'}
       >
         {audio.status === 'playing' ? (
@@ -252,21 +250,19 @@ function App() {
         )}
       </button>
 
-      {/* Desktop Audio bar */}
-      <div className="hidden lg:block">
-      <AudioBar
-        status={audio.status}
-        activeVerseKey={audio.activeVerseKey}
-        reciterId={reciterId}
-        collapsed={audioBarCollapsed}
-        onReciterChange={handleReciterChange}
-        onPlayAll={audio.playAll}
-        onPause={audio.pause}
-        onResume={audio.resume}
-        onStop={audio.stop}
-        onToggleCollapse={() => setAudioBarCollapsed((c) => !c)}
-      />
-      </div>
+      {/* Stop FAB - visible only when playing/paused */}
+      {audio.status !== 'idle' && (
+        <button
+          onClick={audio.stop}
+          className="fixed right-20 bottom-6 z-20 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-colors"
+          title="Stop"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+            <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h9a3 3 0 013 3v9a3 3 0 01-3 3h-9a3 3 0 01-3-3v-9z" clipRule="evenodd" />
+          </svg>
+        </button>
+      )}
+
       </div>
     </div>
   );
