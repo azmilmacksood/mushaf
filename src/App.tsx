@@ -105,8 +105,22 @@ function App() {
     ? `${leftCol} 1fr ${rightCol}`
     : `${leftCol} 1fr auto ${rightCol}`;
 
+  // On desktop (lg+), offset FABs past the right panel so they don't overlap
+  // On mobile, panel is overlay/hidden so no offset needed — handled via CSS variable
+  const rpOffset = rightPanelCollapsed ? 40 : rightPanelWidth;
+  const fabRight = 16; // base right in px
+  const fabRightLg = rpOffset + 16;
+  const stopFabRightLg = rpOffset + 80;
+
   return (
-    <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
+    <div
+      className="h-screen overflow-hidden bg-stone-200 flex flex-col"
+      style={{
+        '--fab-right': `${fabRight}px`,
+        '--fab-right-lg': `${fabRightLg}px`,
+        '--stop-right-lg': `${stopFabRightLg}px`,
+      } as React.CSSProperties}
+    >
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
       <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
@@ -229,14 +243,14 @@ function App() {
         </svg>
       </button>
 
-      {/* Play/Pause FAB - bottom right */}
+      {/* Play/Pause FAB - bottom right, offset past RightPanel on desktop */}
       <button
         onClick={() => {
           if (audio.status === 'idle') audio.playAll();
           else if (audio.status === 'paused') audio.resume();
           else if (audio.status === 'playing') audio.pause();
         }}
-        className="fixed right-4 bottom-6 z-50 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+        className="fixed right-4 lg:right-[var(--fab-right-lg)] bottom-6 z-50 w-14 h-14 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-all"
         title={audio.status === 'playing' ? 'Pause' : 'Play'}
       >
         {audio.status === 'playing' ? (
@@ -254,7 +268,7 @@ function App() {
       {audio.status !== 'idle' && (
         <button
           onClick={audio.stop}
-          className="fixed right-20 bottom-6 z-50 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-colors"
+          className="fixed right-20 lg:right-[var(--stop-right-lg)] bottom-6 z-50 w-12 h-12 rounded-full bg-red-600 text-white shadow-lg flex items-center justify-center hover:bg-red-500 active:bg-red-700 transition-all"
           title="Stop"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
