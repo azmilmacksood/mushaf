@@ -56,7 +56,7 @@ export function MushafViewer({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="flex-1 min-h-0 flex items-end justify-center w-full gap-2">
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full gap-2">
         {/* Previous page arrow */}
         <button
           onClick={goPrev}
