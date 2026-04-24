@@ -57,13 +57,11 @@ export function MushafPageImage({
                 height={`${height}%`}
                 fill="transparent"
                 stroke="transparent"
+                style={{ outline: 'none' }}
                 role="button"
                 aria-label={`Select verse ${v.verseKey}`}
-                tabIndex={0}
+                tabIndex={-1}
                 onClick={() => onVerseSelect(v.verseKey)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') onVerseSelect(v.verseKey);
-                }}
               >
                 <title>{v.verseKey}</title>
               </rect>
