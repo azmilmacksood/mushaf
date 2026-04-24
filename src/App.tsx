@@ -175,7 +175,7 @@ function App() {
       {/* Mobile Translation/Tafsir FAB */}
       <button
         onClick={() => setRightPanelOpen(!rightPanelOpen)}
-        className="lg:hidden fixed right-4 bottom-16 z-20 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 active:bg-emerald-800 transition-colors"
+        className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-20 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center hover:bg-emerald-600 active:bg-emerald-800 transition-colors"
         title="Translation / Tafsir"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
