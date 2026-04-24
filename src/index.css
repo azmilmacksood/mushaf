@@ -22,8 +22,8 @@ body {
   margin: 0 auto;
   user-select: none;
   background: #f5f0e8;
-  border: 1px solid rgba(120, 53, 15, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  border: none;
+  box-shadow: none;
 }
 
 @media (min-width: 640px) {
