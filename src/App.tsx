@@ -15,7 +15,6 @@ function App() {
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
-  const [rightPanelWidth, setRightPanelWidth] = useState(320);
   const { favorites, toggleFavorite } = useFavorites();
 
   // Resource selections
@@ -58,39 +57,6 @@ function App() {
     }
   });
 
-  // Drag resize for right panel
-  const draggingRef = useRef(false);
-  const handleResizeStart = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
-    draggingRef.current = true;
-    const startX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const startWidth = rightPanelWidth;
-
-    const onMove = (ev: MouseEvent | TouchEvent) => {
-      const currentX = 'touches' in ev ? ev.touches[0].clientX : (ev as MouseEvent).clientX;
-      const delta = startX - currentX; // dragging left = wider panel
-      const newWidth = Math.max(200, Math.min(800, startWidth + delta));
-      setRightPanelWidth(newWidth);
-    };
-
-    const onEnd = () => {
-      draggingRef.current = false;
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onEnd);
-      document.removeEventListener('touchmove', onMove);
-      document.removeEventListener('touchend', onEnd);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    };
-
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onEnd);
-    document.addEventListener('touchmove', onMove);
-    document.addEventListener('touchend', onEnd);
-  }, [rightPanelWidth]);
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-stone-100">
@@ -100,10 +66,9 @@ function App() {
   }
 
   const leftCol = sidebarCollapsed ? '40px' : 'auto';
-  const rightCol = rightPanelCollapsed ? '40px' : `${rightPanelWidth}px`;
   const gridColsLg = rightPanelCollapsed
-    ? `${leftCol} 1fr ${rightCol}`
-    : `${leftCol} 1fr auto ${rightCol}`;
+    ? `${leftCol} 1fr 40px`
+    : `${leftCol} 1fr`;
 
   return (
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
@@ -173,8 +138,11 @@ function App() {
           onToggleFavorite={toggleFavorite}
         />
 
-        {/* Center: Mushaf viewer */}
-        <main className="overflow-hidden min-h-0 min-w-0">
+        {/* Center: Mushaf viewer (hidden on desktop when right panel is expanded) */}
+        <main className={[
+          'overflow-hidden min-h-0 min-w-0',
+          !rightPanelCollapsed ? 'lg:hidden' : '',
+        ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
             verseBounds={verseBounds}
@@ -183,18 +151,6 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
           />
         </main>
-
-        {/* Resize handle */}
-        {!rightPanelCollapsed && (
-          <div
-            className="w-1.5 cursor-col-resize bg-gray-200 hover:bg-purple-400 active:bg-purple-500 transition-colors items-center justify-center group hidden lg:flex"
-            onMouseDown={handleResizeStart}
-            onTouchStart={handleResizeStart}
-            title="Drag to resize"
-          >
-            <div className="w-0.5 h-8 bg-gray-400 group-hover:bg-white rounded-full" />
-          </div>
-        )}
 
         {/* Right panel */}
         <RightPanel
