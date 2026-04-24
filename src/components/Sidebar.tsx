@@ -54,14 +54,15 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
     <>
       {/* Backdrop (mobile) */}
       {open && (
-        <div className="fixed inset-0 bg-black/30 z-30 lg:hidden" onClick={onClose} />
+        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={onClose} />
       )}
 
       <aside
         className={[
-          'z-40 top-0 left-0 h-full w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
-          'max-lg:fixed max-lg:transition-transform max-lg:duration-200',
-          open ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full',
+          'z-40 left-0 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
+          'max-lg:fixed max-lg:top-[var(--banner-h,56px)] max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
+          'lg:top-0 lg:h-full lg:w-72',
+          open ? 'max-lg:translate-x-0 max-lg:w-72' : 'max-lg:-translate-x-full max-lg:w-72',
         ].join(' ')}
         dir="ltr"
       >

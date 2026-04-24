@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { Sidebar } from './components/Sidebar';
@@ -36,6 +36,14 @@ function App() {
     audio.stop();
     setReciterId(id);
   }, [audio]);
+
+  // Banner height for mobile sidebar offset
+  const bannerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (bannerRef.current) {
+      document.documentElement.style.setProperty('--banner-h', `${bannerRef.current.offsetHeight}px`);
+    }
+  });
 
   // Drag resize for right panel
   const draggingRef = useRef(false);
@@ -88,7 +96,7 @@ function App() {
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
       <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
       {/* Professional banner */}
-      <header className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shrink-0 shadow-lg relative overflow-hidden" dir="ltr">
+      <header ref={bannerRef} className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shrink-0 shadow-lg relative overflow-hidden" dir="ltr">
         <div className="absolute inset-0 opacity-[0.07]" style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30z' fill='none' stroke='white' stroke-width='1'/%3E%3Cpath d='M30 10L50 30L30 50L10 30z' fill='none' stroke='white' stroke-width='0.5'/%3E%3C/svg%3E")`,
           backgroundSize: '40px 40px',
