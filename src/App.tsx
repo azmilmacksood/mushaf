@@ -80,7 +80,7 @@ function App() {
 
   const leftCol = sidebarCollapsed ? '40px' : 'auto';
   const rightCol = rightPanelCollapsed ? '40px' : `${rightPanelWidth}px`;
-  const gridCols = rightPanelCollapsed
+  const gridColsLg = rightPanelCollapsed
     ? `${leftCol} 1fr ${rightCol}`
     : `${leftCol} 1fr auto ${rightCol}`;
 
@@ -110,7 +110,10 @@ function App() {
       </header>
 
       {/* Main content grid */}
-      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: gridCols }}>
+      <div
+        className="flex-1 min-h-0 grid grid-cols-[1fr] lg:grid-cols-[var(--grid-cols-lg)]"
+        style={{ '--grid-cols-lg': gridColsLg } as React.CSSProperties}
+      >
         {/* Left sidebar */}
         <Sidebar
           surahs={surahs}
