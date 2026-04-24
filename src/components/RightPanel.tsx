@@ -12,9 +12,7 @@ interface RightPanelProps {
   onTranslationChange: (id: number) => void;
   onPlayVerse: (verseKey: string) => void;
   onPlayFrom: (verseKey: string) => void;
-  open: boolean;
   collapsed: boolean;
-  onClose: () => void;
   onToggleCollapse: () => void;
 }
 
@@ -34,17 +32,15 @@ export function RightPanel({
   onTranslationChange,
   onPlayVerse,
   onPlayFrom,
-  open,
   collapsed,
-  onClose,
   onToggleCollapse,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('translation');
 
-  // Desktop collapsed strip
+  // Collapsed strip
   if (collapsed) {
     return (
-      <div className="h-full bg-emerald-800 flex flex-col items-center py-3 max-xl:hidden">
+      <div className="h-full bg-emerald-800 flex flex-col items-center py-3">
         <button
           onClick={onToggleCollapse}
           className="text-white hover:text-emerald-200 transition-colors p-1"
@@ -60,34 +56,18 @@ export function RightPanel({
   }
 
   return (
-    <>
-      {/* Backdrop (mobile/tablet) */}
-      {open && (
-        <div className="fixed inset-0 bg-black/30 z-30 xl:hidden" onClick={onClose} />
-      )}
-
-      <aside
-        className={[
-          'z-40 top-0 right-0 h-full w-80 bg-white border-l border-gray-200 flex flex-col shrink-0 min-h-0',
-          'max-xl:fixed max-xl:transition-transform max-xl:duration-200',
-          open ? 'max-xl:translate-x-0' : 'max-xl:translate-x-full',
-        ].join(' ')}
-        dir="ltr"
-      >
-        {/* Header */}
-        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
-          <h2 className="text-lg font-bold tracking-tight">
-            {tab === 'translation' ? 'Translation' : 'Tafsir'}
-          </h2>
-          <div className="flex items-center gap-1">
-            <button onClick={onToggleCollapse} className="max-xl:hidden text-emerald-200 hover:text-white" title="Collapse panel">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-              </svg>
-            </button>
-            <button onClick={onClose} className="xl:hidden text-emerald-200 hover:text-white text-lg">✕</button>
-          </div>
-        </div>
+    <aside className="h-full bg-white border-l border-gray-200 flex flex-col min-h-0" dir="ltr">
+      {/* Header */}
+      <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <h2 className="text-lg font-bold tracking-tight">
+          {tab === 'translation' ? 'Translation' : 'Tafsir'}
+        </h2>
+        <button onClick={onToggleCollapse} className="text-emerald-200 hover:text-white" title="Collapse panel">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+            <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+          </svg>
+        </button>
+      </div>
 
         {/* Tabs */}
         <div className="flex border-b border-gray-200 shrink-0">
@@ -150,7 +130,6 @@ export function RightPanel({
           )}
         </div>
       </aside>
-    </>
   );
 }
 
