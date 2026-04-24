@@ -11,7 +11,7 @@ interface MushafViewerProps {
 
 export function MushafViewer({ currentPage, activeSurah, onPageChange }: MushafViewerProps) {
   return (
-    <div className="flex flex-col items-center min-h-full py-4 px-4">
+    <div className="flex flex-col items-center min-h-full py-2 px-1 sm:py-4 sm:px-4">
       {/* Mushaf page image */}
       <MushafPageImage pageNumber={currentPage} />
 
