@@ -79,10 +79,13 @@ function App() {
 
   const leftCol = sidebarCollapsed ? '40px' : 'auto';
   const rightCol = rightPanelCollapsed ? '40px' : `${rightPanelWidth}px`;
+  const gridCols = rightPanelCollapsed
+    ? `${leftCol} 1fr ${rightCol}`
+    : `${leftCol} 1fr auto ${rightCol}`;
 
   return (
     <div className="h-screen overflow-hidden bg-stone-100 flex flex-col">
-      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: `${leftCol} 1fr auto ${rightCol}` }}>
+      <div className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: gridCols }}>
         {/* Mobile sidebar toggle */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
