@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir } from '../api/quran';
+import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, TRANSLATION_LANGUAGES, translateText } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo } from '../api/quran';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
 
@@ -569,16 +569,25 @@ function TafsirList({
                       <div className="w-5 h-5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
                     </div>
                   ) : text ? (
-                    <div
-                      className={[
-                        'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
-                        isArabicTafsir
-                          ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
-                          : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
-                      ].join(' ')}
-                      dir={isArabicTafsir ? 'rtl' : 'ltr'}
-                      dangerouslySetInnerHTML={{ __html: text }}
-                    />
+                    <>
+                      <div
+                        className={[
+                          'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                          isArabicTafsir
+                            ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
+                            : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
+                        ].join(' ')}
+                        dir={isArabicTafsir ? 'rtl' : 'ltr'}
+                        dangerouslySetInnerHTML={{ __html: text }}
+                      />
+                      {isArabicTafsir && (
+                        <TafsirTranslation
+                          tafsirId={selectedTafsir}
+                          verseKey={v.verseKey}
+                          arabicHtml={text}
+                        />
+                      )}
+                    </>
                   ) : (
                     <p className="text-sm text-gray-400 italic">No tafsir available for this verse.</p>
                   )}
@@ -588,6 +597,98 @@ function TafsirList({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// ── TafsirTranslation ─────────────────────────────────────────────────────────
+
+function TafsirTranslation({
+  tafsirId,
+  verseKey,
+  arabicHtml,
+}: {
+  tafsirId: number;
+  verseKey: string;
+  arabicHtml: string;
+}) {
+  const [selectedLang, setSelectedLang] = useState('');
+  const [translatedBlocks, setTranslatedBlocks] = useState<Record<string, string[]>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const cacheKey = `${tafsirId}:${verseKey}:${selectedLang}`;
+  const cached = translatedBlocks[cacheKey];
+
+  const handleTranslate = useCallback(async (lang: string) => {
+    setSelectedLang(lang);
+    if (!lang) return;
+
+    const key = `${tafsirId}:${verseKey}:${lang}`;
+    if (translatedBlocks[key]) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const blocks = await translateText(arabicHtml, lang, controller.signal);
+      setTranslatedBlocks((prev) => ({ ...prev, [key]: blocks }));
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        setError('Translation failed. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [tafsirId, verseKey, arabicHtml, translatedBlocks]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const langName = TRANSLATION_LANGUAGES.find((l) => l.code === selectedLang)?.name;
+
+  return (
+    <div className="mt-3 border-t border-gray-200 pt-3">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-gray-500">🌐 Translate to:</span>
+        <select
+          value={selectedLang}
+          onChange={(e) => handleTranslate(e.target.value)}
+          className="text-xs border border-gray-200 rounded px-2 py-1 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+        >
+          <option value="">Select language…</option>
+          {TRANSLATION_LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>{l.name}</option>
+          ))}
+        </select>
+      </div>
+
+      {loading && (
+        <div className="flex items-center gap-2 mt-2">
+          <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs text-gray-500">Translating to {langName}…</span>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-xs text-red-500 mt-2">{error}</p>
+      )}
+
+      {cached && !loading && (
+        <div className="mt-2 bg-blue-50 rounded-lg p-3 border border-blue-100">
+          <p className="text-[10px] font-semibold text-blue-600 uppercase tracking-wide mb-1.5">
+            {langName} Translation
+          </p>
+          <div className="text-sm text-gray-700 leading-relaxed space-y-2" dir="ltr">
+            {cached.map((block, i) => (
+              <p key={i} style={{ whiteSpace: 'pre-wrap' }}>{block}</p>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

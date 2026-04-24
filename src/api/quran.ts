@@ -202,6 +202,91 @@ export async function fetchPageVerseBounds(
 
 // ── Page image ───────────────────────────────────────────────────────────────
 
+// ── Translation (MyMemory free API) ──────────────────────────────────────────
+
+export interface TranslationLanguage {
+  code: string;
+  name: string;
+}
+
+export const TRANSLATION_LANGUAGES: TranslationLanguage[] = [
+  { code: 'en', name: 'English' },
+  { code: 'fr', name: 'French' },
+  { code: 'es', name: 'Spanish' },
+  { code: 'tr', name: 'Turkish' },
+  { code: 'ur', name: 'Urdu' },
+  { code: 'id', name: 'Indonesian' },
+  { code: 'ms', name: 'Malay' },
+  { code: 'bn', name: 'Bengali' },
+  { code: 'ru', name: 'Russian' },
+  { code: 'de', name: 'German' },
+];
+
+/** Strip HTML tags and return an array of text blocks (one per paragraph/heading) */
+function htmlToBlocks(html: string): string[] {
+  // Split on block-level tags
+  const blocks = html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, '|||BLOCK|||')
+    .replace(/<[^>]+>/g, '')
+    .split('|||BLOCK|||')
+    .map((b) => b.trim())
+    .filter(Boolean);
+  return blocks.length > 0 ? blocks : [html.replace(/<[^>]+>/g, '').trim()];
+}
+
+/** Split a text block into chunks ≤ maxLen at Arabic/common punctuation */
+function splitAtPunctuation(text: string, maxLen = 450): string[] {
+  if (text.length <= maxLen) return [text];
+  const chunks: string[] = [];
+  let remaining = text;
+  while (remaining.length > maxLen) {
+    let splitIdx = -1;
+    // Search backward from maxLen for a punctuation boundary
+    for (let i = maxLen; i > maxLen * 0.3; i--) {
+      if ('؟؛.!?\n'.includes(remaining[i])) {
+        splitIdx = i + 1;
+        break;
+      }
+    }
+    if (splitIdx === -1) splitIdx = maxLen; // hard split
+    chunks.push(remaining.slice(0, splitIdx).trim());
+    remaining = remaining.slice(splitIdx).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+/** Translate Arabic text to target language using MyMemory API */
+export async function translateText(
+  arabicHtml: string,
+  targetLang: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const blocks = htmlToBlocks(arabicHtml);
+  const translatedBlocks: string[] = [];
+
+  for (const block of blocks) {
+    const chunks = splitAtPunctuation(block);
+    const translatedChunks: string[] = [];
+
+    for (const chunk of chunks) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=ar|${targetLang}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error('Translation failed');
+      const json = await res.json();
+      translatedChunks.push(json.responseData?.translatedText ?? chunk);
+    }
+
+    translatedBlocks.push(translatedChunks.join(' '));
+  }
+
+  return translatedBlocks;
+}
+
+// ── Page image ───────────────────────────────────────────────────────────────
+
 /** King Fahd Complex Mushaf page images (843×1140 JPGs, CORS open) */
 export function getMushafPageImageUrl(pageNumber: number): string {
   return `https://raw.githubusercontent.com/QuranHub/quran-pages-images/main/kfgqpc/hafs-wasat/${pageNumber}.jpg`;
