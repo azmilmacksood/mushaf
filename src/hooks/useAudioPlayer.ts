@@ -122,21 +122,13 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     audio.load();
   }, [cleanup, preloadNext]);
 
-  /** Play a single verse */
+  /** Play from a specific verse, continuing to next verses/pages */
   const playVerse = useCallback((verseKey: string) => {
     const idx = playlistRef.current.findIndex((v) => v.verseKey === verseKey);
     if (idx < 0) return;
-    // Set playlist to just this verse for single-verse mode
+    continuousRef.current = true;
     playIndex(idx);
-    // Override ended handler for single verse
-    const audio = audioRef.current;
-    if (audio) {
-      // Remove auto-advance by re-setting the ended handler
-      audio.addEventListener('ended', () => {
-        cleanup();
-      }, { once: true });
-    }
-  }, [playIndex, cleanup]);
+  }, [playIndex]);
 
   /** Play sequentially from a specific verse to end of page (and beyond) */
   const playFrom = useCallback((verseKey: string) => {
