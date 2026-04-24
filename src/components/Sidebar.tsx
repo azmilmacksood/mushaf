@@ -155,6 +155,56 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   );
 }
 
+function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite }: {
+  surah: SurahMeta;
+  isActive: boolean;
+  isFavorite: boolean;
+  onSelect: (s: SurahMeta) => void;
+  onToggleFavorite: (surahNumber: number) => void;
+}) {
+  return (
+    <div className={[
+      'flex items-center transition-colors',
+      isActive ? 'bg-emerald-50' : 'hover:bg-gray-50',
+    ].join(' ')}>
+      <button
+        onClick={() => onSelect(surah)}
+        className={[
+          'flex items-center gap-3 px-4 py-2.5 text-left flex-1 min-w-0',
+          isActive ? 'text-emerald-800' : 'text-gray-700',
+        ].join(' ')}
+      >
+        <span className={[
+          'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
+          isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
+        ].join(' ')}>
+          {surah.number}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium truncate">{surah.englishName}</span>
+            <span className="text-base font-arabic shrink-0 ml-2" dir="rtl">{surah.name}</span>
+          </div>
+          <div className="text-xs text-gray-400">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
+        </div>
+      </button>
+      <button
+        onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
+        className={[
+          'px-3 py-2.5 shrink-0 transition-colors',
+          isFavorite ? 'text-rose-500 hover:text-rose-400' : 'text-gray-300 hover:text-rose-400',
+        ].join(' ')}
+        title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        aria-label={isFavorite ? `Remove ${surah.englishName} from favorites` : `Add ${surah.englishName} to favorites`}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+          <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite }: {
   surahs: SurahMeta[];
   activeSurah: SurahMeta | null;
@@ -164,53 +214,17 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
 }) {
   return (
     <ul className="py-1">
-      {surahs.map((s) => {
-        const isActive = activeSurah?.number === s.number;
-        const isFav = favorites.has(s.number);
-        return (
-          <li key={s.number}>
-            <div className={[
-              'flex items-center transition-colors',
-              isActive ? 'bg-emerald-50' : 'hover:bg-gray-50',
-            ].join(' ')}>
-              <button
-                onClick={() => onSelect(s)}
-                className={[
-                  'flex items-center gap-3 px-4 py-2.5 text-left flex-1 min-w-0',
-                  isActive ? 'text-emerald-800' : 'text-gray-700',
-                ].join(' ')}
-              >
-                <span className={[
-                  'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-                  isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
-                ].join(' ')}>
-                  {s.number}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium truncate">{s.englishName}</span>
-                    <span className="text-base font-arabic shrink-0 ml-2" dir="rtl">{s.name}</span>
-                  </div>
-                  <div className="text-xs text-gray-400">{s.numberOfAyahs} verses · {s.revelationType}</div>
-                </div>
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); onToggleFavorite(s.number); }}
-                className={[
-                  'px-3 py-2.5 shrink-0 transition-colors',
-                  isFav ? 'text-rose-500 hover:text-rose-400' : 'text-gray-300 hover:text-rose-400',
-                ].join(' ')}
-                title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                aria-label={isFav ? `Remove ${s.englishName} from favorites` : `Add ${s.englishName} to favorites`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                  <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
-                </svg>
-              </button>
-            </div>
-          </li>
-        );
-      })}
+      {surahs.map((s) => (
+        <li key={s.number}>
+          <SurahListItem
+            surah={s}
+            isActive={activeSurah?.number === s.number}
+            isFavorite={favorites.has(s.number)}
+            onSelect={onSelect}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </li>
+      ))}
     </ul>
   );
 }
@@ -238,49 +252,17 @@ function FavoritesList({ surahs, activeSurah, favorites, onSelect, onToggleFavor
 
   return (
     <ul className="py-1">
-      {favSurahs.map((s) => {
-        const isActive = activeSurah?.number === s.number;
-        return (
-          <li key={s.number}>
-            <div className={[
-              'flex items-center transition-colors',
-              isActive ? 'bg-emerald-50' : 'hover:bg-gray-50',
-            ].join(' ')}>
-              <button
-                onClick={() => onSelect(s)}
-                className={[
-                  'flex items-center gap-3 px-4 py-2.5 text-left flex-1 min-w-0',
-                  isActive ? 'text-emerald-800' : 'text-gray-700',
-                ].join(' ')}
-              >
-                <span className={[
-                  'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-                  isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
-                ].join(' ')}>
-                  {s.number}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium truncate">{s.englishName}</span>
-                    <span className="text-base font-arabic shrink-0 ml-2" dir="rtl">{s.name}</span>
-                  </div>
-                  <div className="text-xs text-gray-400">{s.numberOfAyahs} verses · {s.revelationType}</div>
-                </div>
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); onToggleFavorite(s.number); }}
-                className="px-3 py-2.5 shrink-0 text-rose-500 hover:text-rose-400 transition-colors"
-                title="Remove from favorites"
-                aria-label={`Remove ${s.englishName} from favorites`}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                  <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
-                </svg>
-              </button>
-            </div>
-          </li>
-        );
-      })}
+      {favSurahs.map((s) => (
+        <li key={s.number}>
+          <SurahListItem
+            surah={s}
+            isActive={activeSurah?.number === s.number}
+            isFavorite={true}
+            onSelect={onSelect}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </li>
+      ))}
     </ul>
   );
 }
