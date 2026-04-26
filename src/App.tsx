@@ -20,7 +20,7 @@ function App() {
 
   // Resource selections
   const [translationId, setTranslationId] = useState(20);
-  const [reciterId, setReciterId] = useState(7);
+  const [reciterId] = useState(7);
 
   // Selected verse (via image overlay click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
@@ -45,10 +45,6 @@ function App() {
     setCurrentPage(page);
   }, [audio]);
 
-  const handleReciterChange = useCallback((id: number) => {
-    audio.stop();
-    setReciterId(id);
-  }, [audio]);
 
   // Banner height for mobile sidebar offset
   const bannerRef = useRef<HTMLElement>(null);
