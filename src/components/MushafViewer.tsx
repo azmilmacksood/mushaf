@@ -53,7 +53,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center h-full py-1 px-1 sm:py-2 sm:px-4"
+      className="flex flex-col items-center h-full py-1 px-1 sm:py-2 sm:px-4 touch-none"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >

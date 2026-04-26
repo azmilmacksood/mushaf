@@ -39,7 +39,7 @@ export function MushafPageImage({
             inset: 0,
             width: '100%',
             height: '100%',
-            cursor: 'pointer',
+            pointerEvents: 'none',
           }}
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -57,7 +57,7 @@ export function MushafPageImage({
                 height={`${height}%`}
                 fill="transparent"
                 stroke="transparent"
-                style={{ outline: 'none' }}
+                style={{ outline: 'none', pointerEvents: 'auto', cursor: 'pointer' }}
                 role="button"
                 aria-label={`Select verse ${v.verseKey}`}
                 tabIndex={-1}
