@@ -43,8 +43,8 @@ export function MushafViewer({
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) < 50) return;
-    if (dx > 0) goPrev();  // swipe right = go towards Fatiha (lower page)
-    else goNext();          // swipe left = go towards Naas (higher page)
+    if (dx > 0) goNext();  // swipe right = go towards Naas (higher page)
+    else goPrev();          // swipe left = go towards Fatiha (lower page)
   }, [goPrev, goNext]);
 
   return (
