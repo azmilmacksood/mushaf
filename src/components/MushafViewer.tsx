@@ -9,7 +9,6 @@ interface MushafViewerProps {
   verseBounds: VerseBounds[];
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
-  disableKeyboard?: boolean;
 }
 
 export function MushafViewer({
@@ -17,7 +16,6 @@ export function MushafViewer({
   verseBounds,
   onPageChange,
   onVerseSelect,
-  disableKeyboard,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -27,14 +25,13 @@ export function MushafViewer({
 
   // Keyboard: ArrowRight = prev page (towards Fatiha), ArrowLeft = next page (towards Naas) — RTL
   useEffect(() => {
-    if (disableKeyboard) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') goPrev();
       else if (e.key === 'ArrowLeft') goNext();
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [goPrev, goNext, disableKeyboard]);
+  }, [goPrev, goNext]);
 
   // Swipe: right-to-left = next page (towards Naas), left-to-right = prev page (towards Fatiha) — RTL
   const onTouchStart = useCallback((e: React.TouchEvent) => {

@@ -158,17 +158,6 @@ export function RightPanel({
     } catch { /* ignore */ }
   }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage]);
 
-  // Arrow key navigation for verses
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); goAdjacentVerse(-1); }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); goAdjacentVerse(1); }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [goAdjacentVerse]);
-
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
     return (

@@ -153,7 +153,6 @@ function App() {
             verseBounds={verseBounds}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            disableKeyboard={!rightPanelCollapsed}
           />
         </main>
 
