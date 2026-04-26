@@ -58,11 +58,11 @@ export function MushafViewer({
       onTouchEnd={onTouchEnd}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full gap-2">
-        {/* Previous page arrow */}
+        {/* Previous page arrow (hidden on mobile) */}
         <button
           onClick={goPrev}
           disabled={currentPage <= 1}
-          className="shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
+          className="hidden sm:block shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
           title="Previous page (←)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">
@@ -76,11 +76,11 @@ export function MushafViewer({
           onVerseSelect={onVerseSelect}
         />
 
-        {/* Next page arrow */}
+        {/* Next page arrow (hidden on mobile) */}
         <button
           onClick={goNext}
           disabled={currentPage >= TOTAL_PAGES}
-          className="shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
+          className="hidden sm:block shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
           title="Next page (→)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">

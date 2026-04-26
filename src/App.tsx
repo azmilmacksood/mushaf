@@ -69,12 +69,10 @@ function App() {
       ? `${leftCol} 1fr`
       : `${leftCol} 1fr 320px`;
 
-  // Mobile grid: when panel is open, split Mushaf and panel
+  // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen
     ? '1fr'
-    : rightPanelFullscreen
-      ? '1fr'
-      : '2fr 1fr';
+    : '1fr';
 
   return (
     <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
@@ -144,11 +142,11 @@ function App() {
           onToggleFavorite={toggleFavorite}
         />
 
-        {/* Center: Mushaf viewer (hidden on desktop when right panel is fullscreen) */}
+        {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
           'overflow-hidden min-h-0 min-w-0',
           rightPanelFullscreen ? 'lg:hidden' : '',
-          rightPanelOpen && rightPanelFullscreen ? 'max-lg:hidden' : '',
+          rightPanelOpen ? 'max-lg:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}

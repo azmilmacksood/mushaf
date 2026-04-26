@@ -187,9 +187,9 @@ export function RightPanel({
 
   return (
     <>
-      {/* Backdrop (mobile, fullscreen only) */}
+      {/* Backdrop (desktop fullscreen only) */}
       {open && fullscreen && (
-        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 lg:hidden" onClick={() => { onToggleFullscreen(); }} />
+        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 max-lg:hidden" onClick={() => { onToggleFullscreen(); }} />
       )}
 
       <aside
@@ -204,10 +204,11 @@ export function RightPanel({
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors"
           onClick={() => {
-            if (fullscreen) {
-              onToggleFullscreen();
-            } else if (open) {
+            // On mobile (open via FAB), just close
+            if (open) {
               onClose();
+            } else if (fullscreen) {
+              onToggleFullscreen();
             } else {
               onToggleCollapse();
             }
@@ -217,10 +218,10 @@ export function RightPanel({
             {tab === 'verses' ? 'Translation & Tafsir' : 'Bookmarks'}
           </h2>
           <div className="flex items-center gap-1">
-            {/* Fullscreen toggle */}
+            {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="p-1 rounded text-purple-200 hover:text-white transition-colors"
+              className="hidden lg:block p-1 rounded text-purple-200 hover:text-white transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
