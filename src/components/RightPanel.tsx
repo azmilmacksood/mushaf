@@ -542,6 +542,13 @@ function UnifiedVerseList({
                 </div>
               ) : tafsir ? (
                 <>
+                  {isArabicTafsir && (
+                    <TafsirTranslation
+                      tafsirId={resource.id}
+                      verseKey={v.verseKey}
+                      arabicHtml={tafsir}
+                    />
+                  )}
                   <div
                     className={[
                       'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
@@ -552,13 +559,6 @@ function UnifiedVerseList({
                     dir={isArabicTafsir ? 'rtl' : 'ltr'}
                     dangerouslySetInnerHTML={{ __html: tafsir }}
                   />
-                  {isArabicTafsir && (
-                    <TafsirTranslation
-                      tafsirId={resource.id}
-                      verseKey={v.verseKey}
-                      arabicHtml={tafsir}
-                    />
-                  )}
                 </>
               ) : (
                 <p className="text-sm text-gray-400 italic">No tafsir available.</p>
