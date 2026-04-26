@@ -101,9 +101,7 @@ function App() {
               </svg>
             </button>
             <div className="min-w-0">
-              <p className="text-[9px] md:text-[10px] font-semibold tracking-[0.22em] text-amber-300 uppercase leading-none">Digital Mushaf</p>
               <h1 className="text-lg md:text-2xl lg:text-3xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
-              <p className="hidden sm:block text-[10px] md:text-xs text-purple-300 tracking-wide">Read · Listen · Reflect</p>
             </div>
           </div>
 
@@ -117,7 +115,6 @@ function App() {
 
           {/* Right: Arabic title */}
           <div className="text-right shrink-0">
-            <p className="text-[9px] md:text-[10px] font-semibold tracking-[0.22em] text-amber-300 uppercase leading-none">المصحف الشريف</p>
             <span className="font-arabic text-2xl md:text-3xl lg:text-4xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
           </div>
         </div>
