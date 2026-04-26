@@ -684,7 +684,9 @@ function TafsirTranslation({
       setTranslatedBlocks((prev) => ({ ...prev, [key]: blocks }));
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
-        setError('Translation failed. Please try again.');
+        const msg = (e as Error).message || 'Translation failed';
+        setError(`Translation failed: ${msg}. Please try again.`);
+        console.error('Translation error:', e);
       }
     } finally {
       setLoading(false);

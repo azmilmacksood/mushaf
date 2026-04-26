@@ -244,7 +244,7 @@ function htmlToBlocks(html: string): string[] {
 }
 
 /** Split a text block into chunks ≤ maxLen at Arabic/common punctuation */
-function splitAtPunctuation(text: string, maxLen = 450): string[] {
+function splitAtPunctuation(text: string, maxLen = 400): string[] {
   if (text.length <= maxLen) return [text];
   const chunks: string[] = [];
   let remaining = text;
@@ -280,10 +280,17 @@ export async function translateText(
 
     for (const chunk of chunks) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=ar|${targetLang}`;
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=ar|${targetLang}&de=azmilmacksood@hotmail.com`;
       const res = await fetch(url, { signal });
-      if (!res.ok) throw new Error('Translation failed');
+      if (!res.ok) {
+        console.error('Translation API error:', res.status, res.statusText);
+        throw new Error(`Translation failed (${res.status})`);
+      }
       const json = await res.json();
+      if (json.responseStatus !== 200) {
+        console.error('Translation API response error:', json.responseDetails);
+        throw new Error(json.responseDetails || 'Translation failed');
+      }
       translatedChunks.push(json.responseData?.translatedText ?? chunk);
     }
 
