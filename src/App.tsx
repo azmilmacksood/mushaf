@@ -16,6 +16,15 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(true);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
+  const [mushafFullscreen, setMushafFullscreen] = useState(false);
+  const [dualPage, setDualPage] = useState(false);
+  const [rightPanelWidth, setRightPanelWidth] = useState(() => {
+    try {
+      const stored = localStorage.getItem('rightPanelWidth');
+      if (stored) return Math.max(250, Math.min(600, Number(stored)));
+    } catch { /* ignore */ }
+    return 360;
+  });
   const { favorites, toggleFavorite } = useFavorites();
 
   // Resource selections
@@ -54,6 +63,11 @@ function App() {
     }
   });
 
+  // Persist right panel width
+  useEffect(() => {
+    try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
+  }, [rightPanelWidth]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-stone-100">
@@ -67,16 +81,36 @@ function App() {
     ? `${leftCol} 1fr 40px`
     : rightPanelFullscreen
       ? `${leftCol} 1fr`
-      : `${leftCol} 1fr 320px`;
+      : `${leftCol} minmax(0,1fr) ${rightPanelWidth}px`;
 
   // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen
     ? '1fr'
     : '1fr';
 
+  // Mushaf fullscreen: just the viewer, no chrome
+  if (mushafFullscreen) {
+    return (
+      <div className="h-screen overflow-auto bg-stone-900 flex flex-col">
+        <main className="flex-1 min-h-0">
+          <MushafViewer
+            currentPage={currentPage}
+            verseBounds={verseBounds}
+            fullscreen={true}
+            dualPage={dualPage}
+            onPageChange={handleSelectPage}
+            onVerseSelect={setSelectedVerseKey}
+            onToggleFullscreen={() => setMushafFullscreen(false)}
+            onToggleDualPage={() => setDualPage((d) => !d)}
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-screen overflow-hidden bg-stone-200 flex flex-col">
-      <div className="max-w-[1600px] w-full mx-auto h-full flex flex-col bg-stone-100 shadow-xl">
+    <div className="h-screen bg-stone-200 flex flex-col overflow-auto">
+      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 shadow-xl min-h-screen">
       {/* Professional banner */}
       <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
         {/* Geometric pattern overlay */}
@@ -122,8 +156,8 @@ function App() {
 
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
-        style={{ '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
+        className="flex-1 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
+        style={{ '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg, minHeight: '500px' } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -141,15 +175,19 @@ function App() {
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
-          'overflow-hidden min-h-0 min-w-0',
+          'min-h-0 min-w-0 overflow-visible',
           rightPanelFullscreen ? 'lg:hidden' : '',
           rightPanelOpen ? 'max-lg:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
             verseBounds={verseBounds}
+            fullscreen={false}
+            dualPage={dualPage}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
+            onToggleFullscreen={() => setMushafFullscreen(true)}
+            onToggleDualPage={() => setDualPage((d) => !d)}
           />
         </main>
 
@@ -182,6 +220,8 @@ function App() {
           onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
           onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
+          width={rightPanelWidth}
+          onWidthChange={setRightPanelWidth}
         />
       </div>
 

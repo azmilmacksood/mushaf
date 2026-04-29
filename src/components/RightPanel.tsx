@@ -27,6 +27,8 @@ interface RightPanelProps {
   onToggleFullscreen: () => void;
   open: boolean;
   onClose: () => void;
+  width: number;
+  onWidthChange: (width: number) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -67,6 +69,8 @@ export function RightPanel({
   onToggleFullscreen,
   open,
   onClose,
+  width,
+  onWidthChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
@@ -183,13 +187,38 @@ export function RightPanel({
 
       <aside
         className={[
-          'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden',
+          'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden relative',
           // Mobile: grid child, hidden when not open
           open ? 'max-lg:flex' : 'max-lg:hidden',
           'lg:flex lg:h-full',
         ].join(' ')}
         dir="ltr"
       >
+        {/* Resize handle (desktop only, not when fullscreen) */}
+        {!fullscreen && (
+          <div
+            className="hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-purple-300/50 active:bg-purple-400/60 transition-colors"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              const startX = e.clientX;
+              const startWidth = width;
+              const el = e.currentTarget;
+              el.setPointerCapture(e.pointerId);
+
+              const onMove = (ev: PointerEvent) => {
+                const delta = startX - ev.clientX;
+                onWidthChange(Math.max(250, Math.min(600, startWidth + delta)));
+              };
+              const onUp = () => {
+                el.removeEventListener('pointermove', onMove);
+                el.removeEventListener('pointerup', onUp);
+              };
+              el.addEventListener('pointermove', onMove);
+              el.addEventListener('pointerup', onUp);
+            }}
+            title="Drag to resize panel"
+          />
+        )}
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors"
           onClick={() => {
