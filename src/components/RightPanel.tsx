@@ -371,9 +371,6 @@ export function RightPanel({
               <span>◀</span> Prev Verse
             </button>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-gray-600">
-                {selectedVerseKey ?? ''}
-              </span>
               <button
                 onClick={toggleWordByWord}
                 className={[
