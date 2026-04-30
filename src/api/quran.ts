@@ -306,3 +306,49 @@ export async function translateText(
 export function getMushafPageImageUrl(pageNumber: number): string {
   return `https://raw.githubusercontent.com/QuranHub/quran-pages-images/main/kfgqpc/hafs-wasat/${pageNumber}.jpg`;
 }
+
+// ── Search ───────────────────────────────────────────────────────────────────
+
+export interface SearchResult {
+  verseKey: string;
+  text: string;
+  highlightedText: string;
+}
+
+/**
+ * Search the Quran using quran.com API.
+ * Returns matching verses with highlighted text.
+ */
+export async function searchQuran(query: string, page = 1): Promise<{
+  results: SearchResult[];
+  totalResults: number;
+  totalPages: number;
+  currentPage: number;
+}> {
+  const params = new URLSearchParams({
+    q: query,
+    size: '10',
+    page: String(page),
+    language: 'en',
+  });
+  const res = await fetch(`${BASE_URL}/search?${params}`);
+  if (!res.ok) throw new Error(`Search failed: ${res.status}`);
+  const json = await res.json();
+
+  const results: SearchResult[] = (json.search?.results ?? []).map((r: {
+    verse_key: string;
+    text: string;
+    translations?: { text: string }[];
+  }) => ({
+    verseKey: r.verse_key,
+    text: r.text,
+    highlightedText: r.translations?.[0]?.text ?? r.text,
+  }));
+
+  return {
+    results,
+    totalResults: json.search?.total_results ?? 0,
+    totalPages: json.search?.total_pages ?? 0,
+    currentPage: json.search?.current_page ?? page,
+  };
+}

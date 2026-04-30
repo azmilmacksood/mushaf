@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { SurahMeta } from '../api/quran';
+import { searchQuran, fetchVersePageNumber } from '../api/quran';
+import type { SearchResult } from '../api/quran';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -36,6 +38,46 @@ interface SidebarProps {
 export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite, visitedPages }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchTotal, setSearchTotal] = useState(0);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchAbort = useRef<AbortController | null>(null);
+
+  const handleSearch = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      setSearchTotal(0);
+      return;
+    }
+    searchAbort.current?.abort();
+    const ctrl = new AbortController();
+    searchAbort.current = ctrl;
+    setSearchLoading(true);
+    try {
+      const data = await searchQuran(query.trim());
+      if (!ctrl.signal.aborted) {
+        setSearchResults(data.results);
+        setSearchTotal(data.totalResults);
+      }
+    } catch {
+      if (!ctrl.signal.aborted) {
+        setSearchResults([]);
+        setSearchTotal(0);
+      }
+    } finally {
+      if (!ctrl.signal.aborted) setSearchLoading(false);
+    }
+  }, []);
+
+  const handleSearchResultClick = useCallback(async (verseKey: string) => {
+    try {
+      const page = await fetchVersePageNumber(verseKey);
+      onSelectPage(page, verseKey);
+    } catch { /* ignore */ }
+  }, [onSelectPage]);
 
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
@@ -77,6 +119,29 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
             </svg>
             <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-purple-200 hover:text-white">✕</button>
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-700 shrink-0">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
+              placeholder="Search Quran…"
+              className="w-full text-sm border border-gray-200 dark:border-stone-600 rounded-lg pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-purple-400 placeholder:text-gray-400"
+            />
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+              <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
+            </svg>
+            {searchQuery && (
+              <button
+                onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchTotal(0); }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >✕</button>
+            )}
           </div>
         </div>
 
@@ -143,7 +208,34 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           className="flex-1 overflow-y-auto overscroll-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {tab === 'surah' ? (
+          {searchResults.length > 0 || searchLoading ? (
+            <div className="p-3">
+              {searchLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="w-5 h-5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} results found</p>
+                  <div className="space-y-2">
+                    {searchResults.map((r) => (
+                      <button
+                        key={r.verseKey}
+                        onClick={() => { handleSearchResultClick(r.verseKey); onClose(); }}
+                        className="w-full text-left p-2 rounded-lg border border-gray-100 dark:border-stone-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 transition-colors"
+                      >
+                        <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">{r.verseKey}</span>
+                        <p
+                          className="text-xs text-gray-600 dark:text-stone-300 mt-0.5 line-clamp-2"
+                          dangerouslySetInnerHTML={{ __html: r.highlightedText }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : tab === 'surah' ? (
             <SurahList
               surahs={surahs}
               activeSurah={activeSurah}
