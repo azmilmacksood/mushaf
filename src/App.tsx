@@ -10,7 +10,13 @@ import './index.css';
 
 function App() {
   const { surahs, loading } = useSurahList();
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const stored = localStorage.getItem('lastReadPage');
+      if (stored) { const n = Number(stored); if (n >= 1 && n <= 604) return n; }
+    } catch { /* ignore */ }
+    return 1;
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -67,6 +73,11 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
   }, [rightPanelWidth]);
+
+  // Persist last-read page
+  useEffect(() => {
+    try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
+  }, [currentPage]);
 
   if (loading) {
     return (
