@@ -13,12 +13,21 @@ export interface SurahMeta {
   pages: [number, number]; // [startPage, endPage] in Medina Mushaf
 }
 
+export interface WordInfo {
+  position: number;
+  textUthmani: string;
+  translation: string;
+  transliteration: string;
+  charType: 'word' | 'end';
+}
+
 export interface PageVerse {
   verseKey: string;       // e.g. "1:1"
   verseNumber: number;
   textUthmani: string;    // Arabic text
   translation?: string;   // Joined later
   audioUrl?: string;      // Joined later
+  words?: WordInfo[];     // Word-by-word data (optional)
 }
 
 export interface ReciterInfo {
@@ -114,6 +123,34 @@ export async function fetchPageVerses(
     verseNumber: v.verse_number,
     textUthmani: v.text_uthmani,
   }));
+}
+
+/** Fetch word-by-word data for a Mushaf page (translations + transliterations) */
+export async function fetchPageWords(
+  pageNumber: number,
+  signal?: AbortSignal,
+): Promise<Record<string, WordInfo[]>> {
+  const res = await fetch(
+    `${BASE_URL}/verses/by_page/${pageNumber}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch words for page ${pageNumber}`);
+  const json = await res.json();
+  const map: Record<string, WordInfo[]> = {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const v of json.verses as any[]) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    map[v.verse_key] = (v.words as any[])
+      .filter((w) => w.char_type_name === 'word' || w.char_type_name === 'end')
+      .map((w) => ({
+        position: w.position,
+        textUthmani: w.text_uthmani ?? w.text,
+        translation: w.translation?.text ?? '',
+        transliteration: w.transliteration?.text ?? '',
+        charType: w.char_type_name as 'word' | 'end',
+      }));
+  }
+  return map;
 }
 
 /** Fetch translations for a Mushaf page (returns texts in verse order) */

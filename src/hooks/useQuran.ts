@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { fetchSurahList, fetchPageVerses, fetchPageTranslation, fetchPageAudio, fetchPageVerseBounds } from '../api/quran';
+import { fetchSurahList, fetchPageVerses, fetchPageTranslation, fetchPageAudio, fetchPageVerseBounds, fetchPageWords } from '../api/quran';
 import type { SurahMeta, PageVerse, VerseBounds } from '../api/quran';
 
 export function useSurahList() {
@@ -42,13 +42,15 @@ export function usePageData(
       fetchPageTranslation(page, translationId, ctrl.signal),
       fetchPageAudio(page, reciterId, ctrl.signal),
       fetchPageVerseBounds(page, ctrl.signal),
+      fetchPageWords(page, ctrl.signal),
     ])
-      .then(([vList, tList, audioMap, bounds]) => {
+      .then(([vList, tList, audioMap, bounds, wordsMap]) => {
         if (ctrl.signal.aborted) return;
         const merged = vList.map((v, i) => ({
           ...v,
           translation: tList[i] ?? '',
           audioUrl: audioMap[v.verseKey] ?? undefined,
+          words: wordsMap[v.verseKey] ?? undefined,
         }));
         setVerses(merged);
         setVerseBounds(bounds);

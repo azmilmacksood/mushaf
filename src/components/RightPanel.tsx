@@ -88,6 +88,9 @@ export function RightPanel({
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
+  const [wordByWord, setWordByWord] = useState(() => {
+    try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
+  });
 
   const handleResourceChange = useCallback((key: string) => {
     const sel = parseResourceKey(key);
@@ -98,6 +101,14 @@ export function RightPanel({
   }, [onTranslationChange]);
 
   const resourceKey = `${resource.kind}:${resource.id}`;
+
+  const toggleWordByWord = useCallback(() => {
+    setWordByWord((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('quran-wbw', next ? '1' : '0'); } catch { /* */ }
+      return next;
+    });
+  }, []);
 
   // Surah/Verse quick navigation
   const [navSurah, setNavSurah] = useState(1);
@@ -396,6 +407,18 @@ export function RightPanel({
                 <option value={10}>🔁 ×10</option>
                 <option value={-1}>🔁 ∞</option>
               </select>
+              <button
+                onClick={toggleWordByWord}
+                className={[
+                  'text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
+                  wordByWord
+                    ? 'bg-purple-100 border-purple-300 text-purple-700'
+                    : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50',
+                ].join(' ')}
+                title="Word-by-word translation"
+              >
+                WBW
+              </button>
             </div>
             <button
               onClick={() => goAdjacentVerse(1)}
@@ -435,6 +458,7 @@ export function RightPanel({
               getNote={getNote}
               setNote={setNote}
               hasNote={hasNote}
+              wordByWord={wordByWord}
             />
           )}
         </div>
@@ -460,6 +484,7 @@ function UnifiedVerseList({
   getNote,
   setNote,
   hasNote,
+  wordByWord,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -473,6 +498,7 @@ function UnifiedVerseList({
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
+  wordByWord: boolean;
 }) {
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
@@ -629,10 +655,28 @@ function UnifiedVerseList({
               </div>
             </div>
 
-            {/* Arabic text */}
-            <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
-              {v.textUthmani}
-            </p>
+            {/* Arabic text — word-by-word or plain */}
+            {wordByWord && v.words && v.words.length > 0 ? (
+              <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-end" dir="rtl">
+                {v.words.filter(w => w.charType === 'word').map((w) => (
+                  <span key={w.position} className="group relative inline-flex flex-col items-center">
+                    <span className="font-arabic text-base text-gray-800 cursor-help">{w.textUthmani}</span>
+                    <span className="text-[9px] text-purple-600 leading-tight">{w.transliteration}</span>
+                    <span className="text-[9px] text-gray-500 leading-tight">{w.translation}</span>
+                    {/* Hover tooltip with larger text */}
+                    <span className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap z-50 shadow-lg">
+                      <span className="block font-arabic text-sm">{w.textUthmani}</span>
+                      <span className="block text-purple-300">{w.transliteration}</span>
+                      <span className="block text-gray-300">{w.translation}</span>
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
+                {v.textUthmani}
+              </p>
+            )}
 
             {/* Content: either translation or tafsir */}
             {isTafsir ? (
