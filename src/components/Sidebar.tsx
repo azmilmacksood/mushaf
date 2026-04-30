@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -72,6 +73,27 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
     }
   }, []);
 
+  // Voice search
+  const voiceTranscript = useRef('');
+  const speech = useSpeechRecognition({
+    onWord: (word) => {
+      voiceTranscript.current += (voiceTranscript.current ? ' ' : '') + word;
+      setSearchQuery(voiceTranscript.current);
+    },
+  });
+
+  const toggleVoiceSearch = useCallback(() => {
+    if (speech.status === 'listening') {
+      speech.stop();
+      if (voiceTranscript.current.trim()) {
+        handleSearch(voiceTranscript.current.trim());
+      }
+    } else {
+      voiceTranscript.current = '';
+      speech.start();
+    }
+  }, [speech, handleSearch]);
+
   const handleSearchResultClick = useCallback(async (verseKey: string) => {
     try {
       const page = await fetchVersePageNumber(verseKey);
@@ -139,8 +161,25 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             {searchQuery && (
               <button
                 onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchTotal(0); }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-8 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >✕</button>
+            )}
+            {speech.status !== 'unsupported' && (
+              <button
+                onClick={toggleVoiceSearch}
+                className={[
+                  'absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded transition-colors',
+                  speech.status === 'listening'
+                    ? 'text-red-500 animate-pulse'
+                    : 'text-gray-400 hover:text-purple-600',
+                ].join(' ')}
+                title={speech.status === 'listening' ? 'Stop listening' : 'Voice search (Arabic)'}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                  <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
+                  <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
+                </svg>
+              </button>
             )}
           </div>
         </div>
