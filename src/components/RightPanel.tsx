@@ -179,6 +179,22 @@ export function RightPanel({
     } catch { /* ignore */ }
   }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage]);
 
+  // Swipe navigation for mobile (RTL: swipe left = next, swipe right = prev)
+  const touchStartX = useRef(0);
+  const touchStartY = useRef(0);
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  }, []);
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const dy = e.changedTouches[0].clientY - touchStartY.current;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      // RTL: swipe left (negative dx) = next verse, swipe right = prev verse
+      goAdjacentVerse(dx < 0 ? 1 : -1);
+    }
+  }, [goAdjacentVerse]);
+
   // Desktop collapsed strip (only when not open on mobile)
   if (collapsed && !open) {
     return (
@@ -397,6 +413,8 @@ export function RightPanel({
         <div
           className="flex-1 overflow-y-auto overscroll-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
         >
           {tab === 'bookmarks' ? (
             <BookmarksList
