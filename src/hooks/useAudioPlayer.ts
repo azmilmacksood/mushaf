@@ -20,8 +20,24 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   const waitingForNextPage = useRef(false);
   const isActiveRef = useRef(false);
   const playFnRef = useRef<(idx: number) => void>(() => {});
+  const playbackRateRef = useRef(1);
+  const [playbackRate, setPlaybackRateState] = useState(() => {
+    try { const s = localStorage.getItem('audioPlaybackRate'); if (s) return Number(s) || 1; } catch { /* ignore */ }
+    return 1;
+  });
 
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
+
+  // Keep playback rate ref in sync and apply to active audio
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+    if (audioRef.current) audioRef.current.playbackRate = playbackRate;
+    try { localStorage.setItem('audioPlaybackRate', String(playbackRate)); } catch { /* ignore */ }
+  }, [playbackRate]);
+
+  const setPlaybackRate = useCallback((rate: number) => {
+    setPlaybackRateState(rate);
+  }, []);
 
   // When verses change and we're waiting for next page data, auto-play
   useEffect(() => {
@@ -92,6 +108,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     setState({ status: 'loading', activeVerseKey: verse.verseKey });
 
     const startPlayback = () => {
+      audio.playbackRate = playbackRateRef.current;
       audio.play().then(() => {
         setState({ status: 'playing', activeVerseKey: verse.verseKey });
         preloadNext(idx);
@@ -163,6 +180,8 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   return {
     status: state.status,
     activeVerseKey: state.activeVerseKey,
+    playbackRate,
+    setPlaybackRate,
     playVerse, playFrom, playAll, pause, resume, stop,
   };
 }

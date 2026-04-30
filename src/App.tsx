@@ -258,6 +258,8 @@ function App() {
           onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
           width={rightPanelWidth}
           onWidthChange={setRightPanelWidth}
+          playbackRate={audio.playbackRate}
+          onPlaybackRateChange={audio.setPlaybackRate}
         />
       </div>
 

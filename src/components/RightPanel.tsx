@@ -29,6 +29,8 @@ interface RightPanelProps {
   onClose: () => void;
   width: number;
   onWidthChange: (width: number) => void;
+  playbackRate: number;
+  onPlaybackRateChange: (rate: number) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -71,6 +73,8 @@ export function RightPanel({
   onClose,
   width,
   onWidthChange,
+  playbackRate,
+  onPlaybackRateChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
@@ -344,7 +348,7 @@ export function RightPanel({
           </div>
         )}
 
-        {/* Prev/Next verse buttons */}
+        {/* Prev/Next verse buttons + playback speed */}
         {tab === 'verses' && (
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
             <button
@@ -353,9 +357,23 @@ export function RightPanel({
             >
               <span>◀</span> Prev Verse
             </button>
-            <span className="text-xs font-semibold text-gray-600">
-              {selectedVerseKey ?? ''}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-gray-600">
+                {selectedVerseKey ?? ''}
+              </span>
+              <select
+                value={playbackRate}
+                onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
+                className="text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                title="Playback speed"
+              >
+                <option value={0.5}>0.5×</option>
+                <option value={0.75}>0.75×</option>
+                <option value={1}>1×</option>
+                <option value={1.25}>1.25×</option>
+                <option value={1.5}>1.5×</option>
+              </select>
+            </div>
             <button
               onClick={() => goAdjacentVerse(1)}
               className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded hover:bg-purple-100 transition-colors"
