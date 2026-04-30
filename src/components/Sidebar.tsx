@@ -3,7 +3,6 @@ import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
-import { useStudyPlan } from '../hooks/useStudyPlan';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -34,15 +33,11 @@ interface SidebarProps {
   onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
-  visitedPages: Set<number>;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite, visitedPages }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
-
-  // Study plan
-  const { plan, createPlan, markTodayComplete, resetPlan, dayNumber, totalDays, completedCount, isTodayComplete, streak, todayStartPage, todayEndPage } = useStudyPlan();
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -229,84 +224,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               <span className="bg-purple-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
             )}
           </button>
-        </div>
-
-        {/* Reading progress */}
-        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-700 shrink-0">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-medium text-gray-500 dark:text-stone-400">Reading Progress</span>
-            <span className="text-[10px] font-semibold text-purple-700 dark:text-purple-300">{Math.round((visitedPages.size / 604) * 100)}%</span>
-          </div>
-          <div className="w-full h-1.5 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-purple-600 rounded-full transition-all duration-300"
-              style={{ width: `${(visitedPages.size / 604) * 100}%` }}
-            />
-          </div>
-          <span className="text-[9px] text-gray-400 dark:text-stone-500">{visitedPages.size} of 604 pages read</span>
-        </div>
-
-        {/* Study Plan */}
-        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-700 shrink-0">
-          {!plan ? (
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-medium text-gray-500 dark:text-stone-400">📅 Study Plan</span>
-              <div className="flex gap-1">
-                {[30, 60, 90].map((d) => (
-                  <button
-                    key={d}
-                    onClick={() => createPlan(d)}
-                    className="text-[9px] px-1.5 py-0.5 bg-purple-50 dark:bg-stone-700 text-purple-700 dark:text-purple-300 rounded hover:bg-purple-100 dark:hover:bg-stone-600 transition-colors"
-                  >
-                    {d}d
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium text-gray-600 dark:text-stone-300">
-                  📅 Day {dayNumber}/{totalDays}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-orange-500" title="Streak">🔥 {streak}</span>
-                  <button
-                    onClick={resetPlan}
-                    className="text-[9px] text-red-400 hover:text-red-600 transition-colors"
-                    title="Reset plan"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => onSelectPage(todayStartPage)}
-                  className="text-[9px] text-purple-600 dark:text-purple-400 hover:underline"
-                >
-                  Today: p.{todayStartPage}–{todayEndPage}
-                </button>
-                {!isTodayComplete ? (
-                  <button
-                    onClick={markTodayComplete}
-                    className="text-[9px] px-1.5 py-0.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
-                  >
-                    ✓ Done
-                  </button>
-                ) : (
-                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400">✓ Completed</span>
-                )}
-              </div>
-              <div className="w-full h-1 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                  style={{ width: `${(completedCount / totalDays) * 100}%` }}
-                />
-              </div>
-              <span className="text-[9px] text-gray-400 dark:text-stone-500">{completedCount}/{totalDays} days completed</span>
-            </div>
-          )}
         </div>
 
         {/* Scrollable list */}

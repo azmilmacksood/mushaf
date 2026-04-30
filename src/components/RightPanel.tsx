@@ -29,10 +29,6 @@ interface RightPanelProps {
   onClose: () => void;
   width: number;
   onWidthChange: (width: number) => void;
-  playbackRate: number;
-  onPlaybackRateChange: (rate: number) => void;
-  repeatMode: number;
-  onRepeatModeChange: (mode: number) => void;
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
@@ -78,10 +74,6 @@ export function RightPanel({
   onClose,
   width,
   onWidthChange,
-  playbackRate,
-  onPlaybackRateChange,
-  repeatMode,
-  onRepeatModeChange,
   getNote,
   setNote,
   hasNote,
@@ -382,31 +374,6 @@ export function RightPanel({
               <span className="text-xs font-semibold text-gray-600">
                 {selectedVerseKey ?? ''}
               </span>
-              <select
-                value={playbackRate}
-                onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
-                className="text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-                title="Playback speed"
-              >
-                <option value={0.5}>0.5×</option>
-                <option value={0.75}>0.75×</option>
-                <option value={1}>1×</option>
-                <option value={1.25}>1.25×</option>
-                <option value={1.5}>1.5×</option>
-              </select>
-              <select
-                value={repeatMode}
-                onChange={(e) => onRepeatModeChange(Number(e.target.value))}
-                className="text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-                title="Verse repeat"
-              >
-                <option value={0}>🔁 Off</option>
-                <option value={2}>🔁 ×2</option>
-                <option value={3}>🔁 ×3</option>
-                <option value={5}>🔁 ×5</option>
-                <option value={10}>🔁 ×10</option>
-                <option value={-1}>🔁 ∞</option>
-              </select>
               <button
                 onClick={toggleWordByWord}
                 className={[

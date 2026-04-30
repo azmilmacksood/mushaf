@@ -7,7 +7,6 @@ import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
-import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import './index.css';
 
 function App() {
@@ -30,21 +29,6 @@ function App() {
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
   const [dualPage, setDualPage] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => {
-    try {
-      const stored = localStorage.getItem('darkMode');
-      if (stored !== null) return stored === 'true';
-    } catch { /* ignore */ }
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-  });
-  const [visitedPages, setVisitedPages] = useState<Set<number>>(() => {
-    try {
-      const stored = localStorage.getItem('visitedPages');
-      if (stored) return new Set(JSON.parse(stored) as number[]);
-    } catch { /* ignore */ }
-    return new Set();
-  });
   const [rightPanelWidth, setRightPanelWidth] = useState(() => {
     try {
       const stored = localStorage.getItem('rightPanelWidth');
@@ -103,13 +87,6 @@ function App() {
     if (window.location.hash !== `#${newHash}`) {
       window.history.replaceState(null, '', `#${newHash}`);
     }
-    setVisitedPages((prev) => {
-      if (prev.has(currentPage)) return prev;
-      const next = new Set(prev);
-      next.add(currentPage);
-      try { localStorage.setItem('visitedPages', JSON.stringify([...next])); } catch { /* ignore */ }
-      return next;
-    });
   }, [currentPage]);
 
   // Listen for hash changes (browser back/forward)
@@ -124,26 +101,6 @@ function App() {
     };
     window.addEventListener('hashchange', handler);
     return () => window.removeEventListener('hashchange', handler);
-  }, []);
-
-  // Apply dark mode class to <html>
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-    try { localStorage.setItem('darkMode', String(darkMode)); } catch { /* ignore */ }
-  }, [darkMode]);
-
-  // Global '?' key to toggle shortcuts modal
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === '?') {
-        e.preventDefault();
-        setShortcutsOpen((o) => !o);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
   }, []);
 
   if (loading) {
@@ -227,30 +184,6 @@ function App() {
 
           {/* Right: controls + Arabic title */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setDarkMode((d) => !d)}
-              className="text-purple-300 hover:text-white p-1 rounded transition-colors"
-              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {darkMode ? (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path d="M10 2a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 2zM10 15a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 15zM10 7a3 3 0 100 6 3 3 0 000-6zM15.657 5.404a.75.75 0 10-1.06-1.06l-1.061 1.06a.75.75 0 001.06 1.06l1.06-1.06zM6.464 14.596a.75.75 0 10-1.06-1.06l-1.06 1.06a.75.75 0 001.06 1.06l1.06-1.06zM18 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0118 10zM5 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 015 10zM14.596 15.657a.75.75 0 001.06-1.06l-1.06-1.061a.75.75 0 10-1.06 1.06l1.06 1.06zM5.404 6.464a.75.75 0 001.06-1.06l-1.06-1.06a.75.75 0 10-1.06 1.06l1.06 1.06z" />
-                </svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                  <path fillRule="evenodd" d="M7.455 2.004a.75.75 0 01.26.77 7 7 0 009.958 7.967.75.75 0 011.067.853A8.5 8.5 0 116.647 1.921a.75.75 0 01.808.083z" clipRule="evenodd" />
-                </svg>
-              )}
-            </button>
-            <button
-              onClick={() => setShortcutsOpen(true)}
-              className="text-purple-300 hover:text-white p-1 rounded transition-colors"
-              title="Keyboard shortcuts (?)"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM8.94 6.94a.75.75 0 11-1.061-1.061 3.75 3.75 0 015.304 5.304l-1.06 1.06a1.5 1.5 0 00-.44 1.061v.25a.75.75 0 01-1.5 0v-.25a3 3 0 01.879-2.122l1.06-1.06a2.25 2.25 0 00-3.182-3.182zM10 15a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
-              </svg>
-            </button>
             <span className="font-arabic text-2xl md:text-3xl lg:text-4xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
           </div>
         </div>
@@ -273,7 +206,6 @@ function App() {
           onSelectPage={handleSelectPage}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
-          visitedPages={visitedPages}
         />
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
@@ -325,10 +257,6 @@ function App() {
           onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
           width={rightPanelWidth}
           onWidthChange={setRightPanelWidth}
-          playbackRate={audio.playbackRate}
-          onPlaybackRateChange={audio.setPlaybackRate}
-          repeatMode={audio.repeatMode}
-          onRepeatModeChange={audio.setRepeatMode}
           getNote={verseNotes.getNote}
           setNote={verseNotes.setNote}
           hasNote={verseNotes.hasNote}
@@ -349,8 +277,6 @@ function App() {
       )}
 
       </div>
-
-      <KeyboardShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }
