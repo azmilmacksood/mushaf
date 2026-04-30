@@ -626,16 +626,10 @@ function UnifiedVerseList({
             {wordByWord && v.words && v.words.length > 0 ? (
               <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-end" dir="rtl">
                 {v.words.filter(w => w.charType === 'word').map((w) => (
-                  <span key={w.position} className="group relative inline-flex flex-col items-center">
-                    <span className="font-arabic text-base text-gray-800 cursor-help">{w.textUthmani}</span>
+                  <span key={w.position} className="inline-flex flex-col items-center">
+                    <span className="font-arabic text-base text-gray-800">{w.textUthmani}</span>
                     <span className="text-[9px] text-purple-600 leading-tight">{w.transliteration}</span>
                     <span className="text-[9px] text-gray-500 leading-tight">{w.translation}</span>
-                    {/* Hover tooltip with larger text */}
-                    <span className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 hidden group-hover:block bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap z-50 shadow-lg">
-                      <span className="block font-arabic text-sm">{w.textUthmani}</span>
-                      <span className="block text-purple-300">{w.transliteration}</span>
-                      <span className="block text-gray-300">{w.translation}</span>
-                    </span>
                   </span>
                 ))}
               </div>
