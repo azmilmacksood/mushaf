@@ -26,6 +26,17 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     return 1;
   });
 
+  // Repeat: 0 = off, N = repeat N times total, -1 = infinite
+  const repeatTargetRef = useRef(0);
+  const repeatCountRef = useRef(0);
+  const [repeatMode, setRepeatModeState] = useState(0);
+
+  const setRepeatMode = useCallback((mode: number) => {
+    repeatTargetRef.current = mode;
+    repeatCountRef.current = 0;
+    setRepeatModeState(mode);
+  }, []);
+
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
 
   // Keep playback rate ref in sync and apply to active audio
@@ -117,6 +128,20 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
     audio.addEventListener('ended', () => {
       if (!isActiveRef.current) return;
+
+      // Handle verse repeat
+      const target = repeatTargetRef.current;
+      if (target !== 0) {
+        repeatCountRef.current++;
+        if (target === -1 || repeatCountRef.current < target) {
+          // Replay same verse
+          playFnRef.current(idx);
+          return;
+        }
+        // Finished repeating, reset count and advance
+        repeatCountRef.current = 0;
+      }
+
       const next = idx + 1;
       if (next < playlistRef.current.length && playlistRef.current[next]?.audioUrl) {
         playFnRef.current(next);
@@ -182,6 +207,8 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     activeVerseKey: state.activeVerseKey,
     playbackRate,
     setPlaybackRate,
+    repeatMode,
+    setRepeatMode,
     playVerse, playFrom, playAll, pause, resume, stop,
   };
 }

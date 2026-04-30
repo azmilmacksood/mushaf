@@ -31,6 +31,8 @@ interface RightPanelProps {
   onWidthChange: (width: number) => void;
   playbackRate: number;
   onPlaybackRateChange: (rate: number) => void;
+  repeatMode: number;
+  onRepeatModeChange: (mode: number) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -75,6 +77,8 @@ export function RightPanel({
   onWidthChange,
   playbackRate,
   onPlaybackRateChange,
+  repeatMode,
+  onRepeatModeChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
@@ -372,6 +376,19 @@ export function RightPanel({
                 <option value={1}>1×</option>
                 <option value={1.25}>1.25×</option>
                 <option value={1.5}>1.5×</option>
+              </select>
+              <select
+                value={repeatMode}
+                onChange={(e) => onRepeatModeChange(Number(e.target.value))}
+                className="text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+                title="Verse repeat"
+              >
+                <option value={0}>🔁 Off</option>
+                <option value={2}>🔁 ×2</option>
+                <option value={3}>🔁 ×3</option>
+                <option value={5}>🔁 ×5</option>
+                <option value={10}>🔁 ×10</option>
+                <option value={-1}>🔁 ∞</option>
               </select>
             </div>
             <button

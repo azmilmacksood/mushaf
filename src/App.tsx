@@ -260,6 +260,8 @@ function App() {
           onWidthChange={setRightPanelWidth}
           playbackRate={audio.playbackRate}
           onPlaybackRateChange={audio.setPlaybackRate}
+          repeatMode={audio.repeatMode}
+          onRepeatModeChange={audio.setRepeatMode}
         />
       </div>
 
