@@ -604,10 +604,28 @@ function UnifiedVerseList({
                   </svg>
                 </button>
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     const url = `${window.location.origin}${window.location.pathname}#page=${currentPage}`;
                     const text = `${v.textUthmani}\n\n${v.translation ? stripHtml(v.translation) : ''}\n\n— Quran ${v.verseKey}\n${url}`;
-                    navigator.clipboard.writeText(text.trim()).catch(() => {});
+                    try {
+                      if (navigator.share) {
+                        await navigator.share({ title: `Quran ${v.verseKey}`, text: text.trim() });
+                      } else {
+                        await navigator.clipboard.writeText(text.trim());
+                        alert('Verse copied to clipboard!');
+                      }
+                    } catch {
+                      // Fallback: textarea copy
+                      const ta = document.createElement('textarea');
+                      ta.value = text.trim();
+                      ta.style.position = 'fixed';
+                      ta.style.opacity = '0';
+                      document.body.appendChild(ta);
+                      ta.select();
+                      document.execCommand('copy');
+                      document.body.removeChild(ta);
+                      alert('Verse copied to clipboard!');
+                    }
                   }}
                   title="Share verse"
                   className="p-1 rounded transition-colors text-gray-400 hover:text-blue-500"
