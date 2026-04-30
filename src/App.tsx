@@ -13,6 +13,10 @@ import './index.css';
 function App() {
   const { surahs, loading } = useSurahList();
   const [currentPage, setCurrentPage] = useState(() => {
+    // Check URL hash first, then localStorage
+    const hash = window.location.hash.slice(1);
+    const pageMatch = hash.match(/page=(\d+)/);
+    if (pageMatch) { const n = Number(pageMatch[1]); if (n >= 1 && n <= 604) return n; }
     try {
       const stored = localStorage.getItem('lastReadPage');
       if (stored) { const n = Number(stored); if (n >= 1 && n <= 604) return n; }
@@ -92,9 +96,13 @@ function App() {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
   }, [rightPanelWidth]);
 
-  // Persist last-read page and track visited pages
+  // Persist last-read page and sync URL hash
   useEffect(() => {
     try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
+    const newHash = `page=${currentPage}`;
+    if (window.location.hash !== `#${newHash}`) {
+      window.history.replaceState(null, '', `#${newHash}`);
+    }
     setVisitedPages((prev) => {
       if (prev.has(currentPage)) return prev;
       const next = new Set(prev);
@@ -103,6 +111,20 @@ function App() {
       return next;
     });
   }, [currentPage]);
+
+  // Listen for hash changes (browser back/forward)
+  useEffect(() => {
+    const handler = () => {
+      const hash = window.location.hash.slice(1);
+      const pageMatch = hash.match(/page=(\d+)/);
+      if (pageMatch) {
+        const n = Number(pageMatch[1]);
+        if (n >= 1 && n <= 604) setCurrentPage(n);
+      }
+    };
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
 
   // Apply dark mode class to <html>
   useEffect(() => {
