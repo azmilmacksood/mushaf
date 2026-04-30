@@ -19,7 +19,7 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden"
+        className="bg-white dark:bg-stone-800 rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-purple-800 text-white px-5 py-3 flex items-center justify-between">
@@ -37,12 +37,12 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
         <div className="px-5 py-4 space-y-3">
           {shortcuts.map((s, i) => (
             <div key={i} className="flex items-center justify-between gap-4">
-              <span className="text-sm text-stone-600">{s.description}</span>
+              <span className="text-sm text-stone-600 dark:text-stone-300">{s.description}</span>
               <div className="flex gap-1 shrink-0">
                 {s.keys.map((k) => (
                   <kbd
                     key={k}
-                    className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 bg-stone-100 border border-stone-300 rounded text-xs font-mono text-stone-700 shadow-sm"
+                    className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 bg-stone-100 dark:bg-stone-700 border border-stone-300 dark:border-stone-600 rounded text-xs font-mono text-stone-700 dark:text-stone-200 shadow-sm"
                   >
                     {k}
                   </kbd>
@@ -51,7 +51,7 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
             </div>
           ))}
         </div>
-        <div className="px-5 py-3 bg-stone-50 border-t border-stone-200 text-xs text-stone-400 text-center">
+        <div className="px-5 py-3 bg-stone-50 dark:bg-stone-700 border-t border-stone-200 dark:border-stone-600 text-xs text-stone-400 dark:text-stone-300 text-center">
           Press <kbd className="px-1 py-0.5 bg-stone-100 border border-stone-300 rounded text-[10px] font-mono">?</kbd> or <kbd className="px-1 py-0.5 bg-stone-100 border border-stone-300 rounded text-[10px] font-mono">Esc</kbd> to close
         </div>
       </div>

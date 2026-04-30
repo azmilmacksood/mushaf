@@ -12,6 +12,55 @@ body {
   font-family: system-ui, sans-serif;
 }
 
+/* ── Dark mode overrides ────────────────────────────────────── */
+
+.dark body {
+  color: #e7e5e4;
+}
+
+.dark aside {
+  background-color: #292524;
+  border-color: #44403c;
+}
+
+.dark aside select,
+.dark aside input {
+  background-color: #1c1917;
+  border-color: #44403c;
+  color: #e7e5e4;
+}
+
+.dark aside .divide-gray-100 > * + * {
+  border-color: #44403c;
+}
+
+.dark aside .border-gray-100,
+.dark aside .border-gray-200 {
+  border-color: #44403c;
+}
+
+/* Dark mode text in RightPanel */
+.dark aside .text-gray-600,
+.dark aside .text-gray-500,
+.dark aside .text-gray-400,
+.dark aside .text-stone-600,
+.dark aside .text-stone-500 {
+  color: #d6d3d1;
+}
+
+.dark aside .bg-gray-50,
+.dark aside .bg-stone-50 {
+  background-color: #1c1917;
+}
+
+.dark aside .bg-purple-50 {
+  background-color: #3b0764;
+}
+
+.dark aside .bg-amber-50 {
+  background-color: #451a03;
+}
+
 /* ── Image-based Mushaf page ────────────────────────────────── */
 
 .mushaf-image-container {
@@ -24,6 +73,14 @@ body {
   background: #f5f0e8;
   border: none;
   box-shadow: none;
+}
+
+.dark .mushaf-image-container {
+  background: #292524;
+}
+
+.dark .mushaf-page-img {
+  filter: brightness(0.85) contrast(1.1);
 }
 
 @media (min-width: 640px) {
