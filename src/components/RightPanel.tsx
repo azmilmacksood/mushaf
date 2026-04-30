@@ -540,8 +540,7 @@ function UnifiedVerseList({
               isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
             ].join(' ')}
           >
-            {/* Verse header — hidden in word-by-word mode */}
-            {!wordByWord && (
+            {/* Verse header */}
             <div className="flex items-center justify-between mb-1.5">
               <span className={[
                 'text-xs font-semibold px-2 py-0.5 rounded-full',
@@ -622,7 +621,6 @@ function UnifiedVerseList({
                 </button>
               </div>
             </div>
-            )}
 
             {/* Arabic text — word-by-word or plain */}
             {wordByWord && v.words && v.words.length > 0 ? (
