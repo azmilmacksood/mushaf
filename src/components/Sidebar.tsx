@@ -30,9 +30,10 @@ interface SidebarProps {
   onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
+  visitedPages: Set<number>;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite, visitedPages }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
@@ -120,6 +121,21 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               <span className="bg-purple-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
             )}
           </button>
+        </div>
+
+        {/* Reading progress */}
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-700 shrink-0">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-medium text-gray-500 dark:text-stone-400">Reading Progress</span>
+            <span className="text-[10px] font-semibold text-purple-700 dark:text-purple-300">{Math.round((visitedPages.size / 604) * 100)}%</span>
+          </div>
+          <div className="w-full h-1.5 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-purple-600 rounded-full transition-all duration-300"
+              style={{ width: `${(visitedPages.size / 604) * 100}%` }}
+            />
+          </div>
+          <span className="text-[9px] text-gray-400 dark:text-stone-500">{visitedPages.size} of 604 pages read</span>
         </div>
 
         {/* Scrollable list */}

@@ -33,6 +33,13 @@ function App() {
     } catch { /* ignore */ }
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   });
+  const [visitedPages, setVisitedPages] = useState<Set<number>>(() => {
+    try {
+      const stored = localStorage.getItem('visitedPages');
+      if (stored) return new Set(JSON.parse(stored) as number[]);
+    } catch { /* ignore */ }
+    return new Set();
+  });
   const [rightPanelWidth, setRightPanelWidth] = useState(() => {
     try {
       const stored = localStorage.getItem('rightPanelWidth');
@@ -83,9 +90,16 @@ function App() {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
   }, [rightPanelWidth]);
 
-  // Persist last-read page
+  // Persist last-read page and track visited pages
   useEffect(() => {
     try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
+    setVisitedPages((prev) => {
+      if (prev.has(currentPage)) return prev;
+      const next = new Set(prev);
+      next.add(currentPage);
+      try { localStorage.setItem('visitedPages', JSON.stringify([...next])); } catch { /* ignore */ }
+      return next;
+    });
   }, [currentPage]);
 
   // Apply dark mode class to <html>
@@ -235,6 +249,7 @@ function App() {
           onSelectPage={handleSelectPage}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
+          visitedPages={visitedPages}
         />
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
