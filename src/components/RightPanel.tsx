@@ -33,6 +33,9 @@ interface RightPanelProps {
   onPlaybackRateChange: (rate: number) => void;
   repeatMode: number;
   onRepeatModeChange: (mode: number) => void;
+  getNote: (verseKey: string) => string;
+  setNote: (verseKey: string, text: string) => void;
+  hasNote: (verseKey: string) => boolean;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -79,6 +82,9 @@ export function RightPanel({
   onPlaybackRateChange,
   repeatMode,
   onRepeatModeChange,
+  getNote,
+  setNote,
+  hasNote,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
@@ -426,6 +432,9 @@ export function RightPanel({
               onPlayFrom={onPlayFrom}
               onStop={onStop}
               resource={resource}
+              getNote={getNote}
+              setNote={setNote}
+              hasNote={hasNote}
             />
           )}
         </div>
@@ -448,6 +457,9 @@ function UnifiedVerseList({
   onPlayFrom,
   onStop,
   resource,
+  getNote,
+  setNote,
+  hasNote,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -458,10 +470,14 @@ function UnifiedVerseList({
   onPlayFrom: (k: string) => void;
   onStop: () => void;
   resource: ResourceSelection;
+  getNote: (verseKey: string) => string;
+  setNote: (verseKey: string, text: string) => void;
+  hasNote: (verseKey: string) => boolean;
 }) {
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
   const [tafsirLoading, setTafsirLoading] = useState<Set<string>>(new Set());
+  const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
@@ -578,6 +594,25 @@ function UnifiedVerseList({
                 >
                   <BookmarkIcon filled={bookmarked} />
                 </button>
+                <button
+                  onClick={() => setNoteOpen((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(v.verseKey)) next.delete(v.verseKey);
+                    else next.add(v.verseKey);
+                    return next;
+                  })}
+                  title={hasNote(v.verseKey) ? 'Edit note' : 'Add note'}
+                  className={[
+                    'p-1 rounded transition-colors',
+                    hasNote(v.verseKey)
+                      ? 'text-amber-500 hover:text-amber-600'
+                      : 'text-gray-400 hover:text-amber-500',
+                  ].join(' ')}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                    <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                  </svg>
+                </button>
               </div>
             </div>
 
@@ -621,6 +656,19 @@ function UnifiedVerseList({
                 {stripHtml(v.translation)}
               </p>
             ) : null}
+
+            {/* Personal note */}
+            {noteOpen.has(v.verseKey) && (
+              <div className="mt-2 pt-2 border-t border-gray-100 dark:border-stone-700">
+                <label className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block mb-1">Personal Note</label>
+                <textarea
+                  className="w-full text-xs border border-gray-200 dark:border-stone-600 rounded px-2 py-1.5 bg-amber-50/50 dark:bg-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-400 resize-y min-h-[60px]"
+                  placeholder="Write your note here…"
+                  value={getNote(v.verseKey)}
+                  onChange={(e) => setNote(v.verseKey, e.target.value)}
+                />
+              </div>
+            )}
           </div>
         );
       })}

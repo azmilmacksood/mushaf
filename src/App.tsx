@@ -3,6 +3,7 @@ import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
+import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -69,6 +70,7 @@ function App() {
   const { verses, verseBounds, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
   const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
+  const verseNotes = useVerseNotes();
 
   const handleSelectPage = useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -305,6 +307,9 @@ function App() {
           onPlaybackRateChange={audio.setPlaybackRate}
           repeatMode={audio.repeatMode}
           onRepeatModeChange={audio.setRepeatMode}
+          getNote={verseNotes.getNote}
+          setNote={verseNotes.setNote}
+          hasNote={verseNotes.hasNote}
         />
       </div>
 
