@@ -6,6 +6,7 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import './index.css';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
   const [dualPage, setDualPage] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(() => {
     try {
       const stored = localStorage.getItem('rightPanelWidth');
@@ -78,6 +80,20 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
   }, [currentPage]);
+
+  // Global '?' key to toggle shortcuts modal
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   if (loading) {
     return (
@@ -158,8 +174,17 @@ function App() {
             <span className="text-[8px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah, the Most Gracious, the Most Merciful</span>
           </div>
 
-          {/* Right: Arabic title */}
-          <div className="text-right shrink-0">
+          {/* Right: Arabic title + help button */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setShortcutsOpen(true)}
+              className="text-purple-300 hover:text-white p-1 rounded transition-colors"
+              title="Keyboard shortcuts (?)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM8.94 6.94a.75.75 0 11-1.061-1.061 3.75 3.75 0 015.304 5.304l-1.06 1.06a1.5 1.5 0 00-.44 1.061v.25a.75.75 0 01-1.5 0v-.25a3 3 0 01.879-2.122l1.06-1.06a2.25 2.25 0 00-3.182-3.182zM10 15a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" />
+              </svg>
+            </button>
             <span className="font-arabic text-2xl md:text-3xl lg:text-4xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
           </div>
         </div>
@@ -250,6 +275,8 @@ function App() {
       )}
 
       </div>
+
+      <KeyboardShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }
