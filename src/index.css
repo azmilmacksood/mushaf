@@ -132,13 +132,12 @@ body {
 .mushaf-font-page__line {
   display: flex;
   flex-direction: row;
-  justify-content: center;
+  justify-content: space-between;
   align-items: baseline;
   /* quran.com: line-height = font-size × 1.74, zero gap between lines */
   height: calc(var(--mushaf-available-height) / 15);
   line-height: calc(var(--mushaf-available-height) / 15);
   padding: 0;
-  gap: 0.3em;
 }
 
 .mushaf-font-page__line--empty {
@@ -157,6 +156,12 @@ body {
 
 .mushaf-font-page--centered .mushaf-font-page__line {
   justify-content: center;
+}
+
+/* Short surahs (after Surah Quraish) — center lines horizontally */
+.mushaf-font-page--centered-lines .mushaf-font-page__line {
+  justify-content: center;
+  gap: 0.3em;
 }
 
 /* Individual word — font size matches quran.com QCF v2 sizing */
