@@ -447,8 +447,8 @@ export function RightPanel({
 
         {/* Scrollable verse list */}
         <div
-          className="flex-1 overflow-y-auto overscroll-contain"
-          style={{ WebkitOverflowScrolling: 'touch', fontSize: `${panelFontScale}rem` }}
+          className="flex-1 overflow-y-auto overscroll-contain origin-top"
+          style={{ WebkitOverflowScrolling: 'touch', zoom: panelFontScale }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
