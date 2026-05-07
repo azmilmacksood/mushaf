@@ -563,7 +563,7 @@ function UnifiedVerseList({
   currentPage,
   isBookmarked,
   onToggleBookmark,
-  onSetBookmarkColor,
+  onSetBookmarkColor: _onSetBookmarkColor,
   onPlayFrom,
   onStop,
   resource,
