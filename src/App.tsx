@@ -5,6 +5,7 @@ import { usePageQcfData } from './hooks/usePageQcfData';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
+import type { BookmarkColor } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
@@ -94,7 +95,7 @@ function App() {
     setContextMenu(null);
   }, []);
 
-  const handleContextMenuBookmark = useCallback((verseKey: string) => {
+  const handleContextMenuBookmark = useCallback((verseKey: string, color?: BookmarkColor) => {
     // Find the verse data to build BookmarkedVerse
     const verse = verses.find((v) => v.verseKey === verseKey);
     toggleBookmark({
@@ -102,6 +103,7 @@ function App() {
       textUthmani: verse?.textUthmani || '',
       translation: verse?.translation || '',
       pageNumber: currentPage,
+      color: color ?? 'green',
     });
     // Open panel with bookmarks tab
     setSelectedVerseKey(verseKey);
@@ -204,7 +206,6 @@ function App() {
             onClose={() => setContextMenu(null)}
             onOpenTranslation={handleContextMenuOpenTranslation}
             onToggleBookmark={handleContextMenuBookmark}
-            onSetBookmarkColor={setBookmarkColor}
             onShare={handleContextMenuShare}
           />
         )}

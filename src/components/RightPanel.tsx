@@ -96,10 +96,17 @@ export function RightPanel({
   }, [requestedTab, onTabShown]);
 
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
-  const [additionalTafsirs, setAdditionalTafsirs] = useState<number[]>(() => {
+  const [additionalResources, setAdditionalResources] = useState<string[]>(() => {
     try {
-      const stored = localStorage.getItem('quran-additional-tafsirs');
-      return stored ? JSON.parse(stored) : [];
+      const stored = localStorage.getItem('quran-additional-resources');
+      if (stored) return JSON.parse(stored);
+      // Migrate old format
+      const old = localStorage.getItem('quran-additional-tafsirs');
+      if (old) {
+        const ids: number[] = JSON.parse(old);
+        return ids.map((id) => `tafsir:${id}`);
+      }
+      return [];
     } catch { return []; }
   });
   const [wordByWord, setWordByWord] = useState(() => {
@@ -408,27 +415,71 @@ export function RightPanel({
                 ))}
               </optgroup>
             </select>
-            {/* Additional tafsirs multi-select */}
+            {/* Additional resources multi-select dropdown */}
             <details className="mt-1.5">
               <summary className="text-[10px] text-purple-600 cursor-pointer hover:text-purple-800">
-                + Add more tafsirs ({additionalTafsirs.length} selected)
+                + Add more resources ({additionalResources.length} selected)
               </summary>
-              <div className="mt-1 max-h-32 overflow-y-auto border border-gray-200 rounded bg-white p-1.5 space-y-0.5">
-                {FAMOUS_TAFSIRS.map((t: TafsirInfo) => {
-                  const isMainTafsir = resource.kind === 'tafsir' && resource.id === t.id;
-                  const isChecked = additionalTafsirs.includes(t.id);
+              <div className="mt-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-1">
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
+                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
+                  const key = `translation:${t.id}`;
+                  const isMain = resource.kind === 'translation' && resource.id === t.id;
+                  const isChecked = additionalResources.includes(key);
                   return (
-                    <label key={t.id} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 ${isMainTafsir ? 'opacity-40' : ''}`}>
+                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        disabled={isMainTafsir}
+                        disabled={isMain}
                         onChange={() => {
-                          const next = isChecked
-                            ? additionalTafsirs.filter((id) => id !== t.id)
-                            : [...additionalTafsirs, t.id];
-                          setAdditionalTafsirs(next);
-                          try { localStorage.setItem('quran-additional-tafsirs', JSON.stringify(next)); } catch {}
+                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
+                          setAdditionalResources(next);
+                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
+                        }}
+                        className="w-3 h-3 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
+                  const key = `tafsir:${t.id}`;
+                  const isMain = resource.kind === 'tafsir' && resource.id === t.id;
+                  const isChecked = additionalResources.includes(key);
+                  return (
+                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={isMain}
+                        onChange={() => {
+                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
+                          setAdditionalResources(next);
+                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
+                        }}
+                        className="w-3 h-3 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
+                  const key = `tafsir:${t.id}`;
+                  const isMain = resource.kind === 'tafsir' && resource.id === t.id;
+                  const isChecked = additionalResources.includes(key);
+                  return (
+                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={isMain}
+                        onChange={() => {
+                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
+                          setAdditionalResources(next);
+                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
                         }}
                         className="w-3 h-3 accent-purple-600"
                       />
@@ -502,7 +553,6 @@ export function RightPanel({
               surahs={surahs}
               onNavigateToPage={onNavigateToPage}
               onToggleBookmark={onToggleBookmark}
-              onSetBookmarkColor={onSetBookmarkColor}
             />
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
@@ -519,7 +569,7 @@ export function RightPanel({
               onPlayFrom={onPlayFrom}
               onStop={onStop}
               resource={resource}
-              additionalTafsirs={additionalTafsirs}
+              additionalResources={additionalResources}
               getNote={getNote}
               setNote={setNote}
               hasNote={hasNote}
@@ -546,7 +596,7 @@ function UnifiedVerseList({
   onPlayFrom,
   onStop,
   resource,
-  additionalTafsirs,
+  additionalResources,
   getNote,
   setNote,
   hasNote,
@@ -561,7 +611,7 @@ function UnifiedVerseList({
   onPlayFrom: (k: string) => void;
   onStop: () => void;
   resource: ResourceSelection;
-  additionalTafsirs: number[];
+  additionalResources: string[];
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
@@ -617,12 +667,21 @@ function UnifiedVerseList({
     return () => { cancelled = true; };
   }, [resource, verses]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fetch additional tafsirs
+  // Fetch additional resources (translations & tafsirs)
   useEffect(() => {
-    if (additionalTafsirs.length === 0) return;
+    if (additionalResources.length === 0) return;
     let cancelled = false;
 
-    additionalTafsirs.forEach((tafsirId) => {
+    const additionalTafsirIds = additionalResources
+      .filter((r) => r.startsWith('tafsir:'))
+      .map((r) => Number(r.split(':')[1]));
+
+    const additionalTranslationIds = additionalResources
+      .filter((r) => r.startsWith('translation:'))
+      .map((r) => Number(r.split(':')[1]));
+
+    // Fetch tafsirs per verse
+    additionalTafsirIds.forEach((tafsirId) => {
       verses.forEach(async (v) => {
         const cacheKey = `${tafsirId}:${v.verseKey}`;
         if (tafsirText[cacheKey]) return;
@@ -634,14 +693,44 @@ function UnifiedVerseList({
           }
         } catch {
           if (!cancelled) {
-            setTafsirText((prev) => ({ ...prev, [cacheKey]: 'Failed to load tafsir.' }));
+            setTafsirText((prev) => ({ ...prev, [cacheKey]: 'Failed to load.' }));
           }
         }
       });
     });
 
+    // Fetch translations per page
+    additionalTranslationIds.forEach(async (transId) => {
+      const firstKey = verses[0]?.verseKey;
+      if (!firstKey) return;
+      const cacheKey = `t${transId}:p${currentPage}`;
+      if (tafsirText[cacheKey + ':done']) return;
+
+      try {
+        const { fetchPageTranslation } = await import('../api/quran');
+        const texts = await fetchPageTranslation(currentPage, transId);
+        if (!cancelled) {
+          setTafsirText((prev) => {
+            const next = { ...prev, [cacheKey + ':done']: '1' };
+            verses.forEach((v, i) => {
+              next[`t${transId}:${v.verseKey}`] = texts[i] ?? '';
+            });
+            return next;
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setTafsirText((prev) => {
+            const next = { ...prev, [cacheKey + ':done']: '1' };
+            verses.forEach((v) => { next[`t${transId}:${v.verseKey}`] = 'Failed to load.'; });
+            return next;
+          });
+        }
+      }
+    });
+
     return () => { cancelled = true; };
-  }, [additionalTafsirs, verses]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [additionalResources, verses, currentPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="divide-y divide-gray-100">
@@ -819,16 +908,31 @@ function UnifiedVerseList({
               </p>
             ) : null}
 
-            {/* Additional tafsirs */}
-            {additionalTafsirs.length > 0 && additionalTafsirs.map((tId) => {
-              const addCacheKey = `${tId}:${v.verseKey}`;
-              const addText = tafsirText[addCacheKey];
-              const tInfo = FAMOUS_TAFSIRS.find((t) => t.id === tId);
-              if (!tInfo) return null;
-              const isArabic = tInfo.languageName === 'arabic';
+            {/* Additional resources */}
+            {additionalResources.length > 0 && additionalResources.map((resKey) => {
+              const [kind, idStr] = resKey.split(':');
+              const id = Number(idStr);
+              let cacheKey: string;
+              let label: string;
+              let isArabic = false;
+
+              if (kind === 'tafsir') {
+                cacheKey = `${id}:${v.verseKey}`;
+                const tInfo = FAMOUS_TAFSIRS.find((t) => t.id === id);
+                if (!tInfo) return null;
+                label = tInfo.name;
+                isArabic = tInfo.languageName === 'arabic';
+              } else {
+                cacheKey = `t${id}:${v.verseKey}`;
+                const tInfo = FAMOUS_TRANSLATORS.find((t) => t.id === id);
+                if (!tInfo) return null;
+                label = tInfo.name;
+              }
+
+              const addText = tafsirText[cacheKey];
               return (
-                <div key={tId} className="mt-2 pt-2 border-t border-gray-100">
-                  <p className="text-[10px] font-medium text-purple-500 mb-1">{tInfo.name}</p>
+                <div key={resKey} className="mt-2 pt-2 border-t border-gray-100">
+                  <p className="text-[10px] font-medium text-purple-500 mb-1">{label}</p>
                   {addText ? (
                     <div
                       className={[
@@ -886,13 +990,11 @@ function BookmarksList({
   surahs,
   onNavigateToPage,
   onToggleBookmark,
-  onSetBookmarkColor,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
-  onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
 }) {
   if (bookmarks.length === 0) {
     return (
@@ -923,24 +1025,14 @@ function BookmarksList({
               >
                 {surahName} · Ayah {ayahNum}
               </button>
-              <div className="flex items-center gap-1">
-                {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => onSetBookmarkColor?.(b.verseKey, c)}
-                    className={`w-3.5 h-3.5 rounded-full border transition-transform ${bmColor === c ? 'scale-125 border-gray-600' : 'border-transparent hover:scale-110'}`}
-                    style={{ backgroundColor: BOOKMARK_COLORS[c].hex }}
-                    title={BOOKMARK_COLORS[c].label}
-                  />
-                ))}
-                <button
-                  onClick={() => onToggleBookmark(b)}
-                  title="Remove bookmark"
-                  className="p-1 rounded text-red-400 hover:text-red-600 transition-colors ml-1"
-                >
-                  <BookmarkIcon filled={true} />
-                </button>
-              </div>
+              <button
+                onClick={() => onToggleBookmark(b)}
+                title="Remove bookmark"
+                className="p-1 rounded hover:opacity-70 transition-colors"
+                style={{ color: BOOKMARK_COLORS[bmColor].hex }}
+              >
+                <BookmarkIcon filled={true} />
+              </button>
             </div>
             <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
               {b.textUthmani}

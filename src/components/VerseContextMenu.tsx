@@ -10,8 +10,7 @@ interface VerseContextMenuProps {
   bookmarkColor?: BookmarkColor;
   onClose: () => void;
   onOpenTranslation: (verseKey: string) => void;
-  onToggleBookmark: (verseKey: string) => void;
-  onSetBookmarkColor: (verseKey: string, color: BookmarkColor) => void;
+  onToggleBookmark: (verseKey: string, color?: BookmarkColor) => void;
   onShare: (verseKey: string) => void;
 }
 
@@ -24,7 +23,6 @@ export function VerseContextMenu({
   onClose,
   onOpenTranslation,
   onToggleBookmark,
-  onSetBookmarkColor,
   onShare,
 }: VerseContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -80,28 +78,30 @@ export function VerseContextMenu({
         Open Translation
       </button>
 
-      <button
-        className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
-        onClick={() => { onToggleBookmark(verseKey); onClose(); }}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 ${isBookmarked ? 'text-yellow-500' : 'text-purple-600'}`}>
-          <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517v13.97c0 .735.876 1.115 1.395.605L10 13.688l5.605 5.404c.52.51 1.395.13 1.395-.605V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
-        </svg>
-        {isBookmarked ? 'Remove Bookmark' : 'Bookmark Verse'}
-      </button>
-
-      {isBookmarked && (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 border-t border-gray-100 dark:border-stone-700">
-          <span className="text-xs text-gray-500 mr-1">Color:</span>
-          {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((c) => (
-            <button
-              key={c}
-              onClick={() => { onSetBookmarkColor(verseKey, c); onClose(); }}
-              className={`w-5 h-5 rounded-full border-2 transition-transform ${bookmarkColor === c ? 'scale-125 border-gray-800 dark:border-white' : 'border-transparent hover:scale-110'}`}
-              style={{ backgroundColor: BOOKMARK_COLORS[c].hex }}
-              title={BOOKMARK_COLORS[c].label}
-            />
-          ))}
+      {isBookmarked ? (
+        <button
+          className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
+          onClick={() => { onToggleBookmark(verseKey); onClose(); }}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" style={{ color: BOOKMARK_COLORS[bookmarkColor ?? 'green'].hex }}>
+            <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517v13.97c0 .735.876 1.115 1.395.605L10 13.688l5.605 5.404c.52.51 1.395.13 1.395-.605V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
+          </svg>
+          Remove Bookmark
+        </button>
+      ) : (
+        <div className="px-3 py-2">
+          <p className="text-xs text-gray-500 mb-1.5">Bookmark with color:</p>
+          <div className="flex items-center gap-2">
+            {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((c) => (
+              <button
+                key={c}
+                onClick={() => { onToggleBookmark(verseKey, c); onClose(); }}
+                className="w-7 h-7 rounded-full border-2 border-transparent hover:scale-110 transition-transform hover:border-gray-400"
+                style={{ backgroundColor: BOOKMARK_COLORS[c].hex }}
+                title={BOOKMARK_COLORS[c].label}
+              />
+            ))}
+          </div>
         </div>
       )}
 
