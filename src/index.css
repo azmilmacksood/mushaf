@@ -93,7 +93,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(100vh - 70px);
+  height: 100vh;
   overflow: clip;
 }
 
@@ -101,7 +101,7 @@ body {
   position: relative;
   /* quran.com uses 61vh line-width on desktop with 3.5vh font / 6.1vh line-height */
   width: min(61vh, 100%);
-  height: calc(100vh - 70px);
+  height: 100vh;
   margin: 0 auto;
   padding: 0.5rem 0.3rem;
   background: #faf8f2;
@@ -170,7 +170,7 @@ body {
 /* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically and horizontally */
 .mushaf-font-page--centered {
   height: auto;
-  max-height: calc(100vh - 70px);
+  max-height: 100vh;
 }
 
 .mushaf-font-page--centered .mushaf-font-page__lines {

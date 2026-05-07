@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { usePageQcfData } from './hooks/usePageQcfData';
@@ -76,14 +76,6 @@ function App() {
   }, [audio, chapterAudio]);
 
 
-  // Banner height for mobile sidebar offset
-  const bannerRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (bannerRef.current) {
-      document.documentElement.style.setProperty('--banner-h', `${bannerRef.current.offsetHeight}px`);
-    }
-  });
-
   // Persist right panel width
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
@@ -155,49 +147,6 @@ function App() {
   return (
     <div className="h-screen bg-stone-200 dark:bg-stone-900 flex flex-col overflow-auto">
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-screen">
-      {/* Professional banner */}
-      <header ref={bannerRef} className="bg-gradient-to-r from-purple-950 via-purple-800 to-purple-950 text-white shrink-0 shadow-2xl relative overflow-hidden" dir="ltr">
-        {/* Geometric pattern overlay */}
-        <div className="absolute inset-0 opacity-[0.08]" style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpolygon points='40,4 76,22 76,58 40,76 4,58 4,22' fill='none' stroke='white' stroke-width='1'/%3E%3Cpolygon points='40,16 64,28 64,52 40,64 16,52 16,28' fill='none' stroke='white' stroke-width='0.6'/%3E%3Cpolygon points='40,28 52,34 52,46 40,52 28,46 28,34' fill='none' stroke='white' stroke-width='0.4'/%3E%3C/svg%3E")`,
-          backgroundSize: '80px 80px',
-        }} />
-        {/* Gold top accent line */}
-        <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
-        {/* Gold bottom accent line */}
-        <div className="absolute bottom-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-amber-500/60 to-transparent" />
-
-        <div className="relative flex items-center justify-between px-4 py-2 md:px-6 md:py-3 gap-4">
-          {/* Left: menu + English title */}
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden text-purple-200 hover:text-white p-1 shrink-0"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-                <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
-              </svg>
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-lg md:text-2xl lg:text-3xl font-bold tracking-tight leading-tight">The Noble Quran</h1>
-            </div>
-          </div>
-
-          {/* Centre: Bismillah (hidden on small screens) */}
-          <div className="hidden lg:flex flex-col items-center gap-0.5 shrink-0">
-            <span className="font-arabic text-lg md:text-xl text-amber-200/90 leading-relaxed" dir="rtl">
-              بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ
-            </span>
-            <span className="text-[8px] tracking-[0.25em] text-purple-300 uppercase">In the name of Allah, the Most Gracious, the Most Merciful</span>
-          </div>
-
-          {/* Right: controls + Arabic title */}
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-arabic text-2xl md:text-3xl lg:text-4xl font-bold leading-tight" dir="rtl">القرآن الكريم</span>
-          </div>
-        </div>
-      </header>
-
       {/* Main content grid */}
       <div
         className="flex-1 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
@@ -272,11 +221,22 @@ function App() {
         />
       </div>
 
+      {/* Mobile Sidebar FAB */}
+      <button
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        className="lg:hidden fixed left-4 top-4 z-50 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+        title="Surah list"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+          <path fillRule="evenodd" d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z" clipRule="evenodd" />
+        </svg>
+      </button>
+
       {/* Mobile Translation/Tafsir FAB (hidden when panel is open) */}
       {!rightPanelOpen && (
         <button
           onClick={() => setRightPanelOpen(true)}
-          className="lg:hidden fixed right-4 top-[calc(var(--banner-h,56px)+12px)] z-50 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
+          className="lg:hidden fixed right-4 top-4 z-50 w-12 h-12 rounded-full bg-purple-700 text-white shadow-lg flex items-center justify-center hover:bg-purple-600 active:bg-purple-800 transition-colors"
           title="Translation / Tafsir"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">

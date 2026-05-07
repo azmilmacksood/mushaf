@@ -226,7 +226,7 @@ export function RightPanel({
     <>
       {/* Backdrop (desktop fullscreen only) */}
       {open && fullscreen && (
-        <div className="fixed inset-0 top-[var(--banner-h,56px)] bg-black/30 z-30 max-lg:hidden" onClick={() => { onToggleFullscreen(); }} />
+        <div className="fixed inset-0 bg-black/30 z-30 max-lg:hidden" onClick={() => { onToggleFullscreen(); }} />
       )}
 
       <aside
