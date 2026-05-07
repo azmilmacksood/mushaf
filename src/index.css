@@ -138,14 +138,21 @@ body {
 }
 
 .mushaf-font-page__line {
-  display: block;
-  text-align: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   direction: rtl;
   width: var(--mushaf-line-width);
   max-width: 100%;
   height: var(--mushaf-line-height);
   line-height: var(--mushaf-line-height);
   padding: 0;
+}
+
+/* Partial lines (last line of a surah / lines that don't fill full width) */
+.mushaf-font-page__line--partial {
+  justify-content: center;
+  gap: 0.2em;
 }
 
 .mushaf-font-page__line--empty {
