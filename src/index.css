@@ -86,7 +86,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .mushaf-font-page {
@@ -97,7 +97,7 @@ body {
   height: calc(100vh - 100px);
   max-height: 800px;
   margin: 0 auto;
-  padding: 1rem 0.5rem 0.5rem;
+  padding: 1rem 0.3rem 0.5rem;
   background: #faf8f2;
   border-radius: 4px;
   user-select: none;
@@ -105,7 +105,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .dark .mushaf-font-page {
@@ -136,7 +136,7 @@ body {
 /* Individual word — font size scales with container width */
 .qcf-word {
   display: inline-block;
-  font-size: clamp(1rem, 4.5cqi, 2.2rem);
+  font-size: clamp(0.9rem, 3.8cqi, 1.9rem);
   cursor: pointer;
   padding: 0.15em 0.12em;
   border-radius: 4px;
@@ -168,7 +168,7 @@ body {
 }
 
 .qcf-word--end-marker {
-  font-size: clamp(0.8rem, 3.5cqi, 1.7rem);
+  font-size: clamp(0.7rem, 3cqi, 1.5rem);
   opacity: 0.7;
 }
 
