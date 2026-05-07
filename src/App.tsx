@@ -112,13 +112,12 @@ function App() {
     );
   }
 
-  const panelWidth = rightPanelWidth;
-  const leftCol = sidebarCollapsed ? '40px' : `${panelWidth}px`;
+  const leftCol = sidebarCollapsed ? '40px' : '240px';
   const gridColsLg = rightPanelCollapsed
     ? `${leftCol} 1fr 40px`
     : rightPanelFullscreen
       ? `${leftCol} 1fr`
-      : `${leftCol} minmax(0,1fr) ${panelWidth}px`;
+      : `${leftCol} minmax(0,1fr) ${rightPanelWidth}px`;
 
   // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen
