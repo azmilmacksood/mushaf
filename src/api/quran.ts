@@ -486,6 +486,18 @@ export async function fetchPageQcfWords(
       }
     }
   }
+
+  // Sort words by line number, then by verse order, then by position within verse.
+  // This ensures spillover words from the previous page appear in correct order.
+  words.sort((a, b) => {
+    if (a.lineNumber !== b.lineNumber) return a.lineNumber - b.lineNumber;
+    const [aSurah, aVerse] = a.verseKey.split(':').map(Number);
+    const [bSurah, bVerse] = b.verseKey.split(':').map(Number);
+    if (aSurah !== bSurah) return aSurah - bSurah;
+    if (aVerse !== bVerse) return aVerse - bVerse;
+    return a.position - b.position;
+  });
+
   return words;
 }
 
