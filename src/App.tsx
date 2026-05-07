@@ -30,7 +30,6 @@ function App() {
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(true);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
-  const [dualPage, setDualPage] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(() => {
     try {
       const stored = localStorage.getItem('rightPanelWidth');
@@ -47,7 +46,7 @@ function App() {
   // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
 
-  const activeSurah = surahs.find(
+  const activeSurah = surahs.findLast(
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
 
@@ -141,14 +140,12 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={true}
-            dualPage={dualPage}
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onToggleFullscreen={() => setMushafFullscreen(false)}
-            onToggleDualPage={() => setDualPage((d) => !d)}
           />
         </main>
       </div>
@@ -229,14 +226,12 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={false}
-            dualPage={dualPage}
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onToggleFullscreen={() => setMushafFullscreen(true)}
-            onToggleDualPage={() => setDualPage((d) => !d)}
           />
         </main>
 

@@ -7,35 +7,29 @@ const TOTAL_PAGES = 604;
 interface MushafViewerProps {
   currentPage: number;
   fullscreen: boolean;
-  dualPage: boolean;
   pageWords: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onToggleFullscreen: () => void;
-  onToggleDualPage: () => void;
 }
 
 export function MushafViewer({
   currentPage,
   fullscreen,
-  dualPage,
   pageWords,
   activeVerseKey,
   selectedVerseKey,
   onPageChange,
   onVerseSelect,
   onToggleFullscreen,
-  onToggleDualPage,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // In dual-page mode, navigate by 2 pages at a time
-  const step = dualPage ? 2 : 1;
-  const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - step)), [currentPage, onPageChange, step]);
-  const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + step)), [currentPage, onPageChange, step]);
+  const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
+  const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -77,12 +71,12 @@ export function MushafViewer({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full gap-2">
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full">
         {/* Next page arrow — left side (towards Naas) */}
         <button
           onClick={goNext}
           disabled={currentPage >= TOTAL_PAGES}
-          className="hidden sm:block shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
+          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 mx-2"
           title="Next page (←)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">
@@ -90,8 +84,8 @@ export function MushafViewer({
           </svg>
         </button>
 
-        {/* Pages — RTL: higher page on left, lower (current) on right */}
-        <div className={`mushaf-font-page__container flex-1 min-w-0 ${dualPage ? 'flex items-center gap-1' : ''}`} dir="rtl">
+        {/* Mushaf page */}
+        <div className="mushaf-font-page__container flex-1 min-w-0" dir="rtl">
           <MushafFontPage
             pageNumber={currentPage}
             words={pageWords}
@@ -105,7 +99,7 @@ export function MushafViewer({
         <button
           onClick={goPrev}
           disabled={currentPage <= 1}
-          className="hidden sm:block shrink-0 mb-2 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors"
+          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 mx-2"
           title="Previous page (→)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">
@@ -114,17 +108,8 @@ export function MushafViewer({
         </button>
       </div>
 
-      {/* Toolbar: dual-page toggle + fullscreen — fixed bottom right */}
+      {/* Toolbar: fullscreen — fixed bottom right */}
       <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1">
-        {/* Single/Dual page toggle */}
-        <button
-          onClick={onToggleDualPage}
-          className="w-7 h-7 rounded bg-white/80 border border-gray-200 shadow-sm hover:bg-purple-50 hover:border-purple-300 transition-colors text-xs font-bold text-gray-600 flex items-center justify-center"
-          title={dualPage ? 'Single page view' : 'Two-page spread'}
-        >
-          {dualPage ? 'Ⅰ' : 'Ⅱ'}
-        </button>
-
         {/* Fullscreen toggle */}
         <button
           onClick={onToggleFullscreen}

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'surahnames';
+  src: url('https://static.qurancdn.com/fonts/quran/surah-names/v1/sura_names.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-arabic: 'Noto Naskh Arabic', serif;
 }
@@ -85,19 +93,17 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  height: calc(100vh - 70px);
   overflow: clip;
 }
 
 .mushaf-font-page {
   position: relative;
-  container-type: inline-size;
-  width: auto;
-  max-width: 900px;
-  aspect-ratio: 17 / 24;
+  /* quran.com uses 61vh line-width on desktop with 3.5vh font / 6.1vh line-height */
+  width: min(61vh, 100%);
   height: calc(100vh - 70px);
-  max-height: 1100px;
   margin: 0 auto;
-  padding: 0.8rem 0.3rem;
+  padding: 0.5rem 0.3rem;
   background: #faf8f2;
   border-radius: 4px;
   user-select: none;
@@ -115,7 +121,8 @@ body {
 .mushaf-font-page__lines {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
+  flex: 1;
   gap: 0;
 }
 
@@ -124,51 +131,84 @@ body {
   flex-direction: row;
   justify-content: space-between;
   align-items: baseline;
-  line-height: 1.9;
   padding: 0 0.25rem;
 }
 
 .mushaf-font-page__line--empty {
-  visibility: hidden;
-  min-height: 2em;
+  min-height: 0;
+  height: 0;
 }
 
-/* Individual word — font size scales with container width */
+/* Surah header */
+.mushaf-font-page__surah-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  margin-bottom: 0.3em;
+}
+
+.surah-header__name {
+  font-family: 'surahnames';
+  font-size: clamp(2rem, min(5vh, 8vw), 4rem);
+  color: currentColor;
+  direction: rtl;
+  line-height: 1.5;
+}
+
+.surah-header__bismillah {
+  display: flex;
+  justify-content: center;
+  color: currentColor;
+}
+
+.surah-header__bismillah svg {
+  width: clamp(120px, min(25vh, 40vw), 220px);
+  height: auto;
+}
+
+/* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically and horizontally */
+.mushaf-font-page--centered {
+  height: auto;
+  max-height: calc(100vh - 70px);
+}
+
+.mushaf-font-page--centered .mushaf-font-page__lines {
+  justify-content: center;
+  flex: none;
+}
+
+.mushaf-font-page--centered .mushaf-font-page__line {
+  justify-content: center;
+  line-height: calc((100vh - 70px) / 15);
+  gap: 0;
+}
+
+/* Individual word — font size matches quran.com QCF v2 sizing */
 .qcf-word {
   display: inline-block;
-  font-size: clamp(0.9rem, 4cqi, 1.9rem);
+  font-size: clamp(0.9rem, calc((100vh - 70px) / 28), 2.5rem);
   cursor: pointer;
-  padding: 0.1em 0.06em;
   border-radius: 4px;
   transition: background-color 0.15s ease;
   white-space: nowrap;
 }
 
-.qcf-word--verse-active {
-  background-color: rgba(147, 51, 234, 0.10);
+/* Verse group — transparent wrapper, never affects layout */
+.qcf-verse-group {
+  display: contents;
 }
 
-/* Merge adjacent highlighted words: extend padding into the gap, remove rounding on touching side */
-.qcf-word--verse-active.qcf-word--merge-left {
-  padding-left: 0.4em;
-  margin-left: -0.28em;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+.qcf-verse-group--active .qcf-word {
+  color: #15803d;
 }
 
-.qcf-word--verse-active.qcf-word--merge-right {
-  padding-right: 0.4em;
-  margin-right: -0.28em;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.dark .qcf-word--verse-active {
-  background-color: rgba(192, 132, 252, 0.12);
+.dark .qcf-verse-group--active .qcf-word {
+  color: #4ade80;
 }
 
 .qcf-word--end-marker {
-  font-size: clamp(0.6rem, 3cqi, 1.4rem);
+  font-size: clamp(0.6rem, min(2.1vh, 3.4vw), 1.4rem);
   opacity: 0.7;
 }
 
@@ -178,16 +218,15 @@ body {
 }
 
 /* Responsive sizing */
-@media (min-width: 768px) {
+@media (max-width: 767px) {
   .mushaf-font-page {
-    padding: 1rem 0.75rem 0.5rem;
+    width: 100%;
   }
-}
-
-@media (min-width: 1024px) {
-  .mushaf-font-page {
-    max-width: 700px;
-    padding: 1.25rem 1rem 0.5rem;
+  .mushaf-font-page__line {
+    line-height: normal;
+  }
+  .qcf-word {
+    font-size: 6.05vw;
   }
 }
 

@@ -6,8 +6,6 @@ interface QcfWordProps {
   word: QcfWordData;
   isFontLoaded: boolean;
   isVerseHighlighted: boolean;
-  mergeLeft?: boolean;
-  mergeRight?: boolean;
   onVerseSelect?: (verseKey: string) => void;
 }
 
@@ -19,8 +17,6 @@ export const QcfWord = memo(function QcfWord({
   word,
   isFontLoaded,
   isVerseHighlighted,
-  mergeLeft,
-  mergeRight,
   onVerseSelect,
 }: QcfWordProps) {
   const fontFamily = isFontLoaded ? getQcfFontFaceName(word.pageNumber) : undefined;
@@ -31,8 +27,6 @@ export const QcfWord = memo(function QcfWord({
       className={[
         'qcf-word',
         isVerseHighlighted ? 'qcf-word--verse-active' : '',
-        mergeLeft ? 'qcf-word--merge-left' : '',
-        mergeRight ? 'qcf-word--merge-right' : '',
         isEndMarker ? 'qcf-word--end-marker' : '',
         !isFontLoaded ? 'qcf-word--fallback' : '',
       ].filter(Boolean).join(' ')}

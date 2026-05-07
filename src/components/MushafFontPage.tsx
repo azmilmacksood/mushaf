@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
+import { BismillahSvg } from './BismillahSvg';
 import type { QcfWordData } from '../api/quran';
 
 interface MushafFontPageProps {
@@ -13,6 +14,55 @@ interface MushafFontPageProps {
 }
 
 const LINES_PER_PAGE = 15;
+
+// Surah 9 (At-Tawbah) has no Bismillah
+const NO_BISMILLAH_SURAH = 9;
+
+/** Group consecutive words by verse key */
+function groupByVerse(words: QcfWordData[]): { verseKey: string; words: QcfWordData[] }[] {
+  const groups: { verseKey: string; words: QcfWordData[] }[] = [];
+  for (const w of words) {
+    const last = groups[groups.length - 1];
+    if (last && last.verseKey === w.verseKey) {
+      last.words.push(w);
+    } else {
+      groups.push({ verseKey: w.verseKey, words: [w] });
+    }
+  }
+  return groups;
+}
+
+/** Detect which surahs start on this page by finding verse X:1 */
+function detectSurahStarts(words: QcfWordData[]): { surahNumber: number; lineNumber: number }[] {
+  const starts: { surahNumber: number; lineNumber: number }[] = [];
+  const seen = new Set<number>();
+  for (const w of words) {
+    const [surah, ayah] = w.verseKey.split(':').map(Number);
+    if (ayah === 1 && w.position === 1 && !seen.has(surah)) {
+      seen.add(surah);
+      starts.push({ surahNumber: surah, lineNumber: w.lineNumber });
+    }
+  }
+  return starts;
+}
+
+/** Surah header component with decorative name and bismillah */
+function SurahHeader({ surahNumber }: { surahNumber: number }) {
+  // Format surah number as 3-digit string for the surahnames font
+  const surahCode = String(surahNumber).padStart(3, '0');
+  const showBismillah = surahNumber !== NO_BISMILLAH_SURAH && surahNumber !== 1;
+
+  return (
+    <div className="mushaf-font-page__surah-header">
+      <span className="surah-header__name">{surahCode}</span>
+      {showBismillah && (
+        <div className="surah-header__bismillah">
+          <BismillahSvg />
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Renders a single Mushaf page using QCF v2 fonts.
@@ -40,38 +90,63 @@ export function MushafFontPage({
     return nums;
   }, []);
 
+  const surahStarts = useMemo(() => detectSurahStarts(words), [words]);
+
+  // Map: lineNumber → surahNumber (surah header appears BEFORE the first text line of that surah)
+  const surahHeaderBeforeLine = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const s of surahStarts) {
+      map.set(s.lineNumber, s.surahNumber);
+    }
+    return map;
+  }, [surahStarts]);
+
+  const isCenteredPage = pageNumber === 1 || pageNumber === 2;
+
   return (
-    <div className="mushaf-font-page" data-page={pageNumber}>
+    <div className={`mushaf-font-page${isCenteredPage ? ' mushaf-font-page--centered' : ''}`} data-page={pageNumber}>
       <div className="mushaf-font-page__lines">
         {lineNumbers.map((lineNum) => {
+          const surahNumber = surahHeaderBeforeLine.get(lineNum);
           const lineWords = lines.get(lineNum);
+
           if (!lineWords || lineWords.length === 0) {
-            return <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />;
+            return (
+              <div key={lineNum}>
+                {surahNumber && <SurahHeader surahNumber={surahNumber} />}
+                <div className="mushaf-font-page__line mushaf-font-page__line--empty" />
+              </div>
+            );
           }
 
-          return (
-            <div key={lineNum} className="mushaf-font-page__line" data-line={lineNum}>
-              {lineWords.map((word, idx) => {
-                const isVerseHighlighted =
-                  activeVerseKey === word.verseKey || selectedVerseKey === word.verseKey;
-                // Check if adjacent words (prev/next) are also highlighted for merging
-                const prevHighlighted = idx > 0 &&
-                  (activeVerseKey === lineWords[idx - 1].verseKey || selectedVerseKey === lineWords[idx - 1].verseKey);
-                const nextHighlighted = idx < lineWords.length - 1 &&
-                  (activeVerseKey === lineWords[idx + 1].verseKey || selectedVerseKey === lineWords[idx + 1].verseKey);
+          const verseGroups = groupByVerse(lineWords);
 
-                return (
-                  <QcfWord
-                    key={`${word.verseKey}:${word.position}`}
-                    word={word}
-                    isFontLoaded={isPageFontLoaded(word.pageNumber)}
-                    isVerseHighlighted={isVerseHighlighted}
-                    mergeLeft={isVerseHighlighted && prevHighlighted}
-                    mergeRight={isVerseHighlighted && nextHighlighted}
-                    onVerseSelect={onVerseSelect}
-                  />
-                );
-              })}
+          return (
+            <div key={lineNum}>
+              {surahNumber && <SurahHeader surahNumber={surahNumber} />}
+              <div className="mushaf-font-page__line" data-line={lineNum}>
+                {verseGroups.map((group) => {
+                  const isHighlighted =
+                    activeVerseKey === group.verseKey || selectedVerseKey === group.verseKey;
+
+                  return (
+                    <span
+                      key={`${group.verseKey}:${group.words[0].position}`}
+                      className={`qcf-verse-group${isHighlighted ? ' qcf-verse-group--active' : ''}`}
+                    >
+                      {group.words.map((word) => (
+                        <QcfWord
+                          key={`${word.verseKey}:${word.position}`}
+                          word={word}
+                          isFontLoaded={isPageFontLoaded(word.pageNumber)}
+                          isVerseHighlighted={false}
+                          onVerseSelect={onVerseSelect}
+                        />
+                      ))}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           );
         })}

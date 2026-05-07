@@ -84,6 +84,26 @@ export function RightPanel({
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
 
+  const [panelFontScale, setPanelFontScale] = useState(() => {
+    try { return Number(localStorage.getItem('quran-panel-font-scale')) || 1; } catch { return 1; }
+  });
+
+  const increasePanelFont = useCallback(() => {
+    setPanelFontScale((s) => {
+      const next = Math.min(1.6, +(s + 0.1).toFixed(1));
+      try { localStorage.setItem('quran-panel-font-scale', String(next)); } catch {}
+      return next;
+    });
+  }, []);
+
+  const decreasePanelFont = useCallback(() => {
+    setPanelFontScale((s) => {
+      const next = Math.max(0.7, +(s - 0.1).toFixed(1));
+      try { localStorage.setItem('quran-panel-font-scale', String(next)); } catch {}
+      return next;
+    });
+  }, []);
+
   const handleResourceChange = useCallback((key: string) => {
     const sel = parseResourceKey(key);
     setResource(sel);
@@ -388,6 +408,22 @@ export function RightPanel({
             </button>
             <div className="flex items-center gap-2">
               <button
+                onClick={decreasePanelFont}
+                disabled={panelFontScale <= 0.7}
+                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50 transition-colors disabled:opacity-30"
+                title="Decrease font size"
+              >
+                A−
+              </button>
+              <button
+                onClick={increasePanelFont}
+                disabled={panelFontScale >= 1.6}
+                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50 transition-colors disabled:opacity-30"
+                title="Increase font size"
+              >
+                A+
+              </button>
+              <button
                 onClick={toggleWordByWord}
                 className={[
                   'text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
@@ -412,7 +448,7 @@ export function RightPanel({
         {/* Scrollable verse list */}
         <div
           className="flex-1 overflow-y-auto overscroll-contain"
-          style={{ WebkitOverflowScrolling: 'touch' }}
+          style={{ WebkitOverflowScrolling: 'touch', fontSize: `${panelFontScale}rem` }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
