@@ -3,12 +3,10 @@ import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
 import type { QcfWordData } from '../api/quran';
-import type { WordLocation } from '../hooks/useWordHighlight';
 
 interface MushafFontPageProps {
   pageNumber: number;
   words: QcfWordData[];
-  activeWord: WordLocation | null;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   onVerseSelect?: (verseKey: string) => void;
@@ -23,7 +21,6 @@ const LINES_PER_PAGE = 15;
 export function MushafFontPage({
   pageNumber,
   words,
-  activeWord,
   activeVerseKey,
   selectedVerseKey,
   onVerseSelect,
@@ -58,9 +55,6 @@ export function MushafFontPage({
           return (
             <div key={lineNum} className="mushaf-font-page__line" data-line={lineNum}>
               {lineWords.map((word) => {
-                const isWordHighlighted = activeWord
-                  ? activeWord.verseKey === word.verseKey && activeWord.wordPosition === word.position
-                  : false;
                 const isVerseHighlighted =
                   activeVerseKey === word.verseKey || selectedVerseKey === word.verseKey;
 
@@ -69,7 +63,7 @@ export function MushafFontPage({
                     key={`${word.verseKey}:${word.position}`}
                     word={word}
                     isFontLoaded={isPageFontLoaded(word.pageNumber)}
-                    isHighlighted={isWordHighlighted}
+                    isHighlighted={false}
                     isVerseHighlighted={isVerseHighlighted}
                     onVerseSelect={onVerseSelect}
                   />

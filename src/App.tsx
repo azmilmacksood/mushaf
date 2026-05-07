@@ -163,7 +163,6 @@ function App() {
             dualPage={dualPage}
             renderMode={renderMode}
             pageWords={pageWords}
-            activeWord={chapterAudio.activeWord}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
@@ -255,7 +254,6 @@ function App() {
             dualPage={dualPage}
             renderMode={renderMode}
             pageWords={pageWords}
-            activeWord={chapterAudio.activeWord}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}

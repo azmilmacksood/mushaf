@@ -2,7 +2,6 @@ import { useEffect, useRef, useCallback } from 'react';
 import { MushafPageImage } from './MushafPageImage';
 import { MushafFontPage } from './MushafFontPage';
 import type { VerseBounds, QcfWordData } from '../api/quran';
-import type { WordLocation } from '../hooks/useWordHighlight';
 
 const TOTAL_PAGES = 604;
 
@@ -15,7 +14,6 @@ interface MushafViewerProps {
   dualPage: boolean;
   renderMode: MushafRenderMode;
   pageWords: QcfWordData[];
-  activeWord: WordLocation | null;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   onPageChange: (page: number) => void;
@@ -32,7 +30,6 @@ export function MushafViewer({
   dualPage,
   renderMode,
   pageWords,
-  activeWord,
   activeVerseKey,
   selectedVerseKey,
   onPageChange,
@@ -112,7 +109,6 @@ export function MushafViewer({
             <MushafFontPage
               pageNumber={currentPage}
               words={pageWords}
-              activeWord={activeWord}
               activeVerseKey={activeVerseKey}
               selectedVerseKey={selectedVerseKey}
               onVerseSelect={onVerseSelect}
