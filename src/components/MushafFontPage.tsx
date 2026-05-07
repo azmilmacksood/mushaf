@@ -169,6 +169,10 @@ export function MushafFontPage({
                       onTouchStart={() => startLongPress(group.verseKey)}
                       onTouchEnd={cancelLongPress}
                       onTouchMove={cancelLongPress}
+                      onDoubleClick={() => {
+                        onVerseSelect?.(group.verseKey);
+                        onVerseLongPress?.(group.verseKey);
+                      }}
                     >
                       {group.words.map((word) => (
                         <QcfWord
