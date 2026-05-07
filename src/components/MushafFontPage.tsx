@@ -102,9 +102,14 @@ export function MushafFontPage({
   }, [surahStarts]);
 
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
+  const fontReady = pageNumbers.every(isPageFontLoaded);
 
   return (
-    <div className={`mushaf-font-page${isCenteredPage ? ' mushaf-font-page--centered' : ''}`} data-page={pageNumber}>
+    <div
+      className={`mushaf-font-page${isCenteredPage ? ' mushaf-font-page--centered' : ''}`}
+      data-page={pageNumber}
+      style={{ visibility: fontReady ? 'visible' : 'hidden' }}
+    >
       <div className="mushaf-font-page__lines">
         {lineNumbers.map((lineNum) => {
           const surahNumber = surahHeaderBeforeLine.get(lineNum);
