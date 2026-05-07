@@ -128,7 +128,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           'z-40 left-0 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
           'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
           'lg:top-0 lg:h-full',
-          open ? 'max-lg:translate-x-0 max-lg:w-72' : 'max-lg:-translate-x-full max-lg:w-72',
+          open ? 'max-lg:translate-x-0 max-lg:w-full max-lg:right-0' : 'max-lg:-translate-x-full max-lg:w-full max-lg:right-0',
         ].join(' ')}
         dir="ltr"
       >
