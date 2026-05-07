@@ -109,7 +109,7 @@ export function MushafViewer({
         </button>
 
         {/* Pages — RTL: higher page on left, lower (current) on right */}
-        <div className={dualPage ? 'flex items-center gap-1' : ''} dir="rtl">
+        <div className={`${dualPage ? 'flex items-center gap-1' : 'w-full h-full'}`} dir="rtl">
           {renderMode === 'font' ? (
             <MushafFontPage
               pageNumber={currentPage}

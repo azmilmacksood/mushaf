@@ -84,9 +84,9 @@ body {
 .mushaf-font-page {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 640px;
   margin: 0 auto;
-  padding: 1rem 0.5rem;
+  padding: 0.5rem;
   background: #faf8f2;
   border-radius: 4px;
   user-select: none;
@@ -94,6 +94,8 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  max-height: calc(100vh - 80px);
+  overflow: hidden;
 }
 
 .dark .mushaf-font-page {
@@ -104,35 +106,40 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: space-evenly;
   gap: 0;
+  overflow: hidden;
 }
 
 .mushaf-font-page__line {
   display: flex;
   flex-direction: row;
-  justify-content: center;
+  justify-content: space-between;
   align-items: baseline;
-  min-height: 2.4em;
   line-height: 1;
   flex-wrap: nowrap;
   gap: 0;
+  padding: 0 0.5rem;
 }
 
 .mushaf-font-page__line--empty {
   visibility: hidden;
+  min-height: 1em;
 }
 
-/* Individual word */
+/* Individual word — font size uses clamp for responsive scaling */
 .qcf-word {
   display: inline-block;
-  font-size: 1.75rem;
+  font-size: clamp(1rem, 2.5vw, 1.9rem);
   cursor: pointer;
-  padding: 0.1em 0.05em;
+  padding: 0 0.02em;
   border-radius: 3px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease;
   position: relative;
-  line-height: 1.8;
+  line-height: 1.85;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .qcf-word:hover {
@@ -163,13 +170,13 @@ body {
 }
 
 .qcf-word--end-marker {
-  font-size: 1.5rem;
+  font-size: clamp(0.8rem, 2vw, 1.5rem);
   opacity: 0.7;
 }
 
 .qcf-word--fallback {
   font-family: 'Noto Naskh Arabic', 'Traditional Arabic', serif;
-  font-size: 1.4rem;
+  font-size: clamp(0.9rem, 2.2vw, 1.5rem);
 }
 
 /* Page footer */
@@ -191,22 +198,14 @@ body {
 /* Responsive sizing */
 @media (min-width: 768px) {
   .mushaf-font-page {
-    max-width: 560px;
-    padding: 1.5rem 1rem;
-  }
-
-  .qcf-word {
-    font-size: 2.1rem;
+    padding: 0.75rem;
   }
 }
 
 @media (min-width: 1024px) {
   .mushaf-font-page {
-    max-width: 640px;
-  }
-
-  .qcf-word {
-    font-size: 2.3rem;
+    max-width: 700px;
+    padding: 1rem;
   }
 }
 
