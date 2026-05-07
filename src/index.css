@@ -79,6 +79,137 @@ body {
   background: #292524;
 }
 
+/* ── Font-based Mushaf page (QCF v2) ────────────────────────── */
+
+.mushaf-font-page {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1rem 0.5rem;
+  background: #faf8f2;
+  border-radius: 4px;
+  user-select: none;
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dark .mushaf-font-page {
+  background: #1c1917;
+}
+
+.mushaf-font-page__lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0;
+}
+
+.mushaf-font-page__line {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: baseline;
+  min-height: 2.4em;
+  line-height: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.mushaf-font-page__line--empty {
+  visibility: hidden;
+}
+
+/* Individual word */
+.qcf-word {
+  display: inline-block;
+  font-size: 1.75rem;
+  cursor: pointer;
+  padding: 0.1em 0.05em;
+  border-radius: 3px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  position: relative;
+  line-height: 1.8;
+}
+
+.qcf-word:hover {
+  background-color: rgba(147, 51, 234, 0.08);
+}
+
+.qcf-word--active {
+  background-color: rgba(147, 51, 234, 0.25);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.4);
+}
+
+.qcf-word--verse-active:not(.qcf-word--active) {
+  background-color: rgba(147, 51, 234, 0.06);
+}
+
+.dark .qcf-word:hover {
+  background-color: rgba(192, 132, 252, 0.15);
+}
+
+.dark .qcf-word--active {
+  background-color: rgba(192, 132, 252, 0.3);
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.5);
+}
+
+.dark .qcf-word--verse-active:not(.qcf-word--active) {
+  background-color: rgba(192, 132, 252, 0.08);
+}
+
+.qcf-word--end-marker {
+  font-size: 1.5rem;
+  opacity: 0.7;
+}
+
+.qcf-word--fallback {
+  font-family: 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  font-size: 1.4rem;
+}
+
+/* Page footer */
+.mushaf-font-page__footer {
+  text-align: center;
+  padding-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #78716c;
+}
+
+.dark .mushaf-font-page__footer {
+  color: #a8a29e;
+}
+
+.mushaf-font-page__page-number {
+  font-family: system-ui, sans-serif;
+}
+
+/* Responsive sizing */
+@media (min-width: 768px) {
+  .mushaf-font-page {
+    max-width: 560px;
+    padding: 1.5rem 1rem;
+  }
+
+  .qcf-word {
+    font-size: 2.1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mushaf-font-page {
+    max-width: 640px;
+  }
+
+  .qcf-word {
+    font-size: 2.3rem;
+  }
+}
+
 .dark .mushaf-page-img {
   filter: brightness(0.85) contrast(1.1);
 }

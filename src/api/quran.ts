@@ -21,6 +21,39 @@ export interface WordInfo {
   charType: 'word' | 'end';
 }
 
+/** Word data for QCF font-based rendering */
+export interface QcfWordData {
+  position: number;
+  verseKey: string;
+  lineNumber: number;
+  pageNumber: number;
+  codeV2: string;
+  textUthmani: string;
+  charType: 'word' | 'end' | 'pause' | 'sajdah' | 'rub-el-hizb';
+  translation?: string;
+  transliteration?: string;
+  audioUrl?: string;
+}
+
+/** Word-level audio timing segment: [wordPosition, startMs, endMs] */
+export type AudioSegment = [number, number, number];
+
+/** Verse timing with word-level segments */
+export interface VerseTiming {
+  verseKey: string;
+  timestampFrom: number;
+  timestampTo: number;
+  duration: number;
+  segments: AudioSegment[];
+}
+
+/** Chapter audio data with word timing */
+export interface ChapterAudioData {
+  audioUrl: string;
+  duration: number;
+  verseTimings: VerseTiming[];
+}
+
 export interface PageVerse {
   verseKey: string;       // e.g. "1:1"
   verseNumber: number;
@@ -388,4 +421,104 @@ export async function searchQuran(query: string, page = 1): Promise<{
     totalPages: json.search?.total_pages ?? 0,
     currentPage: json.search?.current_page ?? page,
   };
+}
+
+// ── QCF Font-Based Mushaf ────────────────────────────────────────────────────
+
+const QCF_FONT_CDN = 'https://static.qurancdn.com/fonts/quran/hafs/v2/woff2';
+
+/** Get the QCF v2 font URL for a specific page */
+export function getQcfFontUrl(pageNumber: number): string {
+  return `${QCF_FONT_CDN}/p${pageNumber}.woff2`;
+}
+
+/** Get the font-face name for a specific page */
+export function getQcfFontFaceName(pageNumber: number): string {
+  return `QCF2_P${String(pageNumber).padStart(3, '0')}`;
+}
+
+/**
+ * Fetch word-level data for a Mushaf page with QCF v2 code and line positions.
+ * Returns words grouped by verse, suitable for font-based rendering.
+ */
+export async function fetchPageQcfWords(
+  pageNumber: number,
+  signal?: AbortSignal,
+): Promise<QcfWordData[]> {
+  const res = await fetch(
+    `${BASE_URL}/verses/by_page/${pageNumber}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
+  const json = await res.json();
+  const words: QcfWordData[] = [];
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const v of json.verses as any[]) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const w of v.words as any[]) {
+      words.push({
+        position: w.position,
+        verseKey: v.verse_key,
+        lineNumber: w.line_number,
+        pageNumber: w.page_number ?? pageNumber,
+        codeV2: w.code_v2 ?? '',
+        textUthmani: w.text_uthmani ?? w.text ?? '',
+        charType: w.char_type_name,
+        translation: w.translation?.text,
+        transliteration: w.transliteration?.text,
+        audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+      });
+    }
+  }
+  return words;
+}
+
+const AUDIO_CDN_BASE = 'https://api.qurancdn.com/api/qdc/audio/reciters';
+
+/**
+ * Fetch chapter audio with word-level timing segments.
+ * Returns the full chapter MP3 URL and per-verse timing with word segments.
+ */
+export async function fetchChapterAudioWithSegments(
+  reciterId: number,
+  chapterNumber: number,
+  signal?: AbortSignal,
+): Promise<ChapterAudioData | null> {
+  const res = await fetch(
+    `${AUDIO_CDN_BASE}/${reciterId}/audio_files?chapter_number=${chapterNumber}&segments=true`,
+    { signal },
+  );
+  if (!res.ok) return null;
+  const json = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const file = (json.audio_files as any[])?.[0];
+  if (!file) return null;
+
+  return {
+    audioUrl: file.audio_url,
+    duration: file.duration ?? 0,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    verseTimings: (file.verse_timings ?? []).map((vt: any) => ({
+      verseKey: vt.verse_key,
+      timestampFrom: vt.timestamp_from,
+      timestampTo: vt.timestamp_to,
+      duration: vt.duration ?? (vt.timestamp_to - vt.timestamp_from),
+      segments: (vt.segments ?? []) as AudioSegment[],
+    })),
+  };
+}
+
+/** Group QCF words by line number for page layout */
+export function groupWordsByLine(words: QcfWordData[]): Map<number, QcfWordData[]> {
+  const lines = new Map<number, QcfWordData[]>();
+  for (const word of words) {
+    const line = lines.get(word.lineNumber);
+    if (line) {
+      line.push(word);
+    } else {
+      lines.set(word.lineNumber, [word]);
+    }
+  }
+  return lines;
 }

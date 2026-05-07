@@ -1,18 +1,29 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { MushafPageImage } from './MushafPageImage';
-import type { VerseBounds } from '../api/quran';
+import { MushafFontPage } from './MushafFontPage';
+import type { VerseBounds, QcfWordData } from '../api/quran';
+import type { WordLocation } from '../hooks/useWordHighlight';
 
 const TOTAL_PAGES = 604;
+
+export type MushafRenderMode = 'image' | 'font';
 
 interface MushafViewerProps {
   currentPage: number;
   verseBounds: VerseBounds[];
   fullscreen: boolean;
   dualPage: boolean;
+  renderMode: MushafRenderMode;
+  pageWords: QcfWordData[];
+  activeWord: WordLocation | null;
+  activeVerseKey: string | null;
+  selectedVerseKey: string | null;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
+  onWordClick?: (word: QcfWordData) => void;
   onToggleFullscreen: () => void;
   onToggleDualPage: () => void;
+  onToggleRenderMode: () => void;
 }
 
 export function MushafViewer({
@@ -20,10 +31,17 @@ export function MushafViewer({
   verseBounds,
   fullscreen,
   dualPage,
+  renderMode,
+  pageWords,
+  activeWord,
+  activeVerseKey,
+  selectedVerseKey,
   onPageChange,
   onVerseSelect,
+  onWordClick,
   onToggleFullscreen,
   onToggleDualPage,
+  onToggleRenderMode,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -92,17 +110,30 @@ export function MushafViewer({
 
         {/* Pages — RTL: higher page on left, lower (current) on right */}
         <div className={dualPage ? 'flex items-center gap-1' : ''} dir="rtl">
-          <MushafPageImage
-            pageNumber={currentPage}
-            verseBounds={verseBounds}
-            onVerseSelect={onVerseSelect}
-          />
-          {dualPage && secondPage && (
-            <MushafPageImage
-              pageNumber={secondPage}
-              verseBounds={[]}
-              onVerseSelect={onVerseSelect}
+          {renderMode === 'font' ? (
+            <MushafFontPage
+              pageNumber={currentPage}
+              words={pageWords}
+              activeWord={activeWord}
+              activeVerseKey={activeVerseKey}
+              selectedVerseKey={selectedVerseKey}
+              onWordClick={onWordClick}
             />
+          ) : (
+            <>
+              <MushafPageImage
+                pageNumber={currentPage}
+                verseBounds={verseBounds}
+                onVerseSelect={onVerseSelect}
+              />
+              {dualPage && secondPage && (
+                <MushafPageImage
+                  pageNumber={secondPage}
+                  verseBounds={[]}
+                  onVerseSelect={onVerseSelect}
+                />
+              )}
+            </>
           )}
         </div>
 
@@ -119,8 +150,17 @@ export function MushafViewer({
         </button>
       </div>
 
-      {/* Toolbar: dual-page toggle + fullscreen — fixed bottom right */}
+      {/* Toolbar: render mode + dual-page toggle + fullscreen — fixed bottom right */}
       <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1">
+        {/* Render mode toggle (Image / Font) */}
+        <button
+          onClick={onToggleRenderMode}
+          className="w-7 h-7 rounded bg-white/80 border border-gray-200 shadow-sm hover:bg-purple-50 hover:border-purple-300 transition-colors text-xs font-bold text-gray-600 flex items-center justify-center"
+          title={renderMode === 'font' ? 'Switch to image mode' : 'Switch to font mode (word-by-word)'}
+        >
+          {renderMode === 'font' ? '🖼' : 'ف'}
+        </button>
+
         {/* Single/Dual page toggle */}
         <button
           onClick={onToggleDualPage}
