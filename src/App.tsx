@@ -10,7 +10,6 @@ import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import type { MushafRenderMode } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
-import type { QcfWordData } from './api/quran';
 import './index.css';
 
 function App() {
@@ -79,14 +78,6 @@ function App() {
   // Chapter-level audio with word timing
   const chapterNumber = activeSurah?.number ?? null;
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId);
-
-  const handleWordClick = useCallback((word: QcfWordData) => {
-    setSelectedVerseKey(word.verseKey);
-    // If audio is playing, seek to this word
-    if (chapterAudio.status === 'playing' || chapterAudio.status === 'paused') {
-      chapterAudio.playFromWord(word.verseKey, word.position);
-    }
-  }, [chapterAudio]);
 
   const handleToggleRenderMode = useCallback(() => {
     setRenderMode((m) => {
@@ -177,7 +168,6 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onWordClick={handleWordClick}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onToggleDualPage={() => setDualPage((d) => !d)}
             onToggleRenderMode={handleToggleRenderMode}
@@ -270,7 +260,6 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onWordClick={handleWordClick}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleDualPage={() => setDualPage((d) => !d)}
             onToggleRenderMode={handleToggleRenderMode}

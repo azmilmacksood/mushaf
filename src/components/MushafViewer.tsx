@@ -20,7 +20,6 @@ interface MushafViewerProps {
   selectedVerseKey: string | null;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
-  onWordClick?: (word: QcfWordData) => void;
   onToggleFullscreen: () => void;
   onToggleDualPage: () => void;
   onToggleRenderMode: () => void;
@@ -38,7 +37,6 @@ export function MushafViewer({
   selectedVerseKey,
   onPageChange,
   onVerseSelect,
-  onWordClick,
   onToggleFullscreen,
   onToggleDualPage,
   onToggleRenderMode,
@@ -117,7 +115,7 @@ export function MushafViewer({
               activeWord={activeWord}
               activeVerseKey={activeVerseKey}
               selectedVerseKey={selectedVerseKey}
-              onWordClick={onWordClick}
+              onVerseSelect={onVerseSelect}
             />
           ) : (
             <>

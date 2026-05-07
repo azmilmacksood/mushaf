@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { getQcfFontFaceName } from '../api/quran';
 import type { QcfWordData } from '../api/quran';
 
@@ -7,7 +7,7 @@ interface QcfWordProps {
   isFontLoaded: boolean;
   isHighlighted: boolean;
   isVerseHighlighted: boolean;
-  onClick?: (word: QcfWordData) => void;
+  onVerseSelect?: (verseKey: string) => void;
 }
 
 /**
@@ -19,15 +19,9 @@ export const QcfWord = memo(function QcfWord({
   isFontLoaded,
   isHighlighted,
   isVerseHighlighted,
-  onClick,
+  onVerseSelect,
 }: QcfWordProps) {
-  const handleClick = useCallback(() => {
-    onClick?.(word);
-  }, [word, onClick]);
-
   const fontFamily = isFontLoaded ? getQcfFontFaceName(word.pageNumber) : undefined;
-
-  // For 'end' type (verse number markers), render differently
   const isEndMarker = word.charType === 'end';
 
   return (
@@ -42,7 +36,7 @@ export const QcfWord = memo(function QcfWord({
       style={fontFamily ? { fontFamily: `"${fontFamily}"` } : undefined}
       data-word-location={`${word.verseKey}:${word.position}`}
       data-verse-key={word.verseKey}
-      onClick={handleClick}
+      onClick={() => onVerseSelect?.(word.verseKey)}
       role="button"
       tabIndex={-1}
       title={word.translation || word.textUthmani}

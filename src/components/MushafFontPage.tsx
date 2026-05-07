@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
@@ -11,7 +11,7 @@ interface MushafFontPageProps {
   activeWord: WordLocation | null;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
-  onWordClick?: (word: QcfWordData) => void;
+  onVerseSelect?: (verseKey: string) => void;
 }
 
 const LINES_PER_PAGE = 15;
@@ -26,7 +26,7 @@ export function MushafFontPage({
   activeWord,
   activeVerseKey,
   selectedVerseKey,
-  onWordClick,
+  onVerseSelect,
 }: MushafFontPageProps) {
   // Determine which pages we need fonts for (usually just one)
   const pageNumbers = useMemo(() => {
@@ -45,10 +45,6 @@ export function MushafFontPage({
     for (let i = 1; i <= LINES_PER_PAGE; i++) nums.push(i);
     return nums;
   }, []);
-
-  const handleWordClick = useCallback((word: QcfWordData) => {
-    onWordClick?.(word);
-  }, [onWordClick]);
 
   return (
     <div className="mushaf-font-page" data-page={pageNumber}>
@@ -75,7 +71,7 @@ export function MushafFontPage({
                     isFontLoaded={isPageFontLoaded(word.pageNumber)}
                     isHighlighted={isWordHighlighted}
                     isVerseHighlighted={isVerseHighlighted}
-                    onClick={handleWordClick}
+                    onVerseSelect={onVerseSelect}
                   />
                 );
               })}
