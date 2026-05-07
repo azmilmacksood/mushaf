@@ -90,9 +90,11 @@ body {
 
 .mushaf-font-page {
   position: relative;
-  width: 100%;
+  width: auto;
   max-width: 640px;
   aspect-ratio: 3 / 4.5;
+  height: calc(100vh - 100px);
+  max-height: 800px;
   margin: 0 auto;
   padding: 1rem 0.5rem 0.5rem;
   background: #faf8f2;
@@ -102,7 +104,6 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  max-height: calc(100vh - 80px);
   overflow: visible;
 }
 
