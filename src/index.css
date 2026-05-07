@@ -221,11 +221,12 @@ body {
 @media (max-width: 767px) {
   .mushaf-font-page {
     width: 100%;
-    padding: 0.8rem 0.5rem;
+    padding: 0.5rem 0.3rem;
     box-sizing: border-box;
   }
   .mushaf-font-page__line {
     line-height: normal;
+    padding: 0;
   }
   .qcf-word {
     font-size: 6.05vw;
