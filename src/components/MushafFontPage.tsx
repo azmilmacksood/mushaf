@@ -76,10 +76,6 @@ export function MushafFontPage({
           );
         })}
       </div>
-
-      <div className="mushaf-font-page__footer">
-        <span className="mushaf-font-page__page-number">{pageNumber}</span>
-      </div>
     </div>
   );
 }

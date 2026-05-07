@@ -92,12 +92,12 @@ body {
 .mushaf-font-page {
   position: relative;
   width: auto;
-  max-width: 800px;
+  max-width: 900px;
   aspect-ratio: 17 / 24;
-  height: calc(100vh - 80px);
-  max-height: 1000px;
+  height: calc(100vh - 70px);
+  max-height: 1100px;
   margin: 0 auto;
-  padding: 1rem 0.3rem 0.5rem;
+  padding: 0.8rem 0.3rem;
   background: #faf8f2;
   border-radius: 4px;
   user-select: none;
@@ -136,7 +136,7 @@ body {
 /* Individual word — font size scales with container width */
 .qcf-word {
   display: inline-block;
-  font-size: clamp(0.8rem, 3.8cqi, 1.8rem);
+  font-size: clamp(0.9rem, 4cqi, 1.9rem);
   cursor: pointer;
   padding: 0.1em 0.06em;
   border-radius: 4px;
@@ -175,22 +175,6 @@ body {
 .qcf-word--fallback {
   font-family: 'Noto Naskh Arabic', 'Traditional Arabic', serif;
   font-size: clamp(0.9rem, 2.2vw, 1.5rem);
-}
-
-/* Page footer */
-.mushaf-font-page__footer {
-  text-align: center;
-  padding-top: 0.5rem;
-  font-size: 0.8rem;
-  color: #78716c;
-}
-
-.dark .mushaf-font-page__footer {
-  color: #a8a29e;
-}
-
-.mushaf-font-page__page-number {
-  font-family: system-ui, sans-serif;
 }
 
 /* Responsive sizing */
