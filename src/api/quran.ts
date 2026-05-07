@@ -439,39 +439,53 @@ export function getQcfFontFaceName(pageNumber: number): string {
 
 /**
  * Fetch word-level data for a Mushaf page with QCF v2 code and line positions.
- * The API returns all verses starting on this page. We filter by page_number
- * to get exactly the words that render on this page.
+ *
+ * The API groups verses by "starting page", but a verse that starts on
+ * page N+1 may have words whose page_number === N (reverse spillover).
+ * We fetch both page N and page N+1, then filter by page_number === N.
  */
 export async function fetchPageQcfWords(
   pageNumber: number,
   signal?: AbortSignal,
 ): Promise<QcfWordData[]> {
-  const url = `${BASE_URL}/verses/by_page/${pageNumber}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
+  const buildUrl = (p: number) =>
+    `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
 
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
+  // Fetch current page and next page in parallel.
+  // The next page may contain verses whose first words actually render on this page.
+  const fetches = [fetch(buildUrl(pageNumber), { signal })];
+  if (pageNumber < 604) {
+    fetches.push(fetch(buildUrl(pageNumber + 1), { signal }));
+  }
 
-  const json = await res.json();
+  const responses = await Promise.all(fetches);
+  for (const res of responses) {
+    if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
+  }
+
+  const jsons = await Promise.all(responses.map((r) => r.json()));
   const words: QcfWordData[] = [];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  for (const v of json.verses as any[]) {
+  for (const json of jsons) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const w of v.words as any[]) {
-      // Only include words that belong to the requested page
-      if ((w.page_number ?? pageNumber) !== pageNumber) continue;
-      words.push({
-        position: w.position,
-        verseKey: v.verse_key,
-        lineNumber: w.line_number,
-        pageNumber: pageNumber,
-        codeV2: w.code_v2 ?? '',
-        textUthmani: w.text_uthmani ?? w.text ?? '',
-        charType: w.char_type_name,
-        translation: w.translation?.text,
-        transliteration: w.transliteration?.text,
-        audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-      });
+    for (const v of json.verses as any[]) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      for (const w of v.words as any[]) {
+        // Only include words that belong to the requested page
+        if ((w.page_number ?? pageNumber) !== pageNumber) continue;
+        words.push({
+          position: w.position,
+          verseKey: v.verse_key,
+          lineNumber: w.line_number,
+          pageNumber: pageNumber,
+          codeV2: w.code_v2 ?? '',
+          textUthmani: w.text_uthmani ?? w.text ?? '',
+          charType: w.char_type_name,
+          translation: w.translation?.text,
+          transliteration: w.transliteration?.text,
+          audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+        });
+      }
     }
   }
 
