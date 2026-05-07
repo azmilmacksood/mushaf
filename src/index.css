@@ -158,6 +158,12 @@ body {
   justify-content: center;
 }
 
+/* Short surahs (after Surah Quraish) — center lines horizontally */
+.mushaf-font-page--centered-lines .mushaf-font-page__line {
+  justify-content: center;
+  gap: 0.3em;
+}
+
 /* Individual word — font size matches quran.com QCF v2 sizing */
 .qcf-word {
   display: inline-block;
