@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react';
+
+interface VerseContextMenuProps {
+  x: number;
+  y: number;
+  verseKey: string;
+  isBookmarked: boolean;
+  onClose: () => void;
+  onOpenTranslation: (verseKey: string) => void;
+  onToggleBookmark: (verseKey: string) => void;
+  onShare: (verseKey: string) => void;
+}
+
+export function VerseContextMenu({
+  x,
+  y,
+  verseKey,
+  isBookmarked,
+  onClose,
+  onOpenTranslation,
+  onToggleBookmark,
+  onShare,
+}: VerseContextMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [onClose]);
+
+  // Adjust position so menu doesn't overflow viewport
+  const style: React.CSSProperties = {
+    position: 'fixed',
+    top: y,
+    left: x,
+    zIndex: 9999,
+  };
+
+  const [surah, ayah] = verseKey.split(':');
+
+  return (
+    <div ref={menuRef} style={style} className="bg-white dark:bg-stone-800 rounded-lg shadow-xl border border-gray-200 dark:border-stone-600 py-1 min-w-[180px] animate-in fade-in">
+      <div className="px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-stone-700">
+        Surah {surah}, Ayah {ayah}
+      </div>
+
+      <button
+        className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
+        onClick={() => { onOpenTranslation(verseKey); onClose(); }}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-purple-600">
+          <path fillRule="evenodd" d="M4.5 2A1.5 1.5 0 003 3.5v13A1.5 1.5 0 004.5 18h11a1.5 1.5 0 001.5-1.5V7.621a1.5 1.5 0 00-.44-1.06l-4.12-4.122A1.5 1.5 0 0011.378 2H4.5zm2.25 8.5a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5zm0 3a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5z" clipRule="evenodd" />
+        </svg>
+        Open Translation
+      </button>
+
+      <button
+        className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
+        onClick={() => { onToggleBookmark(verseKey); onClose(); }}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 ${isBookmarked ? 'text-yellow-500' : 'text-purple-600'}`}>
+          <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517v13.97c0 .735.876 1.115 1.395.605L10 13.688l5.605 5.404c.52.51 1.395.13 1.395-.605V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
+        </svg>
+        {isBookmarked ? 'Remove Bookmark' : 'Bookmark Verse'}
+      </button>
+
+      <button
+        className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
+        onClick={() => { onShare(verseKey); onClose(); }}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-purple-600">
+          <path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.365a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" />
+        </svg>
+        Share
+      </button>
+    </div>
+  );
+}

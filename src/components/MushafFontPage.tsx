@@ -11,6 +11,7 @@ interface MushafFontPageProps {
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   onVerseSelect?: (verseKey: string) => void;
+  onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
 }
 
 const LINES_PER_PAGE = 15;
@@ -74,6 +75,7 @@ export function MushafFontPage({
   activeVerseKey,
   selectedVerseKey,
   onVerseSelect,
+  onVerseContextMenu,
 }: MushafFontPageProps) {
   const pageNumbers = useMemo(() => {
     const pages = new Set(words.map((w) => w.pageNumber));
@@ -138,6 +140,13 @@ export function MushafFontPage({
                     <span
                       key={`${group.verseKey}:${group.words[0].position}`}
                       className={`qcf-verse-group${isHighlighted ? ' qcf-verse-group--active' : ''}`}
+                      onContextMenu={(e) => {
+                        if (onVerseContextMenu) {
+                          e.preventDefault();
+                          onVerseSelect?.(group.verseKey);
+                          onVerseContextMenu(group.verseKey, e.clientX, e.clientY);
+                        }
+                      }}
                     >
                       {group.words.map((word) => (
                         <QcfWord

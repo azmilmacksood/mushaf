@@ -9,6 +9,7 @@ import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
+import { VerseContextMenu } from './components/VerseContextMenu';
 import './index.css';
 
 function App() {
@@ -46,6 +47,9 @@ function App() {
   // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
 
+  // Context menu state
+  const [contextMenu, setContextMenu] = useState<{ verseKey: string; x: number; y: number } | null>(null);
+
   const activeSurah = surahs.findLast(
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
@@ -72,8 +76,32 @@ function App() {
     audio.stop();
     chapterAudio.stop();
     setSelectedVerseKey(null);
+    setContextMenu(null);
     setCurrentPage(page);
   }, [audio, chapterAudio]);
+
+  const handleVerseContextMenu = useCallback((verseKey: string, x: number, y: number) => {
+    setContextMenu({ verseKey, x, y });
+  }, []);
+
+  const handleContextMenuOpenTranslation = useCallback((verseKey: string) => {
+    setSelectedVerseKey(verseKey);
+    setRightPanelCollapsed(false);
+    setRightPanelOpen(true);
+    setContextMenu(null);
+  }, []);
+
+  const handleContextMenuShare = useCallback(async (verseKey: string) => {
+    const [surah, ayah] = verseKey.split(':');
+    const url = `${window.location.origin}${window.location.pathname}#page=${currentPage}&verse=${verseKey}`;
+    const text = `Quran - Surah ${surah}, Ayah ${ayah}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: text, url }); } catch { /* user cancelled */ }
+    } else {
+      try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
+    }
+    setContextMenu(null);
+  }, [currentPage]);
 
 
   // Persist right panel width
@@ -137,11 +165,24 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
+            onVerseContextMenu={handleVerseContextMenu}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
           />
         </main>
+        {contextMenu && (
+          <VerseContextMenu
+            x={contextMenu.x}
+            y={contextMenu.y}
+            verseKey={contextMenu.verseKey}
+            isBookmarked={isBookmarked(contextMenu.verseKey)}
+            onClose={() => setContextMenu(null)}
+            onOpenTranslation={handleContextMenuOpenTranslation}
+            onToggleBookmark={toggleBookmark}
+            onShare={handleContextMenuShare}
+          />
+        )}
       </div>
     );
   }
@@ -182,6 +223,7 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
+            onVerseContextMenu={handleVerseContextMenu}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
@@ -226,6 +268,20 @@ function App() {
       </div>
 
       </div>
+
+      {/* Verse context menu */}
+      {contextMenu && (
+        <VerseContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          verseKey={contextMenu.verseKey}
+          isBookmarked={isBookmarked(contextMenu.verseKey)}
+          onClose={() => setContextMenu(null)}
+          onOpenTranslation={handleContextMenuOpenTranslation}
+          onToggleBookmark={toggleBookmark}
+          onShare={handleContextMenuShare}
+        />
+      )}
     </div>
   );
 }
