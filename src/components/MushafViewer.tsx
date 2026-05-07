@@ -13,6 +13,8 @@ interface MushafViewerProps {
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onToggleFullscreen: () => void;
+  onSwipeDown?: () => void;
+  onSwipeUp?: () => void;
 }
 
 export function MushafViewer({
@@ -24,6 +26,8 @@ export function MushafViewer({
   onPageChange,
   onVerseSelect,
   onToggleFullscreen,
+  onSwipeDown,
+  onSwipeUp,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -56,13 +60,26 @@ export function MushafViewer({
     if (!touchStartRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    const startY = touchStartRef.current.y;
+    const viewportH = window.innerHeight;
     touchStartRef.current = null;
 
+    // Horizontal swipe — page navigation
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       if (dx > 0) goNext();
       else goPrev();
+      return;
     }
-  }, [goPrev, goNext]);
+
+    // Vertical swipe — panel triggers (mobile only)
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+      if (dy > 0 && startY < viewportH * 0.3 && onSwipeDown) {
+        onSwipeDown();
+      } else if (dy < 0 && startY > viewportH * 0.7 && onSwipeUp) {
+        onSwipeUp();
+      }
+    }
+  }, [goPrev, goNext, onSwipeDown, onSwipeUp]);
 
   return (
     <div
