@@ -111,11 +111,12 @@ body {
 }
 
 .mushaf-font-page__line {
-  text-align: justify;
-  text-align-last: justify;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
   line-height: 2.1;
   padding: 0 0.25rem;
-  white-space: nowrap;
 }
 
 .mushaf-font-page__line--empty {
@@ -125,7 +126,7 @@ body {
 
 /* Individual word — font size uses clamp for responsive scaling */
 .qcf-word {
-  display: inline;
+  display: inline-block;
   font-size: clamp(1.3rem, 3.8vw, 2.2rem);
   cursor: pointer;
   white-space: nowrap;
@@ -133,8 +134,10 @@ body {
 
 /* Verse group — wraps consecutive words of same verse for continuous highlight */
 .mushaf-font-page__verse-group {
-  display: inline;
-  padding: 0.15em 0.1em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2em;
+  padding: 0.15em 0.15em;
   border-radius: 4px;
   transition: background-color 0.15s ease;
 }
