@@ -408,62 +408,56 @@ export function RightPanel({
         {/* Resource selector — multi-select checkboxes */}
         {tab === 'verses' && (
           <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-            <details open className="group">
-              <summary className="text-[11px] font-medium text-purple-700 cursor-pointer hover:text-purple-900 select-none flex items-center gap-1">
-                <svg className="w-3 h-3 transition-transform group-open:rotate-90" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
-                Tafsir ({selectedResources.length} selected)
-              </summary>
-              <div className="mt-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-0.5">
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
-                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
-                  const key = `translation:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
-                  return (
-                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-3 h-3 accent-purple-600"
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </label>
-                  );
-                })}
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
-                  const key = `tafsir:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
-                  return (
-                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-3 h-3 accent-purple-600"
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </label>
-                  );
-                })}
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
-                  const key = `tafsir:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
-                  return (
-                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-3 h-3 accent-purple-600"
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </details>
+            <div className="max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-0.5">
+              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
+              {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
+                const key = `translation:${t.id}`;
+                const isChecked = selectedResources.includes(key);
+                return (
+                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleResource(key)}
+                      className="w-3 h-3 accent-purple-600"
+                    />
+                    <span className="truncate">{t.name}</span>
+                  </label>
+                );
+              })}
+              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
+              {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
+                const key = `tafsir:${t.id}`;
+                const isChecked = selectedResources.includes(key);
+                return (
+                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleResource(key)}
+                      className="w-3 h-3 accent-purple-600"
+                    />
+                    <span className="truncate">{t.name}</span>
+                  </label>
+                );
+              })}
+              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
+              {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
+                const key = `tafsir:${t.id}`;
+                const isChecked = selectedResources.includes(key);
+                return (
+                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleResource(key)}
+                      className="w-3 h-3 accent-purple-600"
+                    />
+                    <span className="truncate">{t.name}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
         )}
 
