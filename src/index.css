@@ -159,6 +159,33 @@ body {
   height: var(--mushaf-line-height);
 }
 
+.mushaf-font-page__line--surah-name {
+  justify-content: center;
+}
+
+.mushaf-font-page__line--surah-name .surah-name-glyph {
+  font-size: calc(var(--mushaf-font-size) * 1.1);
+  color: #1f2937;
+}
+
+.dark .mushaf-font-page__line--surah-name .surah-name-glyph {
+  color: #e5e7eb;
+}
+
+.mushaf-font-page__line--bismillah {
+  justify-content: center;
+}
+
+.mushaf-font-page__line--bismillah svg {
+  height: calc(var(--mushaf-line-height) * 0.6);
+  width: auto;
+  color: #1f2937;
+}
+
+.dark .mushaf-font-page__line--bismillah svg {
+  color: #e5e7eb;
+}
+
 .surah-header__bismillah svg {
   width: clamp(100px, min(20vh, 35vw), 200px);
   height: auto;

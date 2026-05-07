@@ -2,6 +2,7 @@ import { useMemo, useRef, useCallback } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
+import { BismillahSvg } from './BismillahSvg';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { QcfWordData } from '../api/quran';
 import type { BookmarkColor } from '../hooks/useBookmarks';
@@ -83,6 +84,40 @@ export function MushafFontPage({
 
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
   const isCenteredLines = pageNumber >= 602;
+
+  // Detect surah header positions: empty line pairs before verse X:1
+  const surahHeaders = useMemo(() => {
+    const headers = new Map<number, number>(); // lineNum → surah number (for surah name line)
+    const bismillahLines = new Set<number>(); // lineNum (for bismillah line)
+    for (let i = 1; i <= LINES_PER_PAGE; i++) {
+      if (lines.has(i) && (lines.get(i)?.length ?? 0) > 0) continue;
+      // Empty line — check if next line or line after is the start of a surah (X:1)
+      const nextLineWords = lines.get(i + 1);
+      const lineAfterWords = lines.get(i + 2);
+      if (!nextLineWords || nextLineWords.length === 0) {
+        // Two consecutive empty lines: i = surah name, i+1 = bismillah
+        if (lineAfterWords && lineAfterWords.length > 0) {
+          const firstVerse = lineAfterWords[0].verseKey;
+          const [surah, verse] = firstVerse.split(':').map(Number);
+          if (verse === 1) {
+            headers.set(i, surah);
+            if (surah !== 9) {
+              bismillahLines.add(i + 1);
+            }
+          }
+        }
+      } else {
+        // Single empty line before content — check if content starts with X:1
+        const firstVerse = nextLineWords[0].verseKey;
+        const [surah, verse] = firstVerse.split(':').map(Number);
+        if (verse === 1 && !bismillahLines.has(i)) {
+          headers.set(i, surah);
+        }
+      }
+    }
+    return { headers, bismillahLines };
+  }, [lines]);
+
   const fontReady = pageNumbers.every(isPageFontLoaded);
 
   return (
@@ -100,6 +135,24 @@ export function MushafFontPage({
           const lineWords = lines.get(lineNum);
 
           if (!lineWords || lineWords.length === 0) {
+            const surahNum = surahHeaders.headers.get(lineNum);
+            if (surahNum) {
+              // Surah name line — skip Surah 9 (At-Tawbah) which has no bismillah
+              return (
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
+                    {String(surahNum).padStart(3, '0')}
+                  </span>
+                </div>
+              );
+            }
+            if (surahHeaders.bismillahLines.has(lineNum)) {
+              return (
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--bismillah">
+                  <BismillahSvg />
+                </div>
+              );
+            }
             return (
               <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />
             );
