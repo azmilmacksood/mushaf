@@ -197,11 +197,12 @@ export function RightPanel({
     }
 
     const verseKey = `${nextS}:${nextV}`;
+    onVerseSelect(verseKey);
     try {
       const page = await fetchVersePageNumber(verseKey);
       onNavigateToPage(page, verseKey);
     } catch { /* ignore */ }
-  }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage]);
+  }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage, onVerseSelect]);
 
   // Swipe navigation for mobile (RTL: swipe left = next, swipe right = prev)
   const touchStartX = useRef(0);
