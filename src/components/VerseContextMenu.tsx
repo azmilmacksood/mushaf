@@ -61,13 +61,8 @@ export function VerseContextMenu({
     zIndex: 9999,
   };
 
-  const [surah, ayah] = verseKey.split(':');
-
   return (
     <div ref={menuRef} style={style} className="bg-white dark:bg-stone-800 rounded-lg shadow-xl border border-gray-200 dark:border-stone-600 py-1 min-w-[180px] animate-in fade-in">
-      <div className="px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-stone-700">
-        Surah {surah}, Ayah {ayah}
-      </div>
 
       <button
         className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
