@@ -440,9 +440,10 @@ export function getQcfFontFaceName(pageNumber: number): string {
 /**
  * Fetch word-level data for a Mushaf page with QCF v2 code and line positions.
  *
- * The API groups verses by "starting page", but a verse that starts on
- * page N+1 may have words whose page_number === N (reverse spillover).
- * We fetch both page N and page N+1, then filter by page_number === N.
+ * The API groups verses by "starting page", but spillover occurs both ways:
+ * - Forward: a verse starting on page N-1 may have words on page N
+ * - Reverse: a verse starting on page N+1 may have words on page N
+ * We fetch pages N-1, N, and N+1, then filter by page_number === N.
  */
 export async function fetchPageQcfWords(
   pageNumber: number,
@@ -451,14 +452,13 @@ export async function fetchPageQcfWords(
   const buildUrl = (p: number) =>
     `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
 
-  // Fetch current page and next page in parallel.
-  // The next page may contain verses whose first words actually render on this page.
-  const fetches = [fetch(buildUrl(pageNumber), { signal })];
-  if (pageNumber < 604) {
-    fetches.push(fetch(buildUrl(pageNumber + 1), { signal }));
-  }
+  const pagesToFetch = [pageNumber];
+  if (pageNumber > 1) pagesToFetch.push(pageNumber - 1);
+  if (pageNumber < 604) pagesToFetch.push(pageNumber + 1);
 
-  const responses = await Promise.all(fetches);
+  const responses = await Promise.all(
+    pagesToFetch.map((p) => fetch(buildUrl(p), { signal })),
+  );
   for (const res of responses) {
     if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
   }
@@ -471,7 +471,6 @@ export async function fetchPageQcfWords(
     for (const v of json.verses as any[]) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const w of v.words as any[]) {
-        // Only include words that belong to the requested page
         if ((w.page_number ?? pageNumber) !== pageNumber) continue;
         words.push({
           position: w.position,
