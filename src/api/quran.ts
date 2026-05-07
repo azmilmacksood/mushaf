@@ -439,64 +439,41 @@ export function getQcfFontFaceName(pageNumber: number): string {
 
 /**
  * Fetch word-level data for a Mushaf page with QCF v2 code and line positions.
- * Returns words grouped by verse, suitable for font-based rendering.
+ * The API returns all verses starting on this page. We filter by page_number
+ * to get exactly the words that render on this page.
  */
 export async function fetchPageQcfWords(
   pageNumber: number,
   signal?: AbortSignal,
 ): Promise<QcfWordData[]> {
-  const url = (p: number) =>
-    `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
+  const url = `${BASE_URL}/verses/by_page/${pageNumber}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
 
-  // Fetch current page and previous page in parallel.
-  // The previous page may contain verses whose last words spill onto this page.
-  const fetches = [fetch(url(pageNumber), { signal })];
-  if (pageNumber > 1) {
-    fetches.push(fetch(url(pageNumber - 1), { signal }));
-  }
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
 
-  const responses = await Promise.all(fetches);
-  for (const res of responses) {
-    if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
-  }
-
-  const jsons = await Promise.all(responses.map((r) => r.json()));
+  const json = await res.json();
   const words: QcfWordData[] = [];
 
-  for (const json of jsons) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const v of json.verses as any[]) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const v of json.verses as any[]) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      for (const w of v.words as any[]) {
-        const wp = w.page_number ?? pageNumber;
-        // Only include words that belong to the requested page
-        if (wp !== pageNumber) continue;
-        words.push({
-          position: w.position,
-          verseKey: v.verse_key,
-          lineNumber: w.line_number,
-          pageNumber: wp,
-          codeV2: w.code_v2 ?? '',
-          textUthmani: w.text_uthmani ?? w.text ?? '',
-          charType: w.char_type_name,
-          translation: w.translation?.text,
-          transliteration: w.transliteration?.text,
-          audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-        });
-      }
+    for (const w of v.words as any[]) {
+      // Only include words that belong to the requested page
+      if ((w.page_number ?? pageNumber) !== pageNumber) continue;
+      words.push({
+        position: w.position,
+        verseKey: v.verse_key,
+        lineNumber: w.line_number,
+        pageNumber: pageNumber,
+        codeV2: w.code_v2 ?? '',
+        textUthmani: w.text_uthmani ?? w.text ?? '',
+        charType: w.char_type_name,
+        translation: w.translation?.text,
+        transliteration: w.transliteration?.text,
+        audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+      });
     }
   }
-
-  // Sort words by line number, then by verse order, then by position within verse.
-  // This ensures spillover words from the previous page appear in correct order.
-  words.sort((a, b) => {
-    if (a.lineNumber !== b.lineNumber) return a.lineNumber - b.lineNumber;
-    const [aSurah, aVerse] = a.verseKey.split(':').map(Number);
-    const [bSurah, bVerse] = b.verseKey.split(':').map(Number);
-    if (aSurah !== bSurah) return aSurah - bSurah;
-    if (aVerse !== bVerse) return aVerse - bVerse;
-    return a.position - b.position;
-  });
 
   return words;
 }
