@@ -105,25 +105,17 @@ body {
   margin: 0 auto;
   padding: 1.5rem 1.8rem;
   background: #faf8f2;
-  border-radius: 6px;
+  border-radius: 4px;
   user-select: none;
   direction: rtl;
   display: flex;
   flex-direction: column;
   justify-content: center;
   overflow: clip;
-  /* Classic Mushaf double-line gold border */
-  border: 3px solid #b8860b;
-  outline: 1.5px solid #b8860b;
-  outline-offset: 4px;
-  box-shadow: 0 0 0 7px #faf8f2, 0 0 0 8.5px #d4a853, 0 2px 12px rgba(0,0,0,0.08);
 }
 
 .dark .mushaf-font-page {
   background: #1c1917;
-  border-color: #d4a853;
-  outline-color: #d4a853;
-  box-shadow: 0 0 0 7px #1c1917, 0 0 0 8.5px #d4a853, 0 2px 12px rgba(0,0,0,0.3);
 }
 
 .mushaf-font-page__lines {
@@ -229,6 +221,8 @@ body {
 @media (max-width: 767px) {
   .mushaf-font-page {
     width: 100%;
+    padding: 0.8rem 0.5rem;
+    box-sizing: border-box;
   }
   .mushaf-font-page__line {
     line-height: normal;
