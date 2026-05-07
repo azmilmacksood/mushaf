@@ -107,7 +107,13 @@ export function MushafFontPage({
 
   const { isPageFontLoaded } = useQcfFont(pageNumbers);
 
-  const lines = useMemo(() => groupWordsByLine(words), [words]);
+  // Filter words to only those belonging to this page (API may include spill-over words from next page)
+  const pageWords = useMemo(
+    () => words.filter((w) => w.pageNumber === pageNumber),
+    [words, pageNumber],
+  );
+
+  const lines = useMemo(() => groupWordsByLine(pageWords), [pageWords]);
 
   const lineNumbers = useMemo(() => {
     const nums: number[] = [];
@@ -115,7 +121,7 @@ export function MushafFontPage({
     return nums;
   }, []);
 
-  const surahStarts = useMemo(() => detectSurahStarts(words), [words]);
+  const surahStarts = useMemo(() => detectSurahStarts(pageWords), [pageWords]);
 
   // Map: lineNumber → surahNumber (surah header appears BEFORE the first text line of that surah)
   const surahHeaderBeforeLine = useMemo(() => {
