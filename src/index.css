@@ -99,17 +99,24 @@ body {
 
 .mushaf-font-page {
   position: relative;
-  /* quran.com: page width ≈ 61vh, aspect ratio 2:3 */
-  --mushaf-available-height: calc(100vh - 2rem);
-  width: min(61vh, 100%);
+  /*
+   * quran.com uses these exact vh ratios:
+   *   --line-width: 61vh
+   *   font-size: 3.5vh
+   *   line-height: 6.1vh (= 3.5 × 1.74)
+   *   total content height: 15 × 6.1 = 91.5vh
+   */
+  --mushaf-line-width: 61vh;
+  --mushaf-font-size: 3.5vh;
+  --mushaf-line-height: 6.1vh;
+  width: 100%;
   height: 100vh;
   margin: 0 auto;
-  padding: 1rem 10px;
+  padding: 1rem 0;
   box-sizing: border-box;
   background: #faf8f2;
   border-radius: 4px;
   user-select: none;
-  direction: rtl;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -124,24 +131,25 @@ body {
 .mushaf-font-page__lines {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
-  width: 100%;
+  width: var(--mushaf-line-width);
+  max-width: 100%;
 }
 
 .mushaf-font-page__line {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: baseline;
-  /* quran.com: line-height = font-size × 1.74, zero gap between lines */
-  height: calc(var(--mushaf-available-height) / 15);
-  line-height: calc(var(--mushaf-available-height) / 15);
+  display: block;
+  text-align: center;
+  direction: rtl;
+  width: var(--mushaf-line-width);
+  max-width: 100%;
+  height: var(--mushaf-line-height);
+  line-height: var(--mushaf-line-height);
   padding: 0;
 }
 
 .mushaf-font-page__line--empty {
-  height: calc(var(--mushaf-available-height) / 15);
+  height: var(--mushaf-line-height);
 }
 
 .surah-header__bismillah svg {
@@ -149,27 +157,16 @@ body {
   height: auto;
 }
 
-/* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically and horizontally */
+/* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically */
 .mushaf-font-page--centered .mushaf-font-page__lines {
   justify-content: center;
 }
 
-.mushaf-font-page--centered .mushaf-font-page__line {
-  justify-content: center;
-}
-
-/* Short surahs (after Surah Quraish) — center lines horizontally */
-.mushaf-font-page--centered-lines .mushaf-font-page__line {
-  justify-content: center;
-  gap: 0.3em;
-}
-
-/* Individual word — font size matches quran.com QCF v2 sizing */
+/* Individual word — matches quran.com QCF v2 sizing exactly */
 .qcf-word {
   display: inline-block;
-  /* quran.com: font-size = 37.8px at 1080vh → 3.5vh; line-height = 1.74× */
-  font-size: calc(var(--mushaf-available-height) / (15 * 1.74));
-  line-height: calc(var(--mushaf-available-height) / 15);
+  font-size: var(--mushaf-font-size);
+  line-height: var(--mushaf-line-height);
   cursor: pointer;
   border-radius: 4px;
   transition: background-color 0.15s ease;
@@ -198,7 +195,7 @@ body {
 }
 
 .qcf-word--end-marker {
-  font-size: calc(var(--mushaf-available-height) / (15 * 1.74) * 0.6);
+  font-size: calc(var(--mushaf-font-size) * 0.6);
   opacity: 0.7;
 }
 
@@ -207,12 +204,14 @@ body {
   font-size: clamp(0.9rem, 2.2vw, 1.5rem);
 }
 
-/* Responsive sizing */
+/* Responsive sizing — on mobile, scale down proportionally */
 @media (max-width: 767px) {
   .mushaf-font-page {
-    --mushaf-available-height: calc(100vh - 1rem);
+    --mushaf-line-width: 95vw;
+    --mushaf-font-size: calc(95vw / 17.43);
+    --mushaf-line-height: calc(95vw / 17.43 * 1.74);
     width: 100%;
-    padding: 0.5rem 4px;
+    padding: 0.5rem 0;
     box-sizing: border-box;
   }
 }

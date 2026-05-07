@@ -82,8 +82,6 @@ export function MushafFontPage({
   }, []);
 
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
-  // Short surahs after Surah Quraish (106) — center lines horizontally
-  const isCenteredLines = pageNumber >= 602;
   const fontReady = pageNumbers.every(isPageFontLoaded);
 
   return (
@@ -91,7 +89,6 @@ export function MushafFontPage({
       className={[
         'mushaf-font-page',
         isCenteredPage ? 'mushaf-font-page--centered' : '',
-        isCenteredLines ? 'mushaf-font-page--centered-lines' : '',
       ].filter(Boolean).join(' ')}
       data-page={pageNumber}
       style={{ visibility: fontReady ? 'visible' : 'hidden' }}
