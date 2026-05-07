@@ -68,10 +68,10 @@ function App() {
   const chapterNumber = activeSurah?.number ?? null;
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId);
 
-  const handleSelectPage = useCallback((page: number, verseKey?: string) => {
+  const handleSelectPage = useCallback((page: number, _verseKey?: string) => {
     audio.stop();
     chapterAudio.stop();
-    setSelectedVerseKey(verseKey ?? null);
+    setSelectedVerseKey(null);
     setCurrentPage(page);
   }, [audio, chapterAudio]);
 
