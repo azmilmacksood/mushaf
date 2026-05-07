@@ -129,24 +129,32 @@ body {
   display: inline-block;
   font-size: clamp(1.3rem, 3.8vw, 2.2rem);
   cursor: pointer;
+  padding: 0.15em 0.12em;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
   white-space: nowrap;
 }
 
-/* Verse group — wraps consecutive words of same verse for continuous highlight */
-.mushaf-font-page__verse-group {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.2em;
-  padding: 0.15em 0.15em;
-  border-radius: 4px;
-  transition: background-color 0.15s ease;
-}
-
-.mushaf-font-page__verse-group--active {
+.qcf-word--verse-active {
   background-color: rgba(147, 51, 234, 0.10);
 }
 
-.dark .mushaf-font-page__verse-group--active {
+/* Merge adjacent highlighted words: extend padding into the gap, remove rounding on touching side */
+.qcf-word--verse-active.qcf-word--merge-left {
+  padding-left: 0.4em;
+  margin-left: -0.28em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.qcf-word--verse-active.qcf-word--merge-right {
+  padding-right: 0.4em;
+  margin-right: -0.28em;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.dark .qcf-word--verse-active {
   background-color: rgba(192, 132, 252, 0.12);
 }
 
