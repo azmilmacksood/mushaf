@@ -8,7 +8,6 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
-import type { MushafRenderMode } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
 import './index.css';
 
@@ -45,16 +44,7 @@ function App() {
   const [translationId, setTranslationId] = useState(20);
   const [reciterId] = useState(7);
 
-  // Mushaf render mode: 'image' (legacy) or 'font' (QCF word-by-word)
-  const [renderMode, setRenderMode] = useState<MushafRenderMode>(() => {
-    try {
-      const stored = localStorage.getItem('mushafRenderMode');
-      if (stored === 'image' || stored === 'font') return stored;
-    } catch { /* ignore */ }
-    return 'font'; // default to font mode
-  });
-
-  // Selected verse (via image overlay click or word click)
+  // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
 
   const activeSurah = surahs.find(
@@ -67,7 +57,7 @@ function App() {
     setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1));
   }, []);
 
-  const { verses, verseBounds, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
+  const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
   const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
   const verseNotes = useVerseNotes();
@@ -78,14 +68,6 @@ function App() {
   // Chapter-level audio with word timing
   const chapterNumber = activeSurah?.number ?? null;
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId);
-
-  const handleToggleRenderMode = useCallback(() => {
-    setRenderMode((m) => {
-      const next = m === 'font' ? 'image' : 'font';
-      try { localStorage.setItem('mushafRenderMode', next); } catch { /* ignore */ }
-      return next;
-    });
-  }, []);
 
   const handleSelectPage = useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -158,10 +140,8 @@ function App() {
         <main className="flex-1 min-h-0">
           <MushafViewer
             currentPage={currentPage}
-            verseBounds={verseBounds}
             fullscreen={true}
             dualPage={dualPage}
-            renderMode={renderMode}
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
@@ -169,7 +149,6 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onToggleDualPage={() => setDualPage((d) => !d)}
-            onToggleRenderMode={handleToggleRenderMode}
           />
         </main>
       </div>
@@ -249,10 +228,8 @@ function App() {
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
-            verseBounds={verseBounds}
             fullscreen={false}
             dualPage={dualPage}
-            renderMode={renderMode}
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
@@ -260,7 +237,6 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleDualPage={() => setDualPage((d) => !d)}
-            onToggleRenderMode={handleToggleRenderMode}
           />
         </main>
 

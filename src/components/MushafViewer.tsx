@@ -1,18 +1,13 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { MushafPageImage } from './MushafPageImage';
 import { MushafFontPage } from './MushafFontPage';
-import type { VerseBounds, QcfWordData } from '../api/quran';
+import type { QcfWordData } from '../api/quran';
 
 const TOTAL_PAGES = 604;
 
-export type MushafRenderMode = 'image' | 'font';
-
 interface MushafViewerProps {
   currentPage: number;
-  verseBounds: VerseBounds[];
   fullscreen: boolean;
   dualPage: boolean;
-  renderMode: MushafRenderMode;
   pageWords: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
@@ -20,15 +15,12 @@ interface MushafViewerProps {
   onVerseSelect: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onToggleDualPage: () => void;
-  onToggleRenderMode: () => void;
 }
 
 export function MushafViewer({
   currentPage,
-  verseBounds,
   fullscreen,
   dualPage,
-  renderMode,
   pageWords,
   activeVerseKey,
   selectedVerseKey,
@@ -36,7 +28,6 @@ export function MushafViewer({
   onVerseSelect,
   onToggleFullscreen,
   onToggleDualPage,
-  onToggleRenderMode,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -45,10 +36,6 @@ export function MushafViewer({
   const step = dualPage ? 2 : 1;
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - step)), [currentPage, onPageChange, step]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + step)), [currentPage, onPageChange, step]);
-
-  // The second page (right side in RTL = lower page number, left side = higher page number)
-  // In a physical Mushaf, left page is even, right page is odd (RTL spread)
-  const secondPage = currentPage < TOTAL_PAGES ? currentPage + 1 : null;
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -105,30 +92,13 @@ export function MushafViewer({
 
         {/* Pages — RTL: higher page on left, lower (current) on right */}
         <div className={`${dualPage ? 'flex items-center gap-1' : 'w-full h-full'}`} dir="rtl">
-          {renderMode === 'font' ? (
-            <MushafFontPage
-              pageNumber={currentPage}
-              words={pageWords}
-              activeVerseKey={activeVerseKey}
-              selectedVerseKey={selectedVerseKey}
-              onVerseSelect={onVerseSelect}
-            />
-          ) : (
-            <>
-              <MushafPageImage
-                pageNumber={currentPage}
-                verseBounds={verseBounds}
-                onVerseSelect={onVerseSelect}
-              />
-              {dualPage && secondPage && (
-                <MushafPageImage
-                  pageNumber={secondPage}
-                  verseBounds={[]}
-                  onVerseSelect={onVerseSelect}
-                />
-              )}
-            </>
-          )}
+          <MushafFontPage
+            pageNumber={currentPage}
+            words={pageWords}
+            activeVerseKey={activeVerseKey}
+            selectedVerseKey={selectedVerseKey}
+            onVerseSelect={onVerseSelect}
+          />
         </div>
 
         {/* Previous page arrow — right side (towards Fatiha) */}
@@ -144,17 +114,8 @@ export function MushafViewer({
         </button>
       </div>
 
-      {/* Toolbar: render mode + dual-page toggle + fullscreen — fixed bottom right */}
+      {/* Toolbar: dual-page toggle + fullscreen — fixed bottom right */}
       <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1">
-        {/* Render mode toggle (Image / Font) */}
-        <button
-          onClick={onToggleRenderMode}
-          className="w-7 h-7 rounded bg-white/80 border border-gray-200 shadow-sm hover:bg-purple-50 hover:border-purple-300 transition-colors text-xs font-bold text-gray-600 flex items-center justify-center"
-          title={renderMode === 'font' ? 'Switch to image mode' : 'Switch to font mode (word-by-word)'}
-        >
-          {renderMode === 'font' ? '🖼' : 'ف'}
-        </button>
-
         {/* Single/Dual page toggle */}
         <button
           onClick={onToggleDualPage}

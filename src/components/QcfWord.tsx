@@ -5,7 +5,6 @@ import type { QcfWordData } from '../api/quran';
 interface QcfWordProps {
   word: QcfWordData;
   isFontLoaded: boolean;
-  isHighlighted: boolean;
   isVerseHighlighted: boolean;
   onVerseSelect?: (verseKey: string) => void;
 }
@@ -17,7 +16,6 @@ interface QcfWordProps {
 export const QcfWord = memo(function QcfWord({
   word,
   isFontLoaded,
-  isHighlighted,
   isVerseHighlighted,
   onVerseSelect,
 }: QcfWordProps) {
@@ -28,13 +26,11 @@ export const QcfWord = memo(function QcfWord({
     <span
       className={[
         'qcf-word',
-        isHighlighted ? 'qcf-word--active' : '',
         isVerseHighlighted ? 'qcf-word--verse-active' : '',
         isEndMarker ? 'qcf-word--end-marker' : '',
         !isFontLoaded ? 'qcf-word--fallback' : '',
       ].filter(Boolean).join(' ')}
       style={fontFamily ? { fontFamily: `"${fontFamily}"` } : undefined}
-      data-word-location={`${word.verseKey}:${word.position}`}
       data-verse-key={word.verseKey}
       onClick={() => onVerseSelect?.(word.verseKey)}
       role="button"

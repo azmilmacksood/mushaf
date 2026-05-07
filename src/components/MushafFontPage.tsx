@@ -63,7 +63,6 @@ export function MushafFontPage({
                     key={`${word.verseKey}:${word.position}`}
                     word={word}
                     isFontLoaded={isPageFontLoaded(word.pageNumber)}
-                    isHighlighted={false}
                     isVerseHighlighted={isVerseHighlighted}
                     onVerseSelect={onVerseSelect}
                   />
