@@ -17,13 +17,6 @@ export function useQcfFont(pageNumbers: number[]) {
       const fontName = getQcfFontFaceName(pageNumber);
       const fontUrl = getQcfFontUrl(pageNumber);
 
-      // Check if already available in document
-      if (document.fonts.check(`16px "${fontName}"`)) {
-        setLoadedPages((prev) => new Set(prev).add(pageNumber)); // eslint-disable-line react-hooks/set-state-in-effect
-        loadingRef.current.delete(pageNumber);
-        continue;
-      }
-
       const fontFace = new FontFace(
         fontName,
         `url('${fontUrl}') format('woff2')`,
