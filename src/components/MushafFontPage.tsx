@@ -15,7 +15,6 @@ interface MushafFontPageProps {
   isBookmarked?: (verseKey: string) => boolean;
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
-  onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
   onVerseLongPress?: (verseKey: string) => void;
 }
 
@@ -82,7 +81,6 @@ export function MushafFontPage({
   isBookmarked,
   getBookmarkColor,
   onVerseSelect,
-  onVerseContextMenu,
   onVerseLongPress,
 }: MushafFontPageProps) {
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,6 +126,23 @@ export function MushafFontPage({
     return map;
   }, [surahStarts]);
 
+  // Identify which lines are "consumed" by a surah header
+  // Empty lines immediately preceding the surah's first text line are header space
+  const headerLines = useMemo(() => {
+    const consumed = new Set<number>();
+    for (const s of surahStarts) {
+      // Lines before s.lineNumber that are empty belong to the header
+      for (let l = s.lineNumber - 1; l >= 1; l--) {
+        if (!lines.has(l) || lines.get(l)!.length === 0) {
+          consumed.add(l);
+        } else {
+          break;
+        }
+      }
+    }
+    return consumed;
+  }, [surahStarts, lines]);
+
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
   const fontReady = pageNumbers.every(isPageFontLoaded);
 
@@ -139,6 +154,9 @@ export function MushafFontPage({
     >
       <div className="mushaf-font-page__lines">
         {lineNumbers.map((lineNum) => {
+          // Skip lines consumed by surah header
+          if (headerLines.has(lineNum)) return null;
+
           const surahNumber = surahHeaderBeforeLine.get(lineNum);
           const lineWords = lines.get(lineNum);
 
@@ -173,13 +191,6 @@ export function MushafFontPage({
                         bookmarked && !isHighlighted ? 'qcf-verse-group--bookmarked' : '',
                       ].join(' ')}
                       style={bookmarked && !isHighlighted && bmHex ? { '--bm-color': bmHex } as React.CSSProperties : undefined}
-                      onContextMenu={(e) => {
-                        if (onVerseContextMenu) {
-                          e.preventDefault();
-                          onVerseSelect?.(group.verseKey);
-                          onVerseContextMenu(group.verseKey, e.clientX, e.clientY);
-                        }
-                      }}
                       onTouchStart={() => startLongPress(group.verseKey)}
                       onTouchEnd={cancelLongPress}
                       onTouchMove={cancelLongPress}

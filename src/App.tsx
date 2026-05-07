@@ -5,12 +5,10 @@ import { usePageQcfData } from './hooks/usePageQcfData';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
-import type { BookmarkColor } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
-import { VerseContextMenu } from './components/VerseContextMenu';
 import './index.css';
 
 function App() {
@@ -48,10 +46,7 @@ function App() {
   // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
 
-  // Context menu state
-  const [contextMenu, setContextMenu] = useState<{ verseKey: string; x: number; y: number } | null>(null);
-
-  // Requested tab for right panel (set when bookmarking from context menu)
+  // Requested tab for right panel
   const [requestedTab, setRequestedTab] = useState<'verses' | 'bookmarks' | null>(null);
 
   const activeSurah = surahs.findLast(
@@ -80,50 +75,14 @@ function App() {
     audio.stop();
     chapterAudio.stop();
     setSelectedVerseKey(verseKey ?? null);
-    setContextMenu(null);
     setCurrentPage(page);
   }, [audio, chapterAudio]);
 
-  const handleVerseContextMenu = useCallback((verseKey: string, x: number, y: number) => {
-    setContextMenu({ verseKey, x, y });
-  }, []);
-
-  const handleContextMenuOpenTranslation = useCallback((verseKey: string) => {
+  const handleVerseLongPress = useCallback((verseKey: string) => {
     setSelectedVerseKey(verseKey);
     setRightPanelCollapsed(false);
     setRightPanelOpen(true);
-    setContextMenu(null);
   }, []);
-
-  const handleContextMenuBookmark = useCallback((verseKey: string, color?: BookmarkColor) => {
-    // Find the verse data to build BookmarkedVerse
-    const verse = verses.find((v) => v.verseKey === verseKey);
-    toggleBookmark({
-      verseKey,
-      textUthmani: verse?.textUthmani || '',
-      translation: verse?.translation || '',
-      pageNumber: currentPage,
-      color: color ?? 'green',
-    });
-    // Open panel with bookmarks tab
-    setSelectedVerseKey(verseKey);
-    setRightPanelCollapsed(false);
-    setRightPanelOpen(true);
-    setRequestedTab('bookmarks');
-    setContextMenu(null);
-  }, [verses, currentPage, toggleBookmark]);
-
-  const handleContextMenuShare = useCallback(async (verseKey: string) => {
-    const [surah, ayah] = verseKey.split(':');
-    const url = `${window.location.origin}${window.location.pathname}#page=${currentPage}&verse=${verseKey}`;
-    const text = `Quran - Surah ${surah}, Ayah ${ayah}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: text, url }); } catch { /* user cancelled */ }
-    } else {
-      try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
-    }
-    setContextMenu(null);
-  }, [currentPage]);
 
 
   // Persist right panel width
@@ -189,26 +148,12 @@ function App() {
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onVerseContextMenu={handleVerseContextMenu}
-            onVerseLongPress={handleContextMenuOpenTranslation}
+            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
           />
         </main>
-        {contextMenu && (
-          <VerseContextMenu
-            x={contextMenu.x}
-            y={contextMenu.y}
-            verseKey={contextMenu.verseKey}
-            isBookmarked={isBookmarked(contextMenu.verseKey)}
-            bookmarkColor={getBookmarkColor(contextMenu.verseKey)}
-            onClose={() => setContextMenu(null)}
-            onOpenTranslation={handleContextMenuOpenTranslation}
-            onToggleBookmark={handleContextMenuBookmark}
-            onShare={handleContextMenuShare}
-          />
-        )}
       </div>
     );
   }
@@ -251,8 +196,7 @@ function App() {
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onVerseContextMenu={handleVerseContextMenu}
-            onVerseLongPress={handleContextMenuOpenTranslation}
+            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
@@ -300,22 +244,6 @@ function App() {
       </div>
 
       </div>
-
-      {/* Verse context menu */}
-      {contextMenu && (
-        <VerseContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          verseKey={contextMenu.verseKey}
-          isBookmarked={isBookmarked(contextMenu.verseKey)}
-          bookmarkColor={getBookmarkColor(contextMenu.verseKey)}
-          onClose={() => setContextMenu(null)}
-          onOpenTranslation={handleContextMenuOpenTranslation}
-          onToggleBookmark={handleContextMenuBookmark}
-          onSetBookmarkColor={setBookmarkColor}
-          onShare={handleContextMenuShare}
-        />
-      )}
     </div>
   );
 }

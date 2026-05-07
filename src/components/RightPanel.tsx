@@ -535,6 +535,7 @@ export function RightPanel({
               currentPage={currentPage}
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
+              onSetBookmarkColor={onSetBookmarkColor}
               onPlayFrom={onPlayFrom}
               onStop={onStop}
               resource={resource}
@@ -562,6 +563,7 @@ function UnifiedVerseList({
   currentPage,
   isBookmarked,
   onToggleBookmark,
+  onSetBookmarkColor,
   onPlayFrom,
   onStop,
   resource,
@@ -577,6 +579,7 @@ function UnifiedVerseList({
   currentPage: number;
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
+  onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   onPlayFrom: (k: string) => void;
   onStop: () => void;
   resource: ResourceSelection;

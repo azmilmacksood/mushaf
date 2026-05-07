@@ -144,16 +144,15 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2em;
-  margin-bottom: 0.3em;
+  gap: 0;
 }
 
 .surah-header__name {
   font-family: 'surahnames';
-  font-size: clamp(2rem, min(5vh, 8vw), 4rem);
+  font-size: clamp(1.8rem, min(4.5vh, 7vw), 3.5rem);
   color: currentColor;
   direction: rtl;
-  line-height: 1.5;
+  line-height: 1.3;
 }
 
 .surah-header__bismillah {
@@ -163,7 +162,7 @@ body {
 }
 
 .surah-header__bismillah svg {
-  width: clamp(120px, min(25vh, 40vw), 220px);
+  width: clamp(100px, min(20vh, 35vw), 200px);
   height: auto;
 }
 

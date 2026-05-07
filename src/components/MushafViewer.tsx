@@ -14,7 +14,6 @@ interface MushafViewerProps {
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
-  onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
   onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onSwipeDown?: () => void;
@@ -31,7 +30,6 @@ export function MushafViewer({
   getBookmarkColor,
   onPageChange,
   onVerseSelect,
-  onVerseContextMenu,
   onVerseLongPress,
   onToggleFullscreen,
   onSwipeDown,
@@ -42,6 +40,24 @@ export function MushafViewer({
 
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
+
+  // Mouse wheel page navigation (desktop)
+  const wheelCooldown = useRef(false);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (wheelCooldown.current) return;
+      if (Math.abs(e.deltaY) < 30) return;
+      e.preventDefault();
+      wheelCooldown.current = true;
+      if (e.deltaY > 0) goNext();
+      else goPrev();
+      setTimeout(() => { wheelCooldown.current = false; }, 300);
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, [goPrev, goNext]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -107,7 +123,6 @@ export function MushafViewer({
             isBookmarked={isBookmarked}
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
-            onVerseContextMenu={onVerseContextMenu}
             onVerseLongPress={onVerseLongPress}
           />
         </div>
