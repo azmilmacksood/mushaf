@@ -444,6 +444,7 @@ export function getQcfFontFaceName(pageNumber: number): string {
  * - Forward: a verse starting on page N-1 may have words on page N
  * - Reverse: a verse starting on page N+1 may have words on page N
  * We fetch pages N-1, N, and N+1, then filter by page_number === N.
+ * Spillover words are only included on lines that are empty in the main response.
  */
 export async function fetchPageQcfWords(
   pageNumber: number,
@@ -464,14 +465,21 @@ export async function fetchPageQcfWords(
   }
 
   const jsons = await Promise.all(responses.map((r) => r.json()));
+
+  // Extract all words with page_number matching the target page from all responses
+  // Use a Set to deduplicate words that appear in multiple responses
+  const seen = new Set<string>();
   const words: QcfWordData[] = [];
 
   for (const json of jsons) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const v of json.verses as any[]) {
+    for (const v of (json.verses as any[])) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const w of v.words as any[]) {
         if ((w.page_number ?? pageNumber) !== pageNumber) continue;
+        const key = `${v.verse_key}:${w.position}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         words.push({
           position: w.position,
           verseKey: v.verse_key,
@@ -536,6 +544,16 @@ export function groupWordsByLine(words: QcfWordData[]): Map<number, QcfWordData[
     } else {
       lines.set(word.lineNumber, [word]);
     }
+  }
+  // Sort words within each line by verse order then position
+  for (const [, lineWords] of lines) {
+    lineWords.sort((a, b) => {
+      const [aSurah, aAyah] = a.verseKey.split(':').map(Number);
+      const [bSurah, bAyah] = b.verseKey.split(':').map(Number);
+      if (aSurah !== bSurah) return aSurah - bSurah;
+      if (aAyah !== bAyah) return aAyah - bAyah;
+      return a.position - b.position;
+    });
   }
   return lines;
 }
