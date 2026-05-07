@@ -13,6 +13,7 @@ interface MushafViewerProps {
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
+  onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onSwipeDown?: () => void;
   onSwipeUp?: () => void;
@@ -27,6 +28,7 @@ export function MushafViewer({
   onPageChange,
   onVerseSelect,
   onVerseContextMenu,
+  onVerseLongPress,
   onToggleFullscreen,
   onSwipeDown,
   onSwipeUp,
@@ -100,6 +102,7 @@ export function MushafViewer({
             selectedVerseKey={selectedVerseKey}
             onVerseSelect={onVerseSelect}
             onVerseContextMenu={onVerseContextMenu}
+            onVerseLongPress={onVerseLongPress}
           />
         </div>
       </div>

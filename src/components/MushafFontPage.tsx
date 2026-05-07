@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
@@ -12,6 +12,7 @@ interface MushafFontPageProps {
   selectedVerseKey: string | null;
   onVerseSelect?: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
+  onVerseLongPress?: (verseKey: string) => void;
 }
 
 const LINES_PER_PAGE = 15;
@@ -76,7 +77,25 @@ export function MushafFontPage({
   selectedVerseKey,
   onVerseSelect,
   onVerseContextMenu,
+  onVerseLongPress,
 }: MushafFontPageProps) {
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggered = useRef(false);
+
+  const startLongPress = useCallback((verseKey: string) => {
+    longPressTriggered.current = false;
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      onVerseLongPress?.(verseKey);
+    }, 500);
+  }, [onVerseLongPress]);
+
+  const cancelLongPress = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }, []);
   const pageNumbers = useMemo(() => {
     const pages = new Set(words.map((w) => w.pageNumber));
     return Array.from(pages);
@@ -147,6 +166,9 @@ export function MushafFontPage({
                           onVerseContextMenu(group.verseKey, e.clientX, e.clientY);
                         }
                       }}
+                      onTouchStart={() => startLongPress(group.verseKey)}
+                      onTouchEnd={cancelLongPress}
+                      onTouchMove={cancelLongPress}
                     >
                       {group.words.map((word) => (
                         <QcfWord

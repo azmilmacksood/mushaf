@@ -186,6 +186,7 @@ function App() {
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
+            onVerseLongPress={handleContextMenuOpenTranslation}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
@@ -244,6 +245,7 @@ function App() {
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
+            onVerseLongPress={handleContextMenuOpenTranslation}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onSwipeDown={() => setSidebarOpen(true)}
             onSwipeUp={() => setRightPanelOpen(true)}
