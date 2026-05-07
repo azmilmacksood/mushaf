@@ -89,6 +89,7 @@ export function MushafFontPage({
   const surahHeaders = useMemo(() => {
     const headers = new Map<number, number>(); // lineNum → surah number (for surah name line)
     const bismillahLines = new Set<number>(); // lineNum (for bismillah line)
+    const combinedHeaders = new Map<number, number>(); // lineNum → surah (both name+bismillah on one line)
     for (let i = 1; i <= LINES_PER_PAGE; i++) {
       if (lines.has(i) && (lines.get(i)?.length ?? 0) > 0) continue;
       // Empty line — check if next line or line after is the start of a surah (X:1)
@@ -107,15 +108,16 @@ export function MushafFontPage({
           }
         }
       } else {
-        // Single empty line before content — check if content starts with X:1
+        // Single empty line before content starting with X:1
+        // This means the header spans across pages — show both name+bismillah here
         const firstVerse = nextLineWords[0].verseKey;
         const [surah, verse] = firstVerse.split(':').map(Number);
         if (verse === 1 && !bismillahLines.has(i)) {
-          headers.set(i, surah);
+          combinedHeaders.set(i, surah);
         }
       }
     }
-    return { headers, bismillahLines };
+    return { headers, bismillahLines, combinedHeaders };
   }, [lines]);
 
   const fontReady = pageNumbers.every(isPageFontLoaded);
@@ -136,8 +138,19 @@ export function MushafFontPage({
 
           if (!lineWords || lineWords.length === 0) {
             const surahNum = surahHeaders.headers.get(lineNum);
+            const combinedSurah = surahHeaders.combinedHeaders.get(lineNum);
+            if (combinedSurah) {
+              // Single empty line: show both surah name and bismillah stacked
+              return (
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--combined-header">
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
+                    {String(combinedSurah).padStart(3, '0')}
+                  </span>
+                  {combinedSurah !== 9 && <BismillahSvg />}
+                </div>
+              );
+            }
             if (surahNum) {
-              // Surah name line — skip Surah 9 (At-Tawbah) which has no bismillah
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
                   <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
