@@ -93,7 +93,7 @@ body {
   position: relative;
   width: auto;
   max-width: 800px;
-  aspect-ratio: 3 / 4.5;
+  aspect-ratio: 17 / 24;
   height: calc(100vh - 80px);
   max-height: 1000px;
   margin: 0 auto;
