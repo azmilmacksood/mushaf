@@ -136,9 +136,9 @@ body {
 /* Individual word — font size scales with container width */
 .qcf-word {
   display: inline-block;
-  font-size: clamp(0.7rem, 2.7cqi, 1.5rem);
+  font-size: clamp(0.6rem, 2.2cqi, 1.3rem);
   cursor: pointer;
-  padding: 0.1em 0.08em;
+  padding: 0.1em 0.06em;
   border-radius: 4px;
   transition: background-color 0.15s ease;
   white-space: nowrap;
@@ -168,7 +168,7 @@ body {
 }
 
 .qcf-word--end-marker {
-  font-size: clamp(0.5rem, 2.2cqi, 1.2rem);
+  font-size: clamp(0.45rem, 1.8cqi, 1rem);
   opacity: 0.7;
 }
 
