@@ -207,6 +207,14 @@ body {
   color: #a78bfa;
 }
 
+.qcf-verse-group--bookmarked .qcf-word {
+  color: #16a34a;
+}
+
+.dark .qcf-verse-group--bookmarked .qcf-word {
+  color: #4ade80;
+}
+
 .qcf-word--end-marker {
   font-size: clamp(0.6rem, min(2.1vh, 3.4vw), 1.4rem);
   opacity: 0.7;

@@ -460,6 +460,7 @@ export function RightPanel({
           {tab === 'bookmarks' ? (
             <BookmarksList
               bookmarks={bookmarks}
+              surahs={surahs}
               onNavigateToPage={onNavigateToPage}
               onToggleBookmark={onToggleBookmark}
             />
@@ -787,11 +788,13 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
 
 function BookmarksList({
   bookmarks,
+  surahs,
   onNavigateToPage,
   onToggleBookmark,
 }: {
   bookmarks: BookmarkedVerse[];
-  onNavigateToPage: (page: number) => void;
+  surahs: SurahMeta[];
+  onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
 }) {
   if (bookmarks.length === 0) {
@@ -806,34 +809,40 @@ function BookmarksList({
 
   return (
     <div className="divide-y divide-gray-100">
-      {bookmarks.map((b) => (
-        <div key={b.verseKey} className="px-3 py-3">
-          <div className="flex items-center justify-between mb-1.5">
-            <button
-              onClick={() => onNavigateToPage(b.pageNumber)}
-              className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full hover:bg-emerald-200 transition-colors"
-              title={`Go to page ${b.pageNumber}`}
-            >
-              {b.verseKey} · p.{b.pageNumber}
-            </button>
-            <button
-              onClick={() => onToggleBookmark(b)}
-              title="Remove bookmark"
-              className="p-1 rounded text-emerald-600 hover:text-red-400 transition-colors"
-            >
-              <BookmarkIcon filled={true} />
-            </button>
-          </div>
-          <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
-            {b.textUthmani}
-          </p>
-          {b.translation && (
-            <p className="text-sm text-gray-600 leading-relaxed break-words">
-              {stripHtml(b.translation)}
+      {bookmarks.map((b) => {
+        const [surahNum, ayahNum] = b.verseKey.split(':').map(Number);
+        const surah = surahs.find((s) => s.number === surahNum);
+        const surahName = surah?.englishName ?? `Surah ${surahNum}`;
+
+        return (
+          <div key={b.verseKey} className="px-3 py-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <button
+                onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
+                className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full hover:bg-emerald-200 transition-colors"
+                title={`Go to ${surahName}, Ayah ${ayahNum}`}
+              >
+                {surahName} · Ayah {ayahNum}
+              </button>
+              <button
+                onClick={() => onToggleBookmark(b)}
+                title="Remove bookmark"
+                className="p-1 rounded text-emerald-600 hover:text-red-400 transition-colors"
+              >
+                <BookmarkIcon filled={true} />
+              </button>
+            </div>
+            <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+              {b.textUthmani}
             </p>
-          )}
-        </div>
-      ))}
+            {b.translation && (
+              <p className="text-sm text-gray-600 leading-relaxed break-words">
+                {stripHtml(b.translation)}
+              </p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

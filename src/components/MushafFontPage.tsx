@@ -10,6 +10,7 @@ interface MushafFontPageProps {
   words: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  isBookmarked?: (verseKey: string) => boolean;
   onVerseSelect?: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -75,6 +76,7 @@ export function MushafFontPage({
   words,
   activeVerseKey,
   selectedVerseKey,
+  isBookmarked,
   onVerseSelect,
   onVerseContextMenu,
   onVerseLongPress,
@@ -154,11 +156,16 @@ export function MushafFontPage({
                 {verseGroups.map((group) => {
                   const isHighlighted =
                     activeVerseKey === group.verseKey || selectedVerseKey === group.verseKey;
+                  const bookmarked = isBookmarked?.(group.verseKey);
 
                   return (
                     <span
                       key={`${group.verseKey}:${group.words[0].position}`}
-                      className={`qcf-verse-group${isHighlighted ? ' qcf-verse-group--active' : ''}`}
+                      className={[
+                        'qcf-verse-group',
+                        isHighlighted ? 'qcf-verse-group--active' : '',
+                        bookmarked && !isHighlighted ? 'qcf-verse-group--bookmarked' : '',
+                      ].join(' ')}
                       onContextMenu={(e) => {
                         if (onVerseContextMenu) {
                           e.preventDefault();

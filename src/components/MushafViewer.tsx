@@ -10,6 +10,7 @@ interface MushafViewerProps {
   pageWords: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  isBookmarked?: (verseKey: string) => boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
@@ -25,6 +26,7 @@ export function MushafViewer({
   pageWords,
   activeVerseKey,
   selectedVerseKey,
+  isBookmarked,
   onPageChange,
   onVerseSelect,
   onVerseContextMenu,
@@ -100,6 +102,7 @@ export function MushafViewer({
             words={pageWords}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            isBookmarked={isBookmarked}
             onVerseSelect={onVerseSelect}
             onVerseContextMenu={onVerseContextMenu}
             onVerseLongPress={onVerseLongPress}

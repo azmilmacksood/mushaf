@@ -183,6 +183,7 @@ function App() {
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            isBookmarked={isBookmarked}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
@@ -242,6 +243,7 @@ function App() {
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            isBookmarked={isBookmarked}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
