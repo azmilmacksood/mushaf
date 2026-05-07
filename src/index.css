@@ -131,7 +131,7 @@ body {
   display: inline-block;
   font-size: clamp(1.3rem, 3.8vw, 2.2rem);
   cursor: pointer;
-  padding: 0.15em 0.08em;
+  padding: 0.15em 0;
   transition: background-color 0.15s ease;
   position: relative;
   line-height: 2.1;
@@ -140,11 +140,20 @@ body {
   min-width: 0;
 }
 
-.qcf-word--verse-active {
+/* Verse group — wraps consecutive words of same verse for continuous highlight */
+.mushaf-font-page__verse-group {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0.1em 0.15em;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.mushaf-font-page__verse-group--active {
   background-color: rgba(147, 51, 234, 0.10);
 }
 
-.dark .qcf-word--verse-active {
+.dark .mushaf-font-page__verse-group--active {
   background-color: rgba(192, 132, 252, 0.12);
 }
 

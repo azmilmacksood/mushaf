@@ -14,6 +14,20 @@ interface MushafFontPageProps {
 
 const LINES_PER_PAGE = 15;
 
+/** Groups consecutive words on a line by verse key for continuous highlighting */
+function groupByVerse(words: QcfWordData[]): { verseKey: string; words: QcfWordData[] }[] {
+  const groups: { verseKey: string; words: QcfWordData[] }[] = [];
+  for (const word of words) {
+    const last = groups[groups.length - 1];
+    if (last && last.verseKey === word.verseKey) {
+      last.words.push(word);
+    } else {
+      groups.push({ verseKey: word.verseKey, words: [word] });
+    }
+  }
+  return groups;
+}
+
 /**
  * Renders a single Mushaf page using QCF v2 fonts.
  * Words are grouped by line_number to reconstruct the exact Mushaf layout.
@@ -25,7 +39,6 @@ export function MushafFontPage({
   selectedVerseKey,
   onVerseSelect,
 }: MushafFontPageProps) {
-  // Determine which pages we need fonts for (usually just one)
   const pageNumbers = useMemo(() => {
     const pages = new Set(words.map((w) => w.pageNumber));
     return Array.from(pages);
@@ -33,10 +46,8 @@ export function MushafFontPage({
 
   const { isPageFontLoaded } = useQcfFont(pageNumbers);
 
-  // Group words by line
   const lines = useMemo(() => groupWordsByLine(words), [words]);
 
-  // Build line numbers array (1 to 15 for a standard Madani page)
   const lineNumbers = useMemo(() => {
     const nums: number[] = [];
     for (let i = 1; i <= LINES_PER_PAGE; i++) nums.push(i);
@@ -52,20 +63,29 @@ export function MushafFontPage({
             return <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />;
           }
 
+          const verseGroups = groupByVerse(lineWords);
+
           return (
             <div key={lineNum} className="mushaf-font-page__line" data-line={lineNum}>
-              {lineWords.map((word) => {
-                const isVerseHighlighted =
-                  activeVerseKey === word.verseKey || selectedVerseKey === word.verseKey;
+              {verseGroups.map((group, gi) => {
+                const isHighlighted =
+                  activeVerseKey === group.verseKey || selectedVerseKey === group.verseKey;
 
                 return (
-                  <QcfWord
-                    key={`${word.verseKey}:${word.position}`}
-                    word={word}
-                    isFontLoaded={isPageFontLoaded(word.pageNumber)}
-                    isVerseHighlighted={isVerseHighlighted}
-                    onVerseSelect={onVerseSelect}
-                  />
+                  <span
+                    key={`${group.verseKey}-${gi}`}
+                    className={`mushaf-font-page__verse-group${isHighlighted ? ' mushaf-font-page__verse-group--active' : ''}`}
+                  >
+                    {group.words.map((word) => (
+                      <QcfWord
+                        key={`${word.verseKey}:${word.position}`}
+                        word={word}
+                        isFontLoaded={isPageFontLoaded(word.pageNumber)}
+                        isVerseHighlighted={false}
+                        onVerseSelect={onVerseSelect}
+                      />
+                    ))}
+                  </span>
                 );
               })}
             </div>
