@@ -411,7 +411,7 @@ export function RightPanel({
             <details open className="group">
               <summary className="text-[11px] font-medium text-purple-700 cursor-pointer hover:text-purple-900 select-none flex items-center gap-1">
                 <svg className="w-3 h-3 transition-transform group-open:rotate-90" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
-                Resources ({selectedResources.length} selected)
+                Tafsir ({selectedResources.length} selected)
               </summary>
               <div className="mt-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-0.5">
                 <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
