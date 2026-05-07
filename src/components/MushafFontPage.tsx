@@ -82,20 +82,6 @@ export function MushafFontPage({
   }, []);
 
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
-  // Detect partial lines: lines where content doesn't fill the full width
-  // (last text line before an empty line = end of surah, or last text line on page)
-  const partialLines = useMemo(() => {
-    const partial = new Set<number>();
-    for (let i = 1; i <= LINES_PER_PAGE; i++) {
-      const hasContent = lines.has(i) && (lines.get(i)?.length ?? 0) > 0;
-      if (!hasContent) continue;
-      const nextHasContent = i < LINES_PER_PAGE && lines.has(i + 1) && (lines.get(i + 1)?.length ?? 0) > 0;
-      if (!nextHasContent) {
-        partial.add(i);
-      }
-    }
-    return partial;
-  }, [lines]);
   const fontReady = pageNumbers.every(isPageFontLoaded);
 
   return (
@@ -122,7 +108,7 @@ export function MushafFontPage({
           return (
             <div
               key={lineNum}
-              className={`mushaf-font-page__line${partialLines.has(lineNum) ? ' mushaf-font-page__line--partial' : ''}`}
+              className="mushaf-font-page__line"
               data-line={lineNum}
             >
               {verseGroups.map((group) => {

@@ -149,12 +149,6 @@ body {
   padding: 0;
 }
 
-/* Partial lines (last line of a surah / lines that don't fill full width) */
-.mushaf-font-page__line--partial {
-  justify-content: center;
-  gap: 0.2em;
-}
-
 .mushaf-font-page__line--empty {
   height: var(--mushaf-line-height);
 }
