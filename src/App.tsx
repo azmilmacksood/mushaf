@@ -65,7 +65,7 @@ function App() {
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
-  const { bookmarks, toggleBookmark, isBookmarked } = useBookmarks();
+  const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
   const verseNotes = useVerseNotes();
 
   // QCF font-based rendering data
@@ -184,6 +184,7 @@ function App() {
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             isBookmarked={isBookmarked}
+            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
@@ -199,9 +200,11 @@ function App() {
             y={contextMenu.y}
             verseKey={contextMenu.verseKey}
             isBookmarked={isBookmarked(contextMenu.verseKey)}
+            bookmarkColor={getBookmarkColor(contextMenu.verseKey)}
             onClose={() => setContextMenu(null)}
             onOpenTranslation={handleContextMenuOpenTranslation}
             onToggleBookmark={handleContextMenuBookmark}
+            onSetBookmarkColor={setBookmarkColor}
             onShare={handleContextMenuShare}
           />
         )}
@@ -244,6 +247,7 @@ function App() {
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             isBookmarked={isBookmarked}
+            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseContextMenu={handleVerseContextMenu}
@@ -266,6 +270,7 @@ function App() {
           bookmarks={bookmarks}
           isBookmarked={isBookmarked}
           onToggleBookmark={toggleBookmark}
+          onSetBookmarkColor={setBookmarkColor}
           onTranslationChange={setTranslationId}
           onPlayFrom={audio.playFrom}
           onStop={audio.stop}
@@ -302,9 +307,11 @@ function App() {
           y={contextMenu.y}
           verseKey={contextMenu.verseKey}
           isBookmarked={isBookmarked(contextMenu.verseKey)}
+          bookmarkColor={getBookmarkColor(contextMenu.verseKey)}
           onClose={() => setContextMenu(null)}
           onOpenTranslation={handleContextMenuOpenTranslation}
           onToggleBookmark={handleContextMenuBookmark}
+          onSetBookmarkColor={setBookmarkColor}
           onShare={handleContextMenuShare}
         />
       )}

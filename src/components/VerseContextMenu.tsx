@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
+import type { BookmarkColor } from '../hooks/useBookmarks';
 
 interface VerseContextMenuProps {
   x: number;
   y: number;
   verseKey: string;
   isBookmarked: boolean;
+  bookmarkColor?: BookmarkColor;
   onClose: () => void;
   onOpenTranslation: (verseKey: string) => void;
   onToggleBookmark: (verseKey: string) => void;
+  onSetBookmarkColor: (verseKey: string, color: BookmarkColor) => void;
   onShare: (verseKey: string) => void;
 }
 
@@ -16,9 +20,11 @@ export function VerseContextMenu({
   y,
   verseKey,
   isBookmarked,
+  bookmarkColor,
   onClose,
   onOpenTranslation,
   onToggleBookmark,
+  onSetBookmarkColor,
   onShare,
 }: VerseContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -83,6 +89,21 @@ export function VerseContextMenu({
         </svg>
         {isBookmarked ? 'Remove Bookmark' : 'Bookmark Verse'}
       </button>
+
+      {isBookmarked && (
+        <div className="flex items-center gap-1.5 px-3 py-1.5 border-t border-gray-100 dark:border-stone-700">
+          <span className="text-xs text-gray-500 mr-1">Color:</span>
+          {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((c) => (
+            <button
+              key={c}
+              onClick={() => { onSetBookmarkColor(verseKey, c); onClose(); }}
+              className={`w-5 h-5 rounded-full border-2 transition-transform ${bookmarkColor === c ? 'scale-125 border-gray-800 dark:border-white' : 'border-transparent hover:scale-110'}`}
+              style={{ backgroundColor: BOOKMARK_COLORS[c].hex }}
+              title={BOOKMARK_COLORS[c].label}
+            />
+          ))}
+        </div>
+      )}
 
       <button
         className="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"

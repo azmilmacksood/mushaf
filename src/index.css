@@ -208,11 +208,11 @@ body {
 }
 
 .qcf-verse-group--bookmarked .qcf-word {
-  color: #16a34a;
+  color: var(--bm-color, #16a34a);
 }
 
 .dark .qcf-verse-group--bookmarked .qcf-word {
-  color: #4ade80;
+  color: var(--bm-color, #4ade80);
 }
 
 .qcf-word--end-marker {

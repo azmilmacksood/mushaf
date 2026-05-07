@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNumber, TRANSLATION_LANGUAGES, translateText } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
-import type { BookmarkedVerse } from '../hooks/useBookmarks';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
+import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 
 type Tab = 'verses' | 'bookmarks';
 
@@ -16,6 +17,7 @@ interface RightPanelProps {
   bookmarks: BookmarkedVerse[];
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
+  onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   onTranslationChange: (id: number) => void;
   onPlayFrom: (verseKey: string) => void;
   onStop: () => void;
@@ -63,6 +65,7 @@ export function RightPanel({
   bookmarks,
   isBookmarked,
   onToggleBookmark,
+  onSetBookmarkColor,
   onTranslationChange,
   onPlayFrom,
   onStop,
@@ -93,6 +96,12 @@ export function RightPanel({
   }, [requestedTab, onTabShown]);
 
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
+  const [additionalTafsirs, setAdditionalTafsirs] = useState<number[]>(() => {
+    try {
+      const stored = localStorage.getItem('quran-additional-tafsirs');
+      return stored ? JSON.parse(stored) : [];
+    } catch { return []; }
+  });
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
@@ -399,6 +408,36 @@ export function RightPanel({
                 ))}
               </optgroup>
             </select>
+            {/* Additional tafsirs multi-select */}
+            <details className="mt-1.5">
+              <summary className="text-[10px] text-purple-600 cursor-pointer hover:text-purple-800">
+                + Add more tafsirs ({additionalTafsirs.length} selected)
+              </summary>
+              <div className="mt-1 max-h-32 overflow-y-auto border border-gray-200 rounded bg-white p-1.5 space-y-0.5">
+                {FAMOUS_TAFSIRS.map((t: TafsirInfo) => {
+                  const isMainTafsir = resource.kind === 'tafsir' && resource.id === t.id;
+                  const isChecked = additionalTafsirs.includes(t.id);
+                  return (
+                    <label key={t.id} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 ${isMainTafsir ? 'opacity-40' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={isMainTafsir}
+                        onChange={() => {
+                          const next = isChecked
+                            ? additionalTafsirs.filter((id) => id !== t.id)
+                            : [...additionalTafsirs, t.id];
+                          setAdditionalTafsirs(next);
+                          try { localStorage.setItem('quran-additional-tafsirs', JSON.stringify(next)); } catch {}
+                        }}
+                        className="w-3 h-3 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
           </div>
         )}
 
@@ -463,6 +502,7 @@ export function RightPanel({
               surahs={surahs}
               onNavigateToPage={onNavigateToPage}
               onToggleBookmark={onToggleBookmark}
+              onSetBookmarkColor={onSetBookmarkColor}
             />
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
@@ -479,6 +519,7 @@ export function RightPanel({
               onPlayFrom={onPlayFrom}
               onStop={onStop}
               resource={resource}
+              additionalTafsirs={additionalTafsirs}
               getNote={getNote}
               setNote={setNote}
               hasNote={hasNote}
@@ -505,6 +546,7 @@ function UnifiedVerseList({
   onPlayFrom,
   onStop,
   resource,
+  additionalTafsirs,
   getNote,
   setNote,
   hasNote,
@@ -519,6 +561,7 @@ function UnifiedVerseList({
   onPlayFrom: (k: string) => void;
   onStop: () => void;
   resource: ResourceSelection;
+  additionalTafsirs: number[];
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
@@ -573,6 +616,32 @@ function UnifiedVerseList({
 
     return () => { cancelled = true; };
   }, [resource, verses]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fetch additional tafsirs
+  useEffect(() => {
+    if (additionalTafsirs.length === 0) return;
+    let cancelled = false;
+
+    additionalTafsirs.forEach((tafsirId) => {
+      verses.forEach(async (v) => {
+        const cacheKey = `${tafsirId}:${v.verseKey}`;
+        if (tafsirText[cacheKey]) return;
+
+        try {
+          const text = await fetchVerseTafsir(v.verseKey, tafsirId);
+          if (!cancelled) {
+            setTafsirText((prev) => ({ ...prev, [cacheKey]: text }));
+          }
+        } catch {
+          if (!cancelled) {
+            setTafsirText((prev) => ({ ...prev, [cacheKey]: 'Failed to load tafsir.' }));
+          }
+        }
+      });
+    });
+
+    return () => { cancelled = true; };
+  }, [additionalTafsirs, verses]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="divide-y divide-gray-100">
@@ -750,6 +819,32 @@ function UnifiedVerseList({
               </p>
             ) : null}
 
+            {/* Additional tafsirs */}
+            {additionalTafsirs.length > 0 && additionalTafsirs.map((tId) => {
+              const addCacheKey = `${tId}:${v.verseKey}`;
+              const addText = tafsirText[addCacheKey];
+              const tInfo = FAMOUS_TAFSIRS.find((t) => t.id === tId);
+              if (!tInfo) return null;
+              const isArabic = tInfo.languageName === 'arabic';
+              return (
+                <div key={tId} className="mt-2 pt-2 border-t border-gray-100">
+                  <p className="text-[10px] font-medium text-purple-500 mb-1">{tInfo.name}</p>
+                  {addText ? (
+                    <div
+                      className={[
+                        'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                        isArabic ? 'font-arabic text-base' : 'text-sm',
+                      ].join(' ')}
+                      dir={isArabic ? 'rtl' : 'ltr'}
+                      dangerouslySetInnerHTML={{ __html: addText }}
+                    />
+                  ) : (
+                    <span className="text-xs text-gray-400 italic">Loading…</span>
+                  )}
+                </div>
+              );
+            })}
+
             {/* Personal note */}
             {noteOpen.has(v.verseKey) && (
               <div className="mt-2 pt-2 border-t border-gray-100 dark:border-stone-700">
@@ -791,11 +886,13 @@ function BookmarksList({
   surahs,
   onNavigateToPage,
   onToggleBookmark,
+  onSetBookmarkColor,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
+  onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
 }) {
   if (bookmarks.length === 0) {
     return (
@@ -813,24 +910,37 @@ function BookmarksList({
         const [surahNum, ayahNum] = b.verseKey.split(':').map(Number);
         const surah = surahs.find((s) => s.number === surahNum);
         const surahName = surah?.englishName ?? `Surah ${surahNum}`;
+        const bmColor = b.color ?? 'green';
 
         return (
           <div key={b.verseKey} className="px-3 py-3">
             <div className="flex items-center justify-between mb-1.5">
               <button
                 onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
-                className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full hover:bg-emerald-200 transition-colors"
+                className="text-xs font-semibold px-2 py-0.5 rounded-full hover:opacity-80 transition-colors"
+                style={{ color: BOOKMARK_COLORS[bmColor].hex, backgroundColor: `${BOOKMARK_COLORS[bmColor].hex}20` }}
                 title={`Go to ${surahName}, Ayah ${ayahNum}`}
               >
                 {surahName} · Ayah {ayahNum}
               </button>
-              <button
-                onClick={() => onToggleBookmark(b)}
-                title="Remove bookmark"
-                className="p-1 rounded text-emerald-600 hover:text-red-400 transition-colors"
-              >
-                <BookmarkIcon filled={true} />
-              </button>
+              <div className="flex items-center gap-1">
+                {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => onSetBookmarkColor?.(b.verseKey, c)}
+                    className={`w-3.5 h-3.5 rounded-full border transition-transform ${bmColor === c ? 'scale-125 border-gray-600' : 'border-transparent hover:scale-110'}`}
+                    style={{ backgroundColor: BOOKMARK_COLORS[c].hex }}
+                    title={BOOKMARK_COLORS[c].label}
+                  />
+                ))}
+                <button
+                  onClick={() => onToggleBookmark(b)}
+                  title="Remove bookmark"
+                  className="p-1 rounded text-red-400 hover:text-red-600 transition-colors ml-1"
+                >
+                  <BookmarkIcon filled={true} />
+                </button>
+              </div>
             </div>
             <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
               {b.textUthmani}

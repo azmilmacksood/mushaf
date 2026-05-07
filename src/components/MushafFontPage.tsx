@@ -3,7 +3,9 @@ import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
 import { BismillahSvg } from './BismillahSvg';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { QcfWordData } from '../api/quran';
+import type { BookmarkColor } from '../hooks/useBookmarks';
 
 interface MushafFontPageProps {
   pageNumber: number;
@@ -11,6 +13,7 @@ interface MushafFontPageProps {
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   isBookmarked?: (verseKey: string) => boolean;
+  getBookmarkColor?: (verseKey: string) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -77,6 +80,7 @@ export function MushafFontPage({
   activeVerseKey,
   selectedVerseKey,
   isBookmarked,
+  getBookmarkColor,
   onVerseSelect,
   onVerseContextMenu,
   onVerseLongPress,
@@ -157,6 +161,8 @@ export function MushafFontPage({
                   const isHighlighted =
                     activeVerseKey === group.verseKey || selectedVerseKey === group.verseKey;
                   const bookmarked = isBookmarked?.(group.verseKey);
+                  const bmColor = getBookmarkColor?.(group.verseKey) as BookmarkColor | undefined;
+                  const bmHex = bmColor ? BOOKMARK_COLORS[bmColor].hex : undefined;
 
                   return (
                     <span
@@ -166,6 +172,7 @@ export function MushafFontPage({
                         isHighlighted ? 'qcf-verse-group--active' : '',
                         bookmarked && !isHighlighted ? 'qcf-verse-group--bookmarked' : '',
                       ].join(' ')}
+                      style={bookmarked && !isHighlighted && bmHex ? { '--bm-color': bmHex } as React.CSSProperties : undefined}
                       onContextMenu={(e) => {
                         if (onVerseContextMenu) {
                           e.preventDefault();

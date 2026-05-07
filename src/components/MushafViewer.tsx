@@ -11,6 +11,7 @@ interface MushafViewerProps {
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   isBookmarked?: (verseKey: string) => boolean;
+  getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseContextMenu?: (verseKey: string, x: number, y: number) => void;
@@ -27,6 +28,7 @@ export function MushafViewer({
   activeVerseKey,
   selectedVerseKey,
   isBookmarked,
+  getBookmarkColor,
   onPageChange,
   onVerseSelect,
   onVerseContextMenu,
@@ -103,6 +105,7 @@ export function MushafViewer({
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             isBookmarked={isBookmarked}
+            getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseContextMenu={onVerseContextMenu}
             onVerseLongPress={onVerseLongPress}
