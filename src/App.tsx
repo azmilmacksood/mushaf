@@ -26,7 +26,7 @@ function App() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(true);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
@@ -112,12 +112,13 @@ function App() {
     );
   }
 
-  const leftCol = sidebarCollapsed ? '40px' : '240px';
+  const panelWidth = rightPanelWidth;
+  const leftCol = sidebarCollapsed ? '40px' : `${panelWidth}px`;
   const gridColsLg = rightPanelCollapsed
     ? `${leftCol} 1fr 40px`
     : rightPanelFullscreen
       ? `${leftCol} 1fr`
-      : `${leftCol} minmax(0,1fr) ${rightPanelWidth}px`;
+      : `${leftCol} minmax(0,1fr) ${panelWidth}px`;
 
   // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen

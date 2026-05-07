@@ -127,14 +127,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
         className={[
           'z-40 left-0 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
           'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
-          'lg:top-0 lg:h-full lg:w-72',
+          'lg:top-0 lg:h-full',
           open ? 'max-lg:translate-x-0 max-lg:w-72' : 'max-lg:-translate-x-full max-lg:w-72',
         ].join(' ')}
         dir="ltr"
       >
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors" onClick={onToggleCollapse}>
-          <h1 className="text-lg font-bold tracking-tight">📖 Quran</h1>
+          <h1 className="text-lg font-bold tracking-tight">Surah / Juz</h1>
           <div className="flex items-center gap-1">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 max-lg:hidden text-purple-200">
               <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />

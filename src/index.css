@@ -180,14 +180,14 @@ body {
 
 .mushaf-font-page--centered .mushaf-font-page__line {
   justify-content: center;
-  line-height: calc((100vh - 70px) / 15);
+  line-height: calc(100vh / 15);
   gap: 0;
 }
 
 /* Individual word — font size matches quran.com QCF v2 sizing */
 .qcf-word {
   display: inline-block;
-  font-size: clamp(0.9rem, calc((100vh - 70px) / 28), 2.5rem);
+  font-size: clamp(0.9rem, calc(100vh / 28), 2.5rem);
   cursor: pointer;
   border-radius: 4px;
   transition: background-color 0.15s ease;
