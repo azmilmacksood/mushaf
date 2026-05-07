@@ -32,6 +32,8 @@ interface RightPanelProps {
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
+  requestedTab?: Tab | null;
+  onTabShown?: () => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -77,8 +79,19 @@ export function RightPanel({
   getNote,
   setNote,
   hasNote,
+  requestedTab,
+  onTabShown,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
+
+  // Switch tab when parent requests it (e.g. after bookmarking from context menu)
+  useEffect(() => {
+    if (requestedTab) {
+      setTab(requestedTab);
+      onTabShown?.();
+    }
+  }, [requestedTab, onTabShown]);
+
   const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }

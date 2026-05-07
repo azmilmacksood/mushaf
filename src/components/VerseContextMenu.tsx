@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface VerseContextMenuProps {
   x: number;
@@ -22,6 +22,7 @@ export function VerseContextMenu({
   onShare,
 }: VerseContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x, y });
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
@@ -37,11 +38,26 @@ export function VerseContextMenu({
     };
   }, [onClose]);
 
-  // Adjust position so menu doesn't overflow viewport
+  // Reposition after render to keep menu within viewport
+  useEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let adjustedX = x;
+    let adjustedY = y;
+    if (x + rect.width > vw - 8) adjustedX = vw - rect.width - 8;
+    if (adjustedX < 8) adjustedX = 8;
+    if (y + rect.height > vh - 8) adjustedY = y - rect.height;
+    if (adjustedY < 8) adjustedY = 8;
+    if (adjustedX !== x || adjustedY !== y) setPos({ x: adjustedX, y: adjustedY });
+  }, [x, y]);
+
   const style: React.CSSProperties = {
     position: 'fixed',
-    top: y,
-    left: x,
+    top: pos.y,
+    left: pos.x,
     zIndex: 9999,
   };
 

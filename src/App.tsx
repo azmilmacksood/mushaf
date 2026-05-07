@@ -50,6 +50,9 @@ function App() {
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{ verseKey: string; x: number; y: number } | null>(null);
 
+  // Requested tab for right panel (set when bookmarking from context menu)
+  const [requestedTab, setRequestedTab] = useState<'verses' | 'bookmarks' | null>(null);
+
   const activeSurah = surahs.findLast(
     (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
   ) ?? null;
@@ -90,6 +93,23 @@ function App() {
     setRightPanelOpen(true);
     setContextMenu(null);
   }, []);
+
+  const handleContextMenuBookmark = useCallback((verseKey: string) => {
+    // Find the verse data to build BookmarkedVerse
+    const verse = verses.find((v) => v.verseKey === verseKey);
+    toggleBookmark({
+      verseKey,
+      textUthmani: verse?.textUthmani || '',
+      translation: verse?.translation || '',
+      pageNumber: currentPage,
+    });
+    // Open panel with bookmarks tab
+    setSelectedVerseKey(verseKey);
+    setRightPanelCollapsed(false);
+    setRightPanelOpen(true);
+    setRequestedTab('bookmarks');
+    setContextMenu(null);
+  }, [verses, currentPage, toggleBookmark]);
 
   const handleContextMenuShare = useCallback(async (verseKey: string) => {
     const [surah, ayah] = verseKey.split(':');
@@ -179,7 +199,7 @@ function App() {
             isBookmarked={isBookmarked(contextMenu.verseKey)}
             onClose={() => setContextMenu(null)}
             onOpenTranslation={handleContextMenuOpenTranslation}
-            onToggleBookmark={toggleBookmark}
+            onToggleBookmark={handleContextMenuBookmark}
             onShare={handleContextMenuShare}
           />
         )}
@@ -264,6 +284,8 @@ function App() {
           getNote={verseNotes.getNote}
           setNote={verseNotes.setNote}
           hasNote={verseNotes.hasNote}
+          requestedTab={requestedTab}
+          onTabShown={() => setRequestedTab(null)}
         />
       </div>
 
@@ -278,7 +300,7 @@ function App() {
           isBookmarked={isBookmarked(contextMenu.verseKey)}
           onClose={() => setContextMenu(null)}
           onOpenTranslation={handleContextMenuOpenTranslation}
-          onToggleBookmark={toggleBookmark}
+          onToggleBookmark={handleContextMenuBookmark}
           onShare={handleContextMenuShare}
         />
       )}
