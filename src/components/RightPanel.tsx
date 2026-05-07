@@ -95,20 +95,37 @@ export function RightPanel({
     }
   }, [requestedTab, onTabShown]);
 
-  const [resource, setResource] = useState<ResourceSelection>({ kind: 'translation', id: translationId });
-  const [additionalResources, setAdditionalResources] = useState<string[]>(() => {
+  const [selectedResources, setSelectedResources] = useState<string[]>(() => {
     try {
-      const stored = localStorage.getItem('quran-additional-resources');
+      const stored = localStorage.getItem('quran-selected-resources');
       if (stored) return JSON.parse(stored);
       // Migrate old format
-      const old = localStorage.getItem('quran-additional-tafsirs');
+      const old = localStorage.getItem('quran-additional-resources');
       if (old) {
-        const ids: number[] = JSON.parse(old);
-        return ids.map((id) => `tafsir:${id}`);
+        const arr: string[] = JSON.parse(old);
+        return [`translation:${translationId}`, ...arr.filter((r) => r !== `translation:${translationId}`)];
       }
-      return [];
-    } catch { return []; }
+      return [`translation:${translationId}`];
+    } catch { return [`translation:${translationId}`]; }
   });
+
+  const toggleResource = useCallback((key: string) => {
+    setSelectedResources((prev) => {
+      const next = prev.includes(key) ? prev.filter((r) => r !== key) : [...prev, key];
+      try { localStorage.setItem('quran-selected-resources', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }, []);
+
+  // Derive primary resource from the first selected item (for page data fetching)
+  const resource: ResourceSelection = useMemo(() => {
+    const first = selectedResources[0];
+    if (first) return parseResourceKey(first);
+    return { kind: 'translation', id: translationId };
+  }, [selectedResources, translationId]);
+
+  // Additional resources are all selected beyond the first
+  const additionalResources = useMemo(() => selectedResources.slice(1), [selectedResources]);
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
@@ -133,15 +150,12 @@ export function RightPanel({
     });
   }, []);
 
-  const handleResourceChange = useCallback((key: string) => {
-    const sel = parseResourceKey(key);
-    setResource(sel);
-    if (sel.kind === 'translation') {
-      onTranslationChange(sel.id);
+  // Notify parent when primary translation changes
+  useEffect(() => {
+    if (resource.kind === 'translation') {
+      onTranslationChange(resource.id);
     }
-  }, [onTranslationChange]);
-
-  const resourceKey = `${resource.kind}:${resource.id}`;
+  }, [resource, onTranslationChange]);
 
   const toggleWordByWord = useCallback(() => {
     setWordByWord((prev) => {
@@ -391,52 +405,25 @@ export function RightPanel({
           </div>
         )}
 
-        {/* Resource selector */}
+        {/* Resource selector — multi-select checkboxes */}
         {tab === 'verses' && (
           <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-            <select
-              value={resourceKey}
-              onChange={(e) => handleResourceChange(e.target.value)}
-              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
-            >
-              <optgroup label="Translations">
-                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => (
-                  <option key={`translation:${t.id}`} value={`translation:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Tafsir (English)">
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => (
-                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Tafsir (Classical Arabic / عربي كلاسيكي)">
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => (
-                  <option key={`tafsir:${t.id}`} value={`tafsir:${t.id}`}>{t.name} — {t.authorName}</option>
-                ))}
-              </optgroup>
-            </select>
-            {/* Additional resources multi-select dropdown */}
-            <details className="mt-1.5">
-              <summary className="text-[10px] text-purple-600 cursor-pointer hover:text-purple-800">
-                + Add more resources ({additionalResources.length} selected)
+            <details open className="group">
+              <summary className="text-[11px] font-medium text-purple-700 cursor-pointer hover:text-purple-900 select-none flex items-center gap-1">
+                <svg className="w-3 h-3 transition-transform group-open:rotate-90" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" /></svg>
+                Resources ({selectedResources.length} selected)
               </summary>
-              <div className="mt-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-1">
+              <div className="mt-1 max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-0.5">
                 <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
                 {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
                   const key = `translation:${t.id}`;
-                  const isMain = resource.kind === 'translation' && resource.id === t.id;
-                  const isChecked = additionalResources.includes(key);
+                  const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
+                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        disabled={isMain}
-                        onChange={() => {
-                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
-                          setAdditionalResources(next);
-                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
-                        }}
+                        onChange={() => toggleResource(key)}
                         className="w-3 h-3 accent-purple-600"
                       />
                       <span className="truncate">{t.name}</span>
@@ -446,19 +433,13 @@ export function RightPanel({
                 <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
-                  const isMain = resource.kind === 'tafsir' && resource.id === t.id;
-                  const isChecked = additionalResources.includes(key);
+                  const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
+                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        disabled={isMain}
-                        onChange={() => {
-                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
-                          setAdditionalResources(next);
-                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
-                        }}
+                        onChange={() => toggleResource(key)}
                         className="w-3 h-3 accent-purple-600"
                       />
                       <span className="truncate">{t.name}</span>
@@ -468,19 +449,13 @@ export function RightPanel({
                 <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
-                  const isMain = resource.kind === 'tafsir' && resource.id === t.id;
-                  const isChecked = additionalResources.includes(key);
+                  const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className={`flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30 ${isMain ? 'opacity-40' : ''}`}>
+                    <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
-                        disabled={isMain}
-                        onChange={() => {
-                          const next = isChecked ? additionalResources.filter((r) => r !== key) : [...additionalResources, key];
-                          setAdditionalResources(next);
-                          try { localStorage.setItem('quran-additional-resources', JSON.stringify(next)); } catch {}
-                        }}
+                        onChange={() => toggleResource(key)}
                         className="w-3 h-3 accent-purple-600"
                       />
                       <span className="truncate">{t.name}</span>
