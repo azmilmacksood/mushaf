@@ -445,30 +445,45 @@ export async function fetchPageQcfWords(
   pageNumber: number,
   signal?: AbortSignal,
 ): Promise<QcfWordData[]> {
-  const res = await fetch(
-    `${BASE_URL}/verses/by_page/${pageNumber}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`,
-    { signal },
-  );
-  if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
-  const json = await res.json();
+  const url = (p: number) =>
+    `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
+
+  // Fetch current page and previous page in parallel.
+  // The previous page may contain verses whose last words spill onto this page.
+  const fetches = [fetch(url(pageNumber), { signal })];
+  if (pageNumber > 1) {
+    fetches.push(fetch(url(pageNumber - 1), { signal }));
+  }
+
+  const responses = await Promise.all(fetches);
+  for (const res of responses) {
+    if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
+  }
+
+  const jsons = await Promise.all(responses.map((r) => r.json()));
   const words: QcfWordData[] = [];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  for (const v of json.verses as any[]) {
+  for (const json of jsons) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const w of v.words as any[]) {
-      words.push({
-        position: w.position,
-        verseKey: v.verse_key,
-        lineNumber: w.line_number,
-        pageNumber: w.page_number ?? pageNumber,
-        codeV2: w.code_v2 ?? '',
-        textUthmani: w.text_uthmani ?? w.text ?? '',
-        charType: w.char_type_name,
-        translation: w.translation?.text,
-        transliteration: w.transliteration?.text,
-        audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-      });
+    for (const v of json.verses as any[]) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      for (const w of v.words as any[]) {
+        const wp = w.page_number ?? pageNumber;
+        // Only include words that belong to the requested page
+        if (wp !== pageNumber) continue;
+        words.push({
+          position: w.position,
+          verseKey: v.verse_key,
+          lineNumber: w.line_number,
+          pageNumber: wp,
+          codeV2: w.code_v2 ?? '',
+          textUthmani: w.text_uthmani ?? w.text ?? '',
+          charType: w.char_type_name,
+          translation: w.translation?.text,
+          transliteration: w.transliteration?.text,
+          audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+        });
+      }
     }
   }
   return words;

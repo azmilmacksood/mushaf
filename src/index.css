@@ -141,35 +141,6 @@ body {
 }
 
 .mushaf-font-page__line--empty {
-  min-height: 0;
-  height: 0;
-}
-
-/* Surah header */
-.mushaf-font-page__surah-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-}
-
-.surah-header__name {
-  font-family: 'surahnames';
-  font-size: calc(var(--mushaf-available-height) / (15 * 1.74) * 1.1);
-  color: currentColor;
-  direction: rtl;
-  line-height: calc(var(--mushaf-available-height) / 15);
-  height: calc(var(--mushaf-available-height) / 15);
-  display: flex;
-  align-items: center;
-}
-
-.surah-header__bismillah {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: currentColor;
   height: calc(var(--mushaf-available-height) / 15);
 }
 
