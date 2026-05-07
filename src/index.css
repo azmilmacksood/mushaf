@@ -82,7 +82,6 @@ body {
 /* ── Font-based Mushaf page (QCF v2) ────────────────────────── */
 
 .mushaf-font-page__container {
-  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,6 +90,7 @@ body {
 
 .mushaf-font-page {
   position: relative;
+  container-type: inline-size;
   width: auto;
   max-width: 900px;
   aspect-ratio: 17 / 24;

@@ -121,7 +121,7 @@ function App() {
     );
   }
 
-  const leftCol = sidebarCollapsed ? '40px' : 'auto';
+  const leftCol = sidebarCollapsed ? '40px' : '240px';
   const gridColsLg = rightPanelCollapsed
     ? `${leftCol} 1fr 40px`
     : rightPanelFullscreen
