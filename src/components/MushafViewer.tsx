@@ -76,7 +76,7 @@ export function MushafViewer({
         <button
           onClick={goNext}
           disabled={currentPage >= TOTAL_PAGES}
-          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 mx-2"
+          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 mr-2"
           title="Next page (←)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">
@@ -99,7 +99,7 @@ export function MushafViewer({
         <button
           onClick={goPrev}
           disabled={currentPage <= 1}
-          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 mx-2"
+          className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-white/80 border border-gray-200 shadow-sm disabled:opacity-20 hover:bg-purple-50 hover:border-purple-300 transition-colors relative z-50 ml-2"
           title="Previous page (→)"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-600">
