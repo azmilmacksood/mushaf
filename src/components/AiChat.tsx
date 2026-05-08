@@ -21,6 +21,13 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
   const [followUps, setFollowUps] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Clear chat when verse context changes
+  useEffect(() => {
+    setMessages([]);
+    setFollowUps([]);
+    setInput('');
+  }, [verseKey]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
