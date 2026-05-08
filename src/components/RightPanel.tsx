@@ -277,14 +277,14 @@ export function RightPanel({
   if (collapsed && !open) {
     return (
       <div
-        className="h-full bg-emerald-800 flex-col items-center py-3 cursor-pointer hover:bg-emerald-700 transition-colors hidden lg:flex"
+        className="h-full bg-gray-50 dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col items-center py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors hidden lg:flex"
         onClick={onToggleCollapse}
         title="Expand Translation/Tafsir panel"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-400">
           <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
         </svg>
-        <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Translation / Tafsir</span>
+        <span className="text-gray-400 text-[10px] mt-2 tracking-wide" style={{ writingMode: 'vertical-rl' }}>Translation</span>
       </div>
     );
   }
@@ -332,26 +332,15 @@ export function RightPanel({
           />
         )}
         {/* Header */}
-        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors"
-          onClick={() => {
-            // On mobile (open via FAB), just close
-            if (open) {
-              onClose();
-            } else if (fullscreen) {
-              onToggleFullscreen();
-            } else {
-              onToggleCollapse();
-            }
-          }}
-        >
-          <h2 className="text-lg font-bold tracking-tight">
-            {tab === 'verses' ? 'Translation & Tafsir' : 'Bookmarks'}
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between shrink-0">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">
+            {tab === 'verses' ? 'Translation' : 'Bookmarks'}
           </h2>
           <div className="flex items-center gap-1">
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden lg:block p-1 rounded text-emerald-200 hover:text-white transition-colors"
+              className="hidden lg:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -365,38 +354,44 @@ export function RightPanel({
               )}
             </button>
             {/* Collapse arrow (desktop) */}
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-emerald-200">
-              <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-            </svg>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
+            <button onClick={onToggleCollapse} className="max-lg:hidden p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+              </svg>
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+              </svg>
+            </button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 shrink-0">
+        {/* Tabs — pill style */}
+        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 rounded-lg shrink-0">
           <button
             onClick={() => setTab('verses')}
             className={[
-              'flex-1 py-2.5 text-sm font-medium transition-colors',
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
               tab === 'verses'
-                ? 'text-emerald-700 border-b-2 border-emerald-600'
-                : 'text-gray-500 hover:text-gray-700',
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            Translation & Tafsir
+            Translation
           </button>
           <button
             onClick={() => setTab('bookmarks')}
             className={[
-              'flex-1 py-2.5 text-sm font-medium transition-colors relative',
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
               tab === 'bookmarks'
-                ? 'text-emerald-700 border-b-2 border-emerald-600'
-                : 'text-gray-500 hover:text-gray-700',
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
             Bookmarks
             {bookmarks.length > 0 && (
-              <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">
+              <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">
                 {bookmarks.length}
               </span>
             )}
@@ -405,11 +400,11 @@ export function RightPanel({
 
         {/* Quick navigation: Surah + Verse */}
         {tab === 'verses' && (
-          <div className="px-3 py-2 border-b border-gray-100 shrink-0 flex items-center gap-2">
+          <div className="px-4 py-2 shrink-0 flex items-center gap-2">
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-sm border border-gray-200 rounded px-2.5 py-2 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+              className="flex-1 min-w-0 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -420,7 +415,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-24 text-sm border border-gray-200 rounded px-2.5 py-2 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+              className="w-24 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -431,10 +426,10 @@ export function RightPanel({
 
         {/* Resource selector — collapsible */}
         {tab === 'verses' && (
-          <div ref={resourceSelectorRef} className="px-3 py-2 border-b border-gray-100 shrink-0 relative">
+          <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
-              className="w-full flex items-center justify-between text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 rounded px-2.5 py-2"
+              className="w-full flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-800 rounded-lg px-3 py-2"
             >
               <span className="truncate">
                 {selectedResources.length === 0
@@ -446,52 +441,52 @@ export function RightPanel({
               </svg>
             </button>
             {resourceSelectorOpen && (
-              <div className="absolute left-3 right-3 top-full mt-1 z-50 max-h-60 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 p-2 space-y-0.5 shadow-lg">
-                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1">Translations</p>
+              <div className="absolute left-4 right-4 top-full mt-1 z-50 max-h-60 overflow-y-auto rounded-xl bg-white dark:bg-stone-700 p-2 space-y-0.5 shadow-xl border border-gray-100 dark:border-stone-600">
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-1">Translations</p>
                 {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
                   const key = `translation:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600 rounded"
                       />
-                      <span className="truncate">{t.name}</span>
+                      <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
                     </label>
                   );
                 })}
-                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-2">Tafsir (English)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600 rounded"
                       />
-                      <span className="truncate">{t.name}</span>
+                      <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
                     </label>
                   );
                 })}
-                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
+                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-2">Tafsir (Classical Arabic)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600 rounded"
                       />
-                      <span className="truncate">{t.name}</span>
+                      <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
                     </label>
                   );
                 })}
@@ -500,20 +495,23 @@ export function RightPanel({
           </div>
         )}
 
-        {/* Prev/Next verse buttons + playback speed */}
+        {/* Prev/Next verse buttons + font controls */}
         {tab === 'verses' && (
-          <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 shrink-0">
+          <div className="flex items-center justify-between px-4 py-2 shrink-0">
             <button
               onClick={() => goAdjacentVerse(-1)}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
+              className="p-1.5 text-gray-400 hover:text-emerald-600 transition-colors"
+              aria-label="Previous verse"
             >
-              <span>◀</span> Prev Verse
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
+              </svg>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={decreasePanelFont}
                 disabled={panelFontScale <= 0.7}
-                className="text-xs font-bold px-1.5 py-1 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
+                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
                 title="Decrease font size"
               >
                 A−
@@ -521,7 +519,7 @@ export function RightPanel({
               <button
                 onClick={increasePanelFont}
                 disabled={panelFontScale >= 1.6}
-                className="text-xs font-bold px-1.5 py-1 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
+                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
                 title="Increase font size"
               >
                 A+
@@ -529,10 +527,10 @@ export function RightPanel({
               <button
                 onClick={toggleWordByWord}
                 className={[
-                  'text-xs font-medium px-2 py-1 rounded border transition-colors',
+                  'text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
                   wordByWord
-                    ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
-                    : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50',
+                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50',
                 ].join(' ')}
                 title="Word-by-word translation"
               >
@@ -541,9 +539,12 @@ export function RightPanel({
             </div>
             <button
               onClick={() => goAdjacentVerse(1)}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
+              className="p-1.5 text-gray-400 hover:text-emerald-600 transition-colors"
+              aria-label="Next verse"
             >
-              Next Verse <span>▶</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+              </svg>
             </button>
           </div>
         )}

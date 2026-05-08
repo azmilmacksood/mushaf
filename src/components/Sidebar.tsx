@@ -104,14 +104,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   if (collapsed && !open) {
     return (
       <div
-        className="h-full bg-emerald-800 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-emerald-700 transition-colors"
+        className="h-full bg-gray-50 dark:bg-stone-800 border-r border-gray-200 dark:border-stone-700 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors"
         onClick={onToggleCollapse}
         title="Expand Surah/Juz panel"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 text-gray-400">
           <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
         </svg>
-        <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
+        <span className="text-gray-400 text-[10px] mt-2 tracking-wide" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
       </div>
     );
   }
@@ -125,27 +125,31 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
 
       <aside
         className={[
-          'z-40 left-0 bg-white dark:bg-stone-800 border-r border-gray-200 dark:border-stone-700 flex flex-col shrink-0 min-h-0',
+          'z-40 left-0 bg-white dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
-          'lg:top-0 lg:h-full',
+          'lg:top-0 lg:h-full lg:border-r lg:border-gray-200 lg:dark:border-stone-700',
           open ? 'max-lg:translate-x-0 max-lg:w-full max-lg:right-0' : 'max-lg:-translate-x-full max-lg:w-full max-lg:right-0',
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* Header */}
-        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
-          <h1 className="text-lg font-bold tracking-tight">Surah / Juz</h1>
-          <div className="flex items-center gap-1">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 max-lg:hidden text-emerald-200">
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between shrink-0">
+          <h1 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">Quran</h1>
+          <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+            </svg>
+          </button>
+          <button onClick={onToggleCollapse} className="max-lg:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
             </svg>
-            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
-          </div>
+          </button>
         </div>
 
         {/* Search bar */}
-        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-700 shrink-0">
+        <div className="px-4 pb-2.5 shrink-0">
           <div className="relative">
             <input
               type="text"
@@ -153,22 +157,26 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder="Search Quran…"
-              className="w-full text-sm border border-gray-200 dark:border-stone-600 rounded-lg pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-400"
+              className="w-full text-sm rounded-xl pl-9 pr-8 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
             </svg>
             {searchQuery && (
               <button
                 onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchTotal(0); }}
                 className="absolute right-8 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >✕</button>
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                  <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                </svg>
+              </button>
             )}
             {speech.status !== 'unsupported' && (
               <button
                 onClick={toggleVoiceSearch}
                 className={[
-                  'absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded transition-colors',
+                  'absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full transition-colors',
                   speech.status === 'listening'
                     ? 'text-red-500 animate-pulse'
                     : 'text-gray-400 hover:text-emerald-600',
@@ -184,15 +192,15 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 shrink-0">
+        {/* Tabs — pill style */}
+        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 rounded-lg shrink-0">
           <button
             onClick={() => setTab('surah')}
             className={[
-              'flex-1 py-2.5 text-sm font-medium transition-colors',
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
               tab === 'surah'
-                ? 'text-emerald-700 border-b-2 border-emerald-600'
-                : 'text-gray-500 hover:text-gray-700',
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
             Surah
@@ -200,10 +208,10 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           <button
             onClick={() => setTab('juz')}
             className={[
-              'flex-1 py-2.5 text-sm font-medium transition-colors',
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
               tab === 'juz'
-                ? 'text-emerald-700 border-b-2 border-emerald-600'
-                : 'text-gray-500 hover:text-gray-700',
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
             Juz
@@ -211,18 +219,15 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           <button
             onClick={() => setTab('favorites')}
             className={[
-              'flex-1 py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1',
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
               tab === 'favorites'
-                ? 'text-emerald-700 border-b-2 border-emerald-600'
-                : 'text-gray-500 hover:text-gray-700',
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-              <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
-            </svg>
-            <span>Favs</span>
+            Favorites
             {favorites.size > 0 && (
-              <span className="bg-emerald-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
+              <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">{favorites.size}</span>
             )}
           </button>
         </div>
@@ -296,35 +301,35 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
 }) {
   return (
     <div className={[
-      'flex items-center transition-colors',
-      isActive ? 'bg-emerald-50' : 'hover:bg-gray-50',
+      'flex items-center mx-3 mb-0.5 rounded-xl transition-colors',
+      isActive ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'hover:bg-gray-50 dark:hover:bg-stone-800',
     ].join(' ')}>
       <button
         onClick={() => onSelect(surah)}
-        className={[
-          'flex items-center gap-3 px-4 py-2.5 text-left flex-1 min-w-0',
-          isActive ? 'text-emerald-800' : 'text-gray-700',
-        ].join(' ')}
+        className="flex items-center gap-3 px-3 py-2.5 text-left flex-1 min-w-0"
       >
         <span className={[
-          'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-          isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
+          'w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0',
+          isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400',
         ].join(' ')}>
           {surah.number}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium truncate">{surah.englishName}</span>
-            <span className="text-base font-arabic shrink-0 ml-2" dir="rtl">{surah.name}</span>
+            <span className={[
+              'text-sm font-medium truncate',
+              isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200',
+            ].join(' ')}>{surah.englishName}</span>
+            <span className="text-sm font-arabic shrink-0 ml-2 text-gray-500 dark:text-gray-400" dir="rtl">{surah.name}</span>
           </div>
-          <div className="text-xs text-gray-400">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
+          <div className="text-[11px] text-gray-400 dark:text-gray-500">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
         </div>
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
         className={[
-          'px-3 py-2.5 shrink-0 transition-colors',
-          isFavorite ? 'text-emerald-600 hover:text-emerald-500' : 'text-gray-300 hover:text-emerald-500',
+          'px-2.5 py-2.5 shrink-0 transition-colors',
+          isFavorite ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
         ].join(' ')}
         title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
         aria-label={isFavorite ? `Remove ${surah.englishName} from favorites` : `Add ${surah.englishName} to favorites`}
@@ -412,21 +417,24 @@ function JuzList({ activeJuz, onSelect }: {
             <button
               onClick={() => onSelect(juz)}
               className={[
-                'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors',
+                'w-[calc(100%-1.5rem)] flex items-center gap-3 mx-3 px-3 py-2.5 rounded-xl text-left transition-colors',
                 isActive
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'hover:bg-gray-50 text-gray-700',
+                  ? 'bg-emerald-50 dark:bg-emerald-900/20'
+                  : 'hover:bg-gray-50 dark:hover:bg-stone-800',
               ].join(' ')}
             >
               <span className={[
-                'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-                isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
+                'w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0',
+                isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400',
               ].join(' ')}>
                 {juz}
               </span>
               <div>
-                <span className="text-sm font-medium">Juz {juz}</span>
-                <div className="text-xs text-gray-400">Page {JUZ_PAGES[juz]}</div>
+                <span className={[
+                  'text-sm font-medium',
+                  isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200',
+                ].join(' ')}>Juz {juz}</span>
+                <div className="text-[11px] text-gray-400 dark:text-gray-500">Page {JUZ_PAGES[juz]}</div>
               </div>
             </button>
           </li>
