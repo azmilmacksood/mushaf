@@ -113,9 +113,9 @@ export function MushafViewer({
       onTouchEnd={onTouchEnd}
     >
       {/* Mobile top info bar */}
-      <div className="lg:hidden flex items-center justify-between w-full px-4 py-2 text-xs text-gray-500 dark:text-gray-400 shrink-0">
-        <span className="font-medium text-emerald-700 dark:text-emerald-400">{activeSurahName ?? ''}</span>
-        <span>Juz {juzNumber}</span>
+      <div className="lg:hidden flex items-center justify-between w-full px-3 py-1 shrink-0">
+        <span className="text-[11px] font-medium text-emerald-700/80 dark:text-emerald-400/80">{activeSurahName ?? ''}</span>
+        <span className="text-[11px] text-gray-400 dark:text-gray-500">Juz {juzNumber}</span>
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full">
@@ -134,51 +134,58 @@ export function MushafViewer({
         </div>
       </div>
 
-      {/* Mobile bottom controls */}
-      <div className="lg:hidden w-full shrink-0 pb-[env(safe-area-inset-bottom,0px)]">
-        {/* Page navigation row */}
-        <div className="flex items-center justify-between px-4 py-1.5">
+      {/* Mobile bottom toolbar */}
+      <div className="lg:hidden flex items-center justify-between w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
+        {/* Surahs */}
+        <button
+          onClick={onToggleSidebar}
+          className="flex flex-col items-center gap-0.5 px-3 py-1 text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 transition-colors"
+          aria-label="Surah selection"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+          <span className="text-[10px]">Surahs</span>
+        </button>
+
+        {/* Page navigation */}
+        <div className="flex items-center gap-3">
           <button
             onClick={goNext}
             disabled={currentPage >= TOTAL_PAGES}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg disabled:opacity-30 transition-colors"
+            className="p-1.5 text-gray-500 dark:text-gray-400 disabled:opacity-20 active:text-emerald-700 transition-colors"
+            aria-label="Next page"
           >
-            <span>◀</span> Next
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
           </button>
-          <span className="text-sm font-semibold text-gray-600 dark:text-gray-300">
+          <span className="text-xs tabular-nums text-gray-400 dark:text-gray-500 min-w-[4.5rem] text-center">
             {currentPage} / {TOTAL_PAGES}
           </span>
           <button
             onClick={goPrev}
             disabled={currentPage <= 1}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg disabled:opacity-30 transition-colors"
-          >
-            Prev <span>▶</span>
-          </button>
-        </div>
-        {/* Action buttons row */}
-        <div className="flex items-center justify-center gap-4 px-4 py-1.5">
-          <button
-            onClick={onToggleSidebar}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-800 rounded-lg active:scale-95 transition-transform"
-            aria-label="Surah selection"
+            className="p-1.5 text-gray-500 dark:text-gray-400 disabled:opacity-20 active:text-emerald-700 transition-colors"
+            aria-label="Previous page"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            Surahs
-          </button>
-          <button
-            onClick={onTogglePanel}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-800 rounded-lg active:scale-95 transition-transform"
-            aria-label="Translation & Tafsir"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-            Translation
           </button>
         </div>
+
+        {/* Translation */}
+        <button
+          onClick={onTogglePanel}
+          className="flex flex-col items-center gap-0.5 px-3 py-1 text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 transition-colors"
+          aria-label="Translation & Tafsir"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span className="text-[10px]">Tafsir</span>
+        </button>
       </div>
 
     </div>
