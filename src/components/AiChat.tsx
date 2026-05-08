@@ -72,6 +72,7 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
           verseKey,
           verseText,
           translation,
+          history: messages.map(m => ({ role: m.role, content: m.content })),
         }),
       });
 

@@ -18,7 +18,7 @@ public class AskFunction
     private const string SystemPrompt = """
         You are a Quran-only assistant. Answer ONLY questions about Quranic verses, meanings, tafsir, Arabic linguistics of Quranic words, and surah context.
         Refuse anything else with: "I can only help with questions about the Quran and its verses."
-        Be concise and scholarly. Cite Surah:Ayah references. Use provided verse context when available.
+        Keep answers focused and complete — do not list every word individually unless asked. Cite Surah:Ayah references.
         End with exactly 3 follow-up suggestions, each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
         """;
 
@@ -87,13 +87,30 @@ public class AskFunction
             messages.Add(new SystemChatMessage(context));
         }
 
+        // Add conversation history for multi-turn context
+        if (askRequest.History != null)
+        {
+            // Limit to last 6 messages to control token usage
+            var recentHistory = askRequest.History.Length > 6
+                ? askRequest.History[^6..]
+                : askRequest.History;
+
+            foreach (var msg in recentHistory)
+            {
+                if (msg.Role == "user")
+                    messages.Add(new UserChatMessage(msg.Content));
+                else if (msg.Role == "assistant")
+                    messages.Add(new AssistantChatMessage(msg.Content));
+            }
+        }
+
         messages.Add(new UserChatMessage(askRequest.Question));
 
         try
         {
             var options = new ChatCompletionOptions
             {
-                MaxOutputTokenCount = 600,
+                MaxOutputTokenCount = 1200,
                 Temperature = 0.7f,
             };
 
@@ -194,4 +211,11 @@ public class AskRequest
     public string? VerseText { get; set; }
     public string? Translation { get; set; }
     public int? PageNumber { get; set; }
+    public ChatHistoryMessage[]? History { get; set; }
+}
+
+public class ChatHistoryMessage
+{
+    public string Role { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
 }
