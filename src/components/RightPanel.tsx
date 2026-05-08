@@ -1101,8 +1101,23 @@ function BookmarksList({
         const isSelected = b.verseKey === selectedVerseKey;
 
         return (
-          <div key={b.verseKey} className="px-3 py-3 cursor-pointer" onDoubleClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}>
-            <div className="flex items-center justify-between mb-1.5">
+          <div
+            key={b.verseKey}
+            className="px-3 py-3 cursor-pointer"
+            onDoubleClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}
+            onTouchStart={(e) => {
+              const timer = setTimeout(() => {
+                onDoubleClickVerse?.(b.pageNumber, b.verseKey);
+              }, 500);
+              (e.currentTarget as HTMLElement).dataset.longPressTimer = String(timer);
+            }}
+            onTouchEnd={(e) => {
+              clearTimeout(Number((e.currentTarget as HTMLElement).dataset.longPressTimer));
+            }}
+            onTouchMove={(e) => {
+              clearTimeout(Number((e.currentTarget as HTMLElement).dataset.longPressTimer));
+            }}
+          >            <div className="flex items-center justify-between mb-1.5">
               <button
                 onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
                 className="text-xs font-semibold px-2 py-0.5 rounded-full hover:opacity-80 transition-colors"
