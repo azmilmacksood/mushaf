@@ -551,7 +551,7 @@ export function RightPanel({
         {/* Scrollable verse list */}
         <div
           className="flex-1 overflow-y-auto overscroll-contain origin-top"
-          style={{ WebkitOverflowScrolling: 'touch', zoom: panelFontScale }}
+          style={{ WebkitOverflowScrolling: 'touch', fontSize: `${panelFontScale * 100}%` }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -932,14 +932,14 @@ function UnifiedVerseList({
               <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-end" dir="rtl">
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
-                    <span className="font-arabic text-base text-gray-800">{w.textUthmani}</span>
-                    <span className="text-[9px] text-emerald-600 leading-tight">{w.transliteration}</span>
-                    <span className="text-[9px] text-gray-500 leading-tight">{w.translation}</span>
+                    <span className="font-arabic text-[1em] text-gray-800">{w.textUthmani}</span>
+                    <span className="text-[0.5625em] text-emerald-600 leading-tight">{w.transliteration}</span>
+                    <span className="text-[0.5625em] text-gray-500 leading-tight">{w.translation}</span>
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="font-arabic text-base leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
+              <p className="font-arabic text-[1em] leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
                 {v.textUthmani}
               </p>
             )}
@@ -964,8 +964,8 @@ function UnifiedVerseList({
                     className={[
                       'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
                       isArabicTafsir
-                        ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
-                        : 'text-[15px] [&_h1]:text-base [&_h2]:text-sm',
+                        ? 'font-arabic text-[1em] [&_h1]:text-[1.125em] [&_h2]:text-[1em]'
+                        : 'text-[0.9375em] [&_h1]:text-[1em] [&_h2]:text-[0.875em]',
                     ].join(' ')}
                     dir={isArabicTafsir ? 'rtl' : 'ltr'}
                     dangerouslySetInnerHTML={{ __html: tafsir }}
@@ -975,7 +975,7 @@ function UnifiedVerseList({
                 <p className="text-sm text-gray-400 italic">No tafsir available.</p>
               )
             ) : v.translation ? (
-              <p className="text-[15px] text-gray-700 dark:text-gray-300 leading-[1.8] break-words">
+              <p className="text-[0.9375em] text-gray-700 dark:text-gray-300 leading-[1.8] break-words">
                 {stripHtml(v.translation)}
               </p>
             ) : null}
@@ -1009,7 +1009,7 @@ function UnifiedVerseList({
                     <div
                       className={[
                         'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
-                        isArabic ? 'font-arabic text-base' : 'text-[15px]',
+                        isArabic ? 'font-arabic text-[1em]' : 'text-[0.9375em]',
                       ].join(' ')}
                       dir={isArabic ? 'rtl' : 'ltr'}
                       dangerouslySetInnerHTML={{ __html: addText }}
