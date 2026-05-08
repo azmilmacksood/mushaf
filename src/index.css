@@ -268,10 +268,11 @@ body {
 /* Responsive sizing — on mobile, scale down proportionally */
 @media (max-width: 767px) {
   .mushaf-font-page {
-    --mushaf-line-width: 95vw;
-    --mushaf-font-size: calc(95vw / 17.43);
-    --mushaf-line-height: calc(95vw / 17.43 * 1.74);
-    width: 100%;
+    --mushaf-line-width: 90vw;
+    --mushaf-font-size: calc(90vw / 17.43);
+    --mushaf-line-height: calc(90vw / 17.43 * 1.74);
+    width: calc(100% - 1rem);
+    margin: 0 auto;
     padding: 0.5rem 0;
     padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
