@@ -617,7 +617,7 @@ export function RightPanel({
               <BookmarksList
                 bookmarks={bookmarks}
                 surahs={surahs}
-                onNavigateToPage={onNavigateToPage}
+                onNavigateToPage={(page, verseKey) => { onNavigateToPage(page, verseKey); onClose(); }}
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
                 selectedVerseKey={selectedVerseKey ?? undefined}
