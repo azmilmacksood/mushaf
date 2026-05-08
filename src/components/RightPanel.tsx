@@ -547,12 +547,72 @@ export function RightPanel({
           onTouchEnd={handleTouchEnd}
         >
           {tab === 'bookmarks' ? (
-            <BookmarksList
-              bookmarks={bookmarks}
-              surahs={surahs}
-              onNavigateToPage={onNavigateToPage}
-              onToggleBookmark={onToggleBookmark}
-            />
+            <>
+              {/* Bookmark current verse with color */}
+              {selectedVerseKey && (() => {
+                const selectedVerse = verses.find((v) => v.verseKey === selectedVerseKey);
+                const alreadyBookmarked = isBookmarked(selectedVerseKey);
+                return (
+                  <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-700/50">
+                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
+                      {alreadyBookmarked ? 'Change bookmark color' : 'Bookmark current verse'}
+                    </p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mb-2 truncate">{selectedVerseKey}</p>
+                    <div className="flex items-center gap-2">
+                      {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
+                        const { hex, label } = BOOKMARK_COLORS[color];
+                        return (
+                          <button
+                            key={color}
+                            onClick={() => {
+                              if (selectedVerse) {
+                                if (alreadyBookmarked) {
+                                  onSetBookmarkColor?.(selectedVerseKey, color);
+                                } else {
+                                  onToggleBookmark({
+                                    verseKey: selectedVerseKey,
+                                    textUthmani: selectedVerse.textUthmani,
+                                    translation: selectedVerse.translationText,
+                                    pageNumber: currentPage,
+                                    color,
+                                  });
+                                }
+                              }
+                            }}
+                            className="w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 active:scale-95"
+                            style={{ backgroundColor: hex, borderColor: hex }}
+                            title={label}
+                          />
+                        );
+                      })}
+                      {alreadyBookmarked && (
+                        <button
+                          onClick={() => {
+                            if (selectedVerse) {
+                              onToggleBookmark({
+                                verseKey: selectedVerseKey,
+                                textUthmani: selectedVerse.textUthmani,
+                                translation: selectedVerse.translationText,
+                                pageNumber: currentPage,
+                              });
+                            }
+                          }}
+                          className="ml-auto text-xs text-red-500 hover:text-red-700 transition-colors"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+              <BookmarksList
+                bookmarks={bookmarks}
+                surahs={surahs}
+                onNavigateToPage={onNavigateToPage}
+                onToggleBookmark={onToggleBookmark}
+              />
+            </>
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
