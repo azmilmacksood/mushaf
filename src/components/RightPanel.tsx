@@ -138,8 +138,17 @@ export function RightPanel({
     return { kind: 'translation', id: translationId };
   }, [selectedResources, translationId]);
 
-  // Additional resources are all selected beyond the first
-  const additionalResources = useMemo(() => selectedResources.slice(1), [selectedResources]);
+  // Additional resources are all selected beyond the first, sorted by selection box order
+  const additionalResources = useMemo(() => {
+    const rest = selectedResources.slice(1);
+    // Build canonical order: translators, then english tafsirs, then arabic tafsirs
+    const canonicalOrder = [
+      ...FAMOUS_TRANSLATORS.map((t) => `translation:${t.id}`),
+      ...FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t) => `tafsir:${t.id}`),
+      ...FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t) => `tafsir:${t.id}`),
+    ];
+    return rest.sort((a, b) => canonicalOrder.indexOf(a) - canonicalOrder.indexOf(b));
+  }, [selectedResources]);
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
@@ -956,7 +965,7 @@ function UnifiedVerseList({
                       'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
                       isArabicTafsir
                         ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
-                        : 'text-[15px] font-serif [&_h1]:text-base [&_h2]:text-sm',
+                        : 'text-[15px] [&_h1]:text-base [&_h2]:text-sm',
                     ].join(' ')}
                     dir={isArabicTafsir ? 'rtl' : 'ltr'}
                     dangerouslySetInnerHTML={{ __html: tafsir }}
@@ -966,7 +975,7 @@ function UnifiedVerseList({
                 <p className="text-sm text-gray-400 italic">No tafsir available.</p>
               )
             ) : v.translation ? (
-              <p className="text-[15px] text-gray-700 dark:text-gray-300 leading-[1.8] break-words font-serif">
+              <p className="text-[15px] text-gray-700 dark:text-gray-300 leading-[1.8] break-words">
                 {stripHtml(v.translation)}
               </p>
             ) : null}
@@ -1000,7 +1009,7 @@ function UnifiedVerseList({
                     <div
                       className={[
                         'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
-                        isArabic ? 'font-arabic text-base' : 'text-[15px] font-serif',
+                        isArabic ? 'font-arabic text-base' : 'text-[15px]',
                       ].join(' ')}
                       dir={isArabic ? 'rtl' : 'ltr'}
                       dangerouslySetInnerHTML={{ __html: addText }}
