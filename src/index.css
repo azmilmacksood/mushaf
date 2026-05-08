@@ -149,10 +149,9 @@ body {
   padding: 0;
 }
 
-/* Short surahs from Surah Quraish (page 602+) — center lines */
-.mushaf-font-page--centered-lines .mushaf-font-page__line {
+/* Center-aligned lines: partial/last ayah lines that should not be justified */
+.mushaf-font-page__line--center-aligned {
   justify-content: center;
-  gap: 0.2em;
 }
 
 .mushaf-font-page__line--empty {

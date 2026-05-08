@@ -20,6 +20,30 @@ interface MushafFontPageProps {
 
 const LINES_PER_PAGE = 15;
 
+// Pages where ALL lines should be center-aligned (Al-Fatiha, Al-Baqarah opener)
+const CENTER_ALIGNED_PAGES = new Set([1, 2]);
+
+// Specific lines on specific pages that should be center-aligned (partial/last ayah lines)
+// Matches quran.com's pageUtils.ts CENTER_ALIGNED_PAGE_LINES
+const CENTER_ALIGNED_PAGE_LINES: Record<number, number[]> = {
+  255: [2],       // Ar-Ra'd last ayah
+  528: [9],       // Al-Qalam last ayah
+  534: [6],       // Ar-Rahman last ayah
+  545: [6],       // Al-Mujadila last ayah
+  586: [1],       // 'Abasa last ayah
+  593: [2],       // Al-Ghashiyah last ayah
+  594: [5],       // Al-Fajr last ayah
+  600: [10],      // Al-'Adiyat last ayah
+  602: [5, 15],   // Quraysh last, Al-Kawthar last
+  603: [10, 15],  // An-Nasr last, Al-Masad last
+  604: [4, 9, 14, 15], // Al-Ikhlas, Al-Falaq, An-Nas last ayahs
+};
+
+function isCenterAlignedLine(pageNumber: number, lineNumber: number): boolean {
+  if (CENTER_ALIGNED_PAGES.has(pageNumber)) return true;
+  return CENTER_ALIGNED_PAGE_LINES[pageNumber]?.includes(lineNumber) ?? false;
+}
+
 /** Group consecutive words by verse key */
 function groupByVerse(words: QcfWordData[]): { verseKey: string; words: QcfWordData[] }[] {
   const groups: { verseKey: string; words: QcfWordData[] }[] = [];
@@ -83,7 +107,6 @@ export function MushafFontPage({
   }, []);
 
   const isCenteredPage = pageNumber === 1 || pageNumber === 2;
-  const isCenteredLines = pageNumber >= 602;
 
   // Detect surah header positions: empty line pairs before verse X:1
   const surahHeaders = useMemo(() => {
@@ -127,7 +150,6 @@ export function MushafFontPage({
       className={[
         'mushaf-font-page',
         isCenteredPage ? 'mushaf-font-page--centered' : '',
-        isCenteredLines ? 'mushaf-font-page--centered-lines' : '',
       ].filter(Boolean).join(' ')}
       data-page={pageNumber}
       style={{ visibility: fontReady ? 'visible' : 'hidden' }}
@@ -176,7 +198,10 @@ export function MushafFontPage({
           return (
             <div
               key={lineNum}
-              className="mushaf-font-page__line"
+              className={[
+                'mushaf-font-page__line',
+                isCenterAlignedLine(pageNumber, lineNum) ? 'mushaf-font-page__line--center-aligned' : '',
+              ].filter(Boolean).join(' ')}
               data-line={lineNum}
             >
               {verseGroups.map((group) => {
