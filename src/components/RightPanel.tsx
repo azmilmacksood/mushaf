@@ -548,61 +548,43 @@ export function RightPanel({
         >
           {tab === 'bookmarks' ? (
             <>
-              {/* Current verse bookmark picker */}
-              {selectedVerseKey && (() => {
+              {/* Current verse bookmark picker - only show if not already bookmarked */}
+              {selectedVerseKey && !isBookmarked(selectedVerseKey) && (() => {
                 const selectedVerse = verses.find((v) => v.verseKey === selectedVerseKey);
-                const alreadyBookmarked = isBookmarked(selectedVerseKey);
-                const currentColor = bookmarks.find(b => b.verseKey === selectedVerseKey)?.color;
                 const [surahNum, ayahNum] = selectedVerseKey.split(':').map(Number);
                 const surah = surahs.find((s) => s.number === surahNum);
                 const surahName = surah?.englishName ?? `Surah ${surahNum}`;
-                const labelColor = alreadyBookmarked && currentColor ? BOOKMARK_COLORS[currentColor].hex : undefined;
                 return (
                   <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
                     <div className="flex items-center justify-between">
                       <span
                         className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={labelColor
-                          ? { color: labelColor, backgroundColor: `${labelColor}20` }
-                          : { color: '#047857', backgroundColor: '#04785720' }
-                        }
+                        style={{ color: '#047857', backgroundColor: '#04785720' }}
                       >
                         {surahName} · Ayah {ayahNum}
                       </span>
                       <div className="flex items-center gap-1">
                         {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
                           const { hex, label } = BOOKMARK_COLORS[color];
-                          const isActive = alreadyBookmarked && currentColor === color;
                           return (
                             <button
                               key={color}
                               onClick={() => {
                                 if (selectedVerse) {
-                                  if (isActive) {
-                                    onToggleBookmark({
-                                      verseKey: selectedVerseKey,
-                                      textUthmani: selectedVerse.textUthmani,
-                                      translation: selectedVerse.translation || '',
-                                      pageNumber: currentPage,
-                                    });
-                                  } else if (alreadyBookmarked) {
-                                    onSetBookmarkColor?.(selectedVerseKey, color);
-                                  } else {
-                                    onToggleBookmark({
-                                      verseKey: selectedVerseKey,
-                                      textUthmani: selectedVerse.textUthmani,
-                                      translation: selectedVerse.translation || '',
-                                      pageNumber: currentPage,
-                                      color,
-                                    });
-                                  }
+                                  onToggleBookmark({
+                                    verseKey: selectedVerseKey,
+                                    textUthmani: selectedVerse.textUthmani,
+                                    translation: selectedVerse.translation || '',
+                                    pageNumber: currentPage,
+                                    color,
+                                  });
                                 }
                               }}
                               className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
                               style={{ color: hex }}
                               title={label}
                             >
-                              <BookmarkIcon filled={isActive} />
+                              <BookmarkIcon filled={false} />
                             </button>
                           );
                         })}
@@ -624,10 +606,12 @@ export function RightPanel({
                 );
               })()}
               <BookmarksList
-                bookmarks={bookmarks.filter(b => b.verseKey !== selectedVerseKey)}
+                bookmarks={bookmarks}
                 surahs={surahs}
                 onNavigateToPage={onNavigateToPage}
                 onToggleBookmark={onToggleBookmark}
+                onSetBookmarkColor={onSetBookmarkColor}
+                selectedVerseKey={selectedVerseKey}
               />
             </>
           ) : loading ? (
@@ -1069,11 +1053,15 @@ function BookmarksList({
   surahs,
   onNavigateToPage,
   onToggleBookmark,
+  onSetBookmarkColor,
+  selectedVerseKey,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
+  onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
+  selectedVerseKey?: string;
 }) {
   if (bookmarks.length === 0) {
     return (
@@ -1092,6 +1080,7 @@ function BookmarksList({
         const surah = surahs.find((s) => s.number === surahNum);
         const surahName = surah?.englishName ?? `Surah ${surahNum}`;
         const bmColor = b.color ?? 'green';
+        const isSelected = b.verseKey === selectedVerseKey;
 
         return (
           <div key={b.verseKey} className="px-3 py-3">
@@ -1104,14 +1093,40 @@ function BookmarksList({
               >
                 {surahName} · Ayah {ayahNum}
               </button>
-              <button
-                onClick={() => onToggleBookmark(b)}
-                title="Remove bookmark"
-                className="p-1 rounded hover:opacity-70 transition-colors"
-                style={{ color: BOOKMARK_COLORS[bmColor].hex }}
-              >
-                <BookmarkIcon filled={true} />
-              </button>
+              {isSelected ? (
+                <div className="flex items-center gap-1">
+                  {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
+                    const { hex, label } = BOOKMARK_COLORS[color];
+                    const isActive = bmColor === color;
+                    return (
+                      <button
+                        key={color}
+                        onClick={() => {
+                          if (isActive) {
+                            onToggleBookmark(b);
+                          } else {
+                            onSetBookmarkColor?.(b.verseKey, color);
+                          }
+                        }}
+                        className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
+                        style={{ color: hex }}
+                        title={label}
+                      >
+                        <BookmarkIcon filled={isActive} />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <button
+                  onClick={() => onToggleBookmark(b)}
+                  title="Remove bookmark"
+                  className="p-1 rounded hover:opacity-70 transition-colors"
+                  style={{ color: BOOKMARK_COLORS[bmColor].hex }}
+                >
+                  <BookmarkIcon filled={true} />
+                </button>
+              )}
             </div>
             <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
               {b.textUthmani}
