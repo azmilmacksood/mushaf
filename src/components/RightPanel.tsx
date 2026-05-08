@@ -620,7 +620,7 @@ export function RightPanel({
                 onNavigateToPage={onNavigateToPage}
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
-                selectedVerseKey={selectedVerseKey}
+                selectedVerseKey={selectedVerseKey ?? undefined}
               />
             </>
           ) : loading ? (
