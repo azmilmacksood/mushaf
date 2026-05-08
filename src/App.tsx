@@ -199,8 +199,22 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
-            onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
-            onTogglePanel={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
+            onToggleSidebar={() => {
+              if (window.innerWidth >= 1280) {
+                setSidebarCollapsed((c) => !c);
+              } else {
+                setRightPanelOpen(false);
+                setSidebarOpen((o) => !o);
+              }
+            }}
+            onTogglePanel={() => {
+              if (window.innerWidth >= 1280) {
+                setRightPanelCollapsed((c) => !c);
+              } else {
+                setSidebarOpen(false);
+                setRightPanelOpen((o) => !o);
+              }
+            }}
           />
         </main>
 
