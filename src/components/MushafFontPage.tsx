@@ -165,8 +165,8 @@ export function MushafFontPage({
               // Single empty line: show both surah name and bismillah stacked
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--combined-header">
-                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    surah{String(combinedSurah).padStart(3, '0')}
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames', direction: 'rtl' }}>
+                    {String(combinedSurah).padStart(3, '0')}surah
                   </span>
                   {combinedSurah !== 9 && <BismillahSvg />}
                 </div>
@@ -175,8 +175,8 @@ export function MushafFontPage({
             if (surahNum) {
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
-                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    surah{String(surahNum).padStart(3, '0')}
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames', direction: 'rtl' }}>
+                    {String(surahNum).padStart(3, '0')}surah
                   </span>
                 </div>
               );
