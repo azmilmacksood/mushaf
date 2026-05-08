@@ -170,6 +170,7 @@ body {
   align-items: center;
   border-top: 1.5px solid #047857;
   border-bottom: 1.5px solid #047857;
+  direction: ltr;
 }
 
 .dark .mushaf-font-page__line--surah-name {
