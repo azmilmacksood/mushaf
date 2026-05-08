@@ -45,12 +45,12 @@ export function MushafViewer({
   // Detect if the next page starts a surah with a combined header
   // (surah name on this page's last line, bismillah on next page's first line)
   const nextPageSurahStart = useMemo(() => {
+    // Pages 1-2 are special (Al-Fatiha, Al-Baqarah opener) — no trailing surah name
+    if (currentPage <= 2) return undefined;
     if (surahs.length === 0 || currentPage >= TOTAL_PAGES) return undefined;
     const nextPage = currentPage + 1;
     const surah = surahs.find(s => s.pages[0] === nextPage);
     if (!surah) return undefined;
-    // Check if the current page's last line is empty (surah name line)
-    // by seeing if any words exist on line 15 of the current page
     const hasLine15Content = pageWords.some(w => w.lineNumber === 15);
     if (!hasLine15Content) return surah.number;
     return undefined;
