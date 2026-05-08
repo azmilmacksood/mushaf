@@ -181,8 +181,9 @@ export function MushafFontPage({
               // Surah name line: render decorative surah name banner
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
-                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    {String.fromCharCode(surahNum)}
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames', direction: 'ltr' }}>
+                    <span>{String(surahNum).padStart(3, '0')}</span>
+                    <span>surah</span>
                   </span>
                 </div>
               );
@@ -198,8 +199,9 @@ export function MushafFontPage({
             if (nextPageSurahStart && lineNum === LINES_PER_PAGE) {
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
-                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    {String.fromCharCode(nextPageSurahStart)}
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames', direction: 'ltr' }}>
+                    <span>{String(nextPageSurahStart).padStart(3, '0')}</span>
+                    <span>surah</span>
                   </span>
                 </div>
               );
