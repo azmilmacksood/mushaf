@@ -96,13 +96,22 @@ export function MushafViewer({
     }
   }, [goPrev, goNext]);
 
-  // Compute juz from page number
+  // Compute juz and hizb fraction from page number
+  const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
   const juzNumber = (() => {
-    const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
     for (let j = JUZ_START_PAGES.length; j >= 1; j--) {
       if (currentPage >= JUZ_START_PAGES[j - 1]) return j;
     }
     return 1;
+  })();
+
+  const juzFraction = (() => {
+    const juzStart = JUZ_START_PAGES[juzNumber - 1];
+    const juzEnd = (juzNumber < 30 ? JUZ_START_PAGES[juzNumber] : TOTAL_PAGES + 1) - 1;
+    const juzPages = juzEnd - juzStart + 1;
+    const pagesIn = currentPage - juzStart;
+    const eighth = Math.floor((pagesIn / juzPages) * 8) + 1;
+    return Math.min(eighth, 8);
   })();
 
   return (
@@ -188,7 +197,7 @@ export function MushafViewer({
 
         {/* Juz number */}
         <span className="text-[11px] text-gray-400 dark:text-gray-500 pr-2 shrink-0">
-          Juz {juzNumber}
+          Juz {juzNumber} · {juzFraction}/8
         </span>
       </div>
 
