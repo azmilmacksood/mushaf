@@ -19,7 +19,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [followUps, setFollowUps] = useState<string[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Clear chat when verse context changes
   useEffect(() => {
@@ -28,8 +27,13 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     setInput('');
   }, [verseKey]);
 
+  const lastAssistantRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll to the top of the last assistant message
+    if (messages.length > 0 && messages[messages.length - 1].role === 'assistant') {
+      lastAssistantRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, [messages]);
 
   const sendMessage = useCallback(async () => {
@@ -116,6 +120,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
         {messages.map((msg, i) => (
           <div
             key={i}
+            ref={msg.role === 'assistant' && i === messages.length - 1 ? lastAssistantRef : undefined}
             className={[
               'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed',
               msg.role === 'user'
@@ -148,7 +153,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
             ))}
           </div>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Input area */}
