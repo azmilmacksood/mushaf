@@ -548,57 +548,66 @@ export function RightPanel({
         >
           {tab === 'bookmarks' ? (
             <>
-              {/* Bookmark current verse with color */}
+              {/* Current verse bookmark picker */}
               {selectedVerseKey && (() => {
                 const selectedVerse = verses.find((v) => v.verseKey === selectedVerseKey);
                 const alreadyBookmarked = isBookmarked(selectedVerseKey);
                 const currentColor = bookmarks.find(b => b.verseKey === selectedVerseKey)?.color;
+                const [surahNum, ayahNum] = selectedVerseKey.split(':').map(Number);
+                const surah = surahs.find((s) => s.number === surahNum);
+                const surahName = surah?.englishName ?? `Surah ${surahNum}`;
                 return (
-                  <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-700/50">
-                    <div className="flex items-center gap-3">
-                      {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
-                        const { hex, label } = BOOKMARK_COLORS[color];
-                        const isActive = alreadyBookmarked && currentColor === color;
-                        return (
-                          <button
-                            key={color}
-                            onClick={() => {
-                              if (selectedVerse) {
-                                if (isActive) {
-                                  // Same color clicked twice = unbookmark
-                                  onToggleBookmark({
-                                    verseKey: selectedVerseKey,
-                                    textUthmani: selectedVerse.textUthmani,
-                                    translation: selectedVerse.translation || '',
-                                    pageNumber: currentPage,
-                                  });
-                                } else if (alreadyBookmarked) {
-                                  onSetBookmarkColor?.(selectedVerseKey, color);
-                                } else {
-                                  onToggleBookmark({
-                                    verseKey: selectedVerseKey,
-                                    textUthmani: selectedVerse.textUthmani,
-                                    translation: selectedVerse.translation || '',
-                                    pageNumber: currentPage,
-                                    color,
-                                  });
+                  <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        {surahName} · Ayah {ayahNum}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
+                          const { hex, label } = BOOKMARK_COLORS[color];
+                          const isActive = alreadyBookmarked && currentColor === color;
+                          return (
+                            <button
+                              key={color}
+                              onClick={() => {
+                                if (selectedVerse) {
+                                  if (isActive) {
+                                    onToggleBookmark({
+                                      verseKey: selectedVerseKey,
+                                      textUthmani: selectedVerse.textUthmani,
+                                      translation: selectedVerse.translation || '',
+                                      pageNumber: currentPage,
+                                    });
+                                  } else if (alreadyBookmarked) {
+                                    onSetBookmarkColor?.(selectedVerseKey, color);
+                                  } else {
+                                    onToggleBookmark({
+                                      verseKey: selectedVerseKey,
+                                      textUthmani: selectedVerse.textUthmani,
+                                      translation: selectedVerse.translation || '',
+                                      pageNumber: currentPage,
+                                      color,
+                                    });
+                                  }
                                 }
-                              }
-                            }}
-                            className={`text-xl transition-transform hover:scale-110 active:scale-95 ${isActive ? 'scale-125' : ''}`}
-                            style={{ color: hex }}
-                            title={label}
-                          >
-                            🔖
-                          </button>
-                        );
-                      })}
+                              }}
+                              className="transition-transform hover:scale-110 active:scale-95"
+                              style={{ color: hex }}
+                              title={label}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} className="w-5 h-5">
+                                <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
+                              </svg>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 );
               })()}
               <BookmarksList
-                bookmarks={bookmarks}
+                bookmarks={[...bookmarks].reverse()}
                 surahs={surahs}
                 onNavigateToPage={onNavigateToPage}
                 onToggleBookmark={onToggleBookmark}
