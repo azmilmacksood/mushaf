@@ -3,10 +3,10 @@ import { useState, useCallback } from 'react';
 export type BookmarkColor = 'green' | 'blue' | 'orange' | 'red';
 
 export const BOOKMARK_COLORS: Record<BookmarkColor, { label: string; hex: string; darkHex: string }> = {
-  green: { label: 'Green', hex: '#16a34a', darkHex: '#4ade80' },
-  blue: { label: 'Blue', hex: '#2563eb', darkHex: '#60a5fa' },
-  orange: { label: 'Orange', hex: '#ea580c', darkHex: '#fb923c' },
-  red: { label: 'Red', hex: '#dc2626', darkHex: '#f87171' },
+  green: { label: 'Sage', hex: '#059669', darkHex: '#6ee7b7' },
+  blue: { label: 'Sky', hex: '#0284c7', darkHex: '#7dd3fc' },
+  orange: { label: 'Amber', hex: '#d97706', darkHex: '#fbbf24' },
+  red: { label: 'Rose', hex: '#e11d48', darkHex: '#fb7185' },
 };
 
 export interface BookmarkedVerse {

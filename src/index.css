@@ -65,10 +65,6 @@ body {
   background-color: #022c22;
 }
 
-.dark aside .bg-amber-50 {
-  background-color: #451a03;
-}
-
 /* ── Image-based Mushaf page ────────────────────────────────── */
 
 .mushaf-image-container {
@@ -261,19 +257,19 @@ body {
 }
 
 .qcf-verse-group--active .qcf-word {
-  color: var(--bm-color, #047857);
+  color: var(--bm-color, #0d9488);
 }
 
 .dark .qcf-verse-group--active .qcf-word {
-  color: var(--bm-color, #34d399);
+  color: var(--bm-color, #5eead4);
 }
 
 .qcf-verse-group--bookmarked .qcf-word {
-  color: var(--bm-color, #16a34a);
+  color: var(--bm-color, #059669);
 }
 
 .dark .qcf-verse-group--bookmarked .qcf-word {
-  color: var(--bm-color, #4ade80);
+  color: var(--bm-color, #6ee7b7);
 }
 
 .qcf-word--end-marker {
