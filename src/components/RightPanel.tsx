@@ -953,10 +953,10 @@ function UnifiedVerseList({
                   )}
                   <div
                     className={[
-                      'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                      'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
                       isArabicTafsir
                         ? 'font-arabic text-base [&_h1]:text-lg [&_h2]:text-base'
-                        : 'text-sm [&_h1]:text-base [&_h2]:text-sm',
+                        : 'text-[15px] font-serif [&_h1]:text-base [&_h2]:text-sm',
                     ].join(' ')}
                     dir={isArabicTafsir ? 'rtl' : 'ltr'}
                     dangerouslySetInnerHTML={{ __html: tafsir }}
@@ -966,7 +966,7 @@ function UnifiedVerseList({
                 <p className="text-sm text-gray-400 italic">No tafsir available.</p>
               )
             ) : v.translation ? (
-              <p className="text-sm text-gray-600 leading-relaxed break-words">
+              <p className="text-[15px] text-gray-700 dark:text-gray-300 leading-[1.8] break-words font-serif">
                 {stripHtml(v.translation)}
               </p>
             ) : null}
@@ -999,8 +999,8 @@ function UnifiedVerseList({
                   {addText ? (
                     <div
                       className={[
-                        'text-gray-600 leading-relaxed prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
-                        isArabic ? 'font-arabic text-base' : 'text-sm',
+                        'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1',
+                        isArabic ? 'font-arabic text-base' : 'text-[15px] font-serif',
                       ].join(' ')}
                       dir={isArabic ? 'rtl' : 'ltr'}
                       dangerouslySetInnerHTML={{ __html: addText }}
