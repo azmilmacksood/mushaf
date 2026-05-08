@@ -66,24 +66,6 @@ body {
   background-color: #022c22;
 }
 
-/* ── Image-based Mushaf page ────────────────────────────────── */
-
-.mushaf-image-container {
-  position: relative;
-  width: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: 0 auto;
-  user-select: none;
-  background: #ffffff;
-  border: none;
-  box-shadow: none;
-}
-
-.dark .mushaf-image-container {
-  background: #1c1917;
-}
-
 /* ── Font-based Mushaf page (QCF v2) ────────────────────────── */
 
 .mushaf-font-page__container {
@@ -196,11 +178,6 @@ body {
   opacity: 0.7;
 }
 
-.surah-header__bismillah svg {
-  width: clamp(100px, min(20vh, 35vw), 200px);
-  height: auto;
-}
-
 /* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically */
 .mushaf-font-page--centered .mushaf-font-page__lines {
   justify-content: center;
@@ -281,25 +258,3 @@ body {
     justify-content: flex-start;
   }
 }
-
-.dark .mushaf-page-img {
-  filter: brightness(0.85) contrast(1.1);
-}
-
-@media (min-width: 640px) {
-  .mushaf-image-container {
-    max-width: 580px;
-  }
-}
-
-.mushaf-page-img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  min-height: 400px;
-  aspect-ratio: 843 / 1140;
-  object-fit: contain;
-}
-
-

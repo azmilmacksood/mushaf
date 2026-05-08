@@ -63,12 +63,6 @@ export interface PageVerse {
   words?: WordInfo[];     // Word-by-word data (optional)
 }
 
-export interface ReciterInfo {
-  id: number;
-  name: string;
-  style: string | null;
-}
-
 export interface TranslatorInfo {
   id: number;
   name: string;
@@ -107,18 +101,6 @@ export const FAMOUS_TAFSIRS: TafsirInfo[] = [
   { id: 90, name: 'تفسير القرطبي', authorName: 'Al-Qurtubi', languageName: 'arabic' },
   { id: 91, name: 'تفسير السعدي', authorName: 'Abd al-Rahman al-Sa\'di', languageName: 'arabic' },
   { id: 16, name: 'التفسير الميسر', authorName: 'King Fahd Quran Complex', languageName: 'arabic' },
-];
-
-export const FAMOUS_RECITERS: ReciterInfo[] = [
-  { id: 7, name: 'Mishari Rashid al-Afasy', style: 'Murattal' },
-  { id: 1, name: 'AbdulBaset AbdulSamad', style: 'Mujawwad' },
-  { id: 2, name: 'AbdulBaset AbdulSamad', style: 'Murattal' },
-  { id: 3, name: 'Abdur-Rahman as-Sudais', style: null },
-  { id: 4, name: 'Abu Bakr al-Shatri', style: null },
-  { id: 5, name: 'Hani ar-Rifai', style: null },
-  { id: 6, name: 'Mahmoud Khalil Al-Husary', style: null },
-  { id: 8, name: 'Mohamed Siddiq al-Minshawi', style: null },
-  { id: 10, name: "Sa'ud ash-Shuraym", style: null },
 ];
 
 // ── Fetch functions ──────────────────────────────────────────────────────────
@@ -244,41 +226,6 @@ export async function fetchPageAudio(
   }
   return map;
 }
-
-/** Verse bounding lines within a page — used to position clickable overlays */
-export interface VerseBounds {
-  verseKey: string;
-  lineStart: number;
-  lineEnd: number;
-}
-
-/** Fetch the line-number bounds (start/end) for every verse on a Mushaf page */
-export async function fetchPageVerseBounds(
-  pageNumber: number,
-  signal?: AbortSignal,
-): Promise<VerseBounds[]> {
-  const res = await fetch(
-    `${BASE_URL}/verses/by_page/${pageNumber}?words=true&fields=verse_key`,
-    { signal },
-  );
-  if (!res.ok) throw new Error(`Failed to fetch verse bounds for page ${pageNumber}`);
-  const json = await res.json();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (json.verses as any[]).map((v) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const lines: number[] = (v.words as any[])
-      .filter((w) => w.char_type_name === 'word' || w.char_type_name === 'end')
-      .map((w) => w.line_number as number)
-      .filter((n) => typeof n === 'number' && !isNaN(n));
-    return {
-      verseKey: v.verse_key as string,
-      lineStart: lines.length > 0 ? Math.min(...lines) : 1,
-      lineEnd: lines.length > 0 ? Math.max(...lines) : 1,
-    };
-  });
-}
-
-// ── Page image ───────────────────────────────────────────────────────────────
 
 // ── Translation (MyMemory free API) ──────────────────────────────────────────
 
