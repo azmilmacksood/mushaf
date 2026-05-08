@@ -813,7 +813,7 @@ function UnifiedVerseList({
   }, [verses, selectedVerseKey]);
 
   return (
-    <div className="divide-y divide-gray-100">
+    <div className="px-3 py-2 space-y-2">
       {displayVerses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
         const isSelected = v.verseKey === selectedVerseKey;
@@ -830,25 +830,24 @@ function UnifiedVerseList({
             key={v.verseKey}
             ref={(el) => { verseRefs.current[v.verseKey] = el; }}
             className={[
-              'px-3 py-3 transition-colors min-w-0',
-              isActive ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-200' : '',
-              isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
+              'rounded-xl p-3 transition-colors min-w-0',
+              isActive ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'bg-gray-50 dark:bg-stone-800/50',
             ].join(' ')}
           >
             {/* Verse header */}
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-2">
               <span className={[
-                'text-xs font-semibold px-2 py-0.5 rounded-full',
-                isSelected ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100',
+                'text-[11px] font-semibold px-2 py-0.5 rounded-md',
+                'text-emerald-700 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400',
               ].join(' ')}>
                 {v.verseKey}
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 {isActive ? (
                   <button
                     onClick={() => onStop()}
                     title="Stop"
-                    className="p-1 rounded hover:bg-red-100 text-red-500 hover:text-red-600 transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 transition-colors"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                       <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
@@ -858,7 +857,7 @@ function UnifiedVerseList({
                   <button
                     onClick={() => onPlayFrom(v.verseKey)}
                     title="Play from this verse"
-                    className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600 transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-stone-700 text-gray-400 hover:text-emerald-600 transition-colors"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                       <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
@@ -874,10 +873,10 @@ function UnifiedVerseList({
                   })}
                   title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
                   className={[
-                    'p-1 rounded transition-colors',
+                    'p-1.5 rounded-lg transition-colors',
                     bookmarked
                       ? 'text-emerald-600 hover:text-red-400'
-                      : 'text-gray-400 hover:text-emerald-600',
+                      : 'text-gray-400 hover:text-emerald-600 hover:bg-gray-200 dark:hover:bg-stone-700',
                   ].join(' ')}
                 >
                   <BookmarkIcon filled={bookmarked} />
@@ -891,10 +890,10 @@ function UnifiedVerseList({
                   })}
                   title={hasNote(v.verseKey) ? 'Edit note' : 'Add note'}
                   className={[
-                    'p-1 rounded transition-colors',
+                    'p-1.5 rounded-lg transition-colors',
                     hasNote(v.verseKey)
                       ? 'text-amber-500 hover:text-amber-600'
-                      : 'text-gray-400 hover:text-amber-500',
+                      : 'text-gray-400 hover:text-amber-500 hover:bg-gray-200 dark:hover:bg-stone-700',
                   ].join(' ')}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
@@ -913,7 +912,6 @@ function UnifiedVerseList({
                         alert('Verse copied to clipboard!');
                       }
                     } catch {
-                      // Fallback: textarea copy
                       const ta = document.createElement('textarea');
                       ta.value = text.trim();
                       ta.style.position = 'fixed';
@@ -926,7 +924,7 @@ function UnifiedVerseList({
                     }
                   }}
                   title="Share verse"
-                  className="p-1 rounded transition-colors text-gray-400 hover:text-blue-500"
+                  className="p-1.5 rounded-lg transition-colors text-gray-400 hover:text-blue-500 hover:bg-gray-200 dark:hover:bg-stone-700"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                     <path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" />
@@ -1011,8 +1009,8 @@ function UnifiedVerseList({
 
               const addText = tafsirText[cacheKey];
               return (
-                <div key={resKey} className="mt-2 pt-2 border-t border-gray-100">
-                  <p className="text-[10px] font-medium text-emerald-500 mb-1">{label}</p>
+                <div key={resKey} className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
+                  <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{label}</p>
                   {addText ? (
                     <div
                       className={[
@@ -1023,7 +1021,10 @@ function UnifiedVerseList({
                       dangerouslySetInnerHTML={{ __html: addText }}
                     />
                   ) : (
-                    <span className="text-xs text-gray-400 italic">Loading…</span>
+                    <div className="flex items-center gap-2 py-1">
+                      <div className="w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                      <span className="text-[11px] text-gray-400">Loading…</span>
+                    </div>
                   )}
                 </div>
               );
@@ -1031,10 +1032,10 @@ function UnifiedVerseList({
 
             {/* Personal note */}
             {noteOpen.has(v.verseKey) && (
-              <div className="mt-2 pt-2 border-t border-gray-100 dark:border-stone-700">
-                <label className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block mb-1">Personal Note</label>
+              <div className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
+                <label className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block mb-1 tracking-wide uppercase">Personal Note</label>
                 <textarea
-                  className="w-full text-xs border border-gray-200 dark:border-stone-600 rounded px-2 py-1.5 bg-amber-50/50 dark:bg-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-400 resize-y min-h-[60px]"
+                  className="w-full text-xs rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 border-0 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
                   placeholder="Write your note here…"
                   value={getNote(v.verseKey)}
                   onChange={(e) => setNote(v.verseKey, e.target.value)}
@@ -1093,7 +1094,7 @@ function BookmarksList({
   }
 
   return (
-    <div className="divide-y divide-gray-100">
+    <div className="px-3 py-2 space-y-2">
       {bookmarks.map((b) => {
         const [surahNum, ayahNum] = b.verseKey.split(':').map(Number);
         const surah = surahs.find((s) => s.number === surahNum);
@@ -1102,17 +1103,17 @@ function BookmarksList({
         const isSelected = b.verseKey === selectedVerseKey;
 
         return (
-          <div key={b.verseKey} className="px-3 py-3">
-            <div className="flex items-center justify-between mb-1.5">
+          <div key={b.verseKey} className="rounded-xl p-3 bg-gray-50 dark:bg-stone-800/50">
+            <div className="flex items-center justify-between mb-2">
               <button
                 onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
-                className="text-xs font-semibold px-2 py-0.5 rounded-full hover:opacity-80 transition-colors"
-                style={{ color: BOOKMARK_COLORS[bmColor].hex, backgroundColor: `${BOOKMARK_COLORS[bmColor].hex}20` }}
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-md hover:opacity-80 transition-colors"
+                style={{ color: BOOKMARK_COLORS[bmColor].hex, backgroundColor: `${BOOKMARK_COLORS[bmColor].hex}15` }}
                 title={`Go to ${surahName}, Ayah ${ayahNum}`}
               >
                 {surahName} · Ayah {ayahNum}
               </button>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 {isSelected && (Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
                   const { hex, label } = BOOKMARK_COLORS[color];
                   const isActive = bmColor === color;
@@ -1126,7 +1127,7 @@ function BookmarksList({
                           onSetBookmarkColor?.(b.verseKey, color);
                         }
                       }}
-                      className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
+                      className="p-1 rounded-lg hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
                       style={{ color: hex }}
                       title={label}
                     >
@@ -1138,7 +1139,7 @@ function BookmarksList({
                   <button
                     onClick={() => onToggleBookmark(b)}
                     title="Remove bookmark"
-                    className="p-1 rounded hover:opacity-70 transition-colors"
+                    className="p-1 rounded-lg hover:opacity-70 transition-colors"
                     style={{ color: BOOKMARK_COLORS[bmColor].hex }}
                   >
                     <BookmarkIcon filled={true} />
@@ -1147,11 +1148,11 @@ function BookmarksList({
               </div>
             </div>
             <div onClick={() => onVerseSelect?.(b.verseKey)} className="cursor-pointer hover:opacity-80 transition-opacity">
-              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
                 {b.textUthmani}
               </p>
               {b.translation && (
-                <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
+                <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
                   {stripHtml(b.translation)}
                 </p>
               )}
