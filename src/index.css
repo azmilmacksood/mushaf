@@ -185,13 +185,13 @@ body {
 
 .mushaf-font-page__line--combined-header .surah-name-glyph {
   font-size: calc(var(--mushaf-font-size) * 0.9);
-  line-height: 1.2;
+  line-height: 1;
   color: #1f2937;
   border-top: 1.5px solid #047857;
   border-bottom: 1.5px solid #047857;
   width: 100%;
   text-align: center;
-  padding: 0.05em 0;
+  padding: 0.15em 0;
 }
 
 .mushaf-font-page__line--combined-header svg {
@@ -214,6 +214,7 @@ body {
 .mushaf-font-page__line--surah-name .surah-name-glyph {
   font-size: calc(var(--mushaf-font-size) * 1.1);
   color: #1f2937;
+  line-height: 1;
 }
 
 .dark .mushaf-font-page__line--surah-name .surah-name-glyph {
