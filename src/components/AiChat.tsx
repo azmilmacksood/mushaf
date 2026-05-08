@@ -75,7 +75,13 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to get response');
+      if (!res.ok) {
+        if (res.status === 429) {
+          const errData = await res.json().catch(() => null);
+          throw new Error(errData?.error || 'You have reached the question limit. Please wait a minute before asking more.');
+        }
+        throw new Error('Failed to get response');
+      }
 
       const data = await res.json();
       // Start typing animation instead of adding message immediately
@@ -85,8 +91,9 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
       if (data.followUps && data.followUps.length > 0) {
         setFollowUps(data.followUps);
       }
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I was unable to process your question. Please try again.' }]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Sorry, I was unable to process your question. Please try again.';
+      setMessages(prev => [...prev, { role: 'assistant', content: message }]);
     } finally {
       setLoading(false);
     }

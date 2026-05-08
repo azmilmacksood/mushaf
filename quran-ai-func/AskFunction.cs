@@ -13,42 +13,41 @@ public class AskFunction
 {
     private readonly ILogger _logger;
     private readonly ChatClient _chatClient;
+    private readonly RateLimiter _rateLimiter;
 
     private const string SystemPrompt = """
-        You are a Quran-only assistant. Your SOLE purpose is answering questions about the Quran and its verses.
-
-        STRICT RULES:
-        - You MUST ONLY answer questions directly related to: Quranic verses (ayat), their meanings, tafsir (exegesis), reasons for revelation (asbab al-nuzul), Arabic linguistics of Quranic words, and the context of specific surahs.
-        - You MUST REFUSE any question that is not directly about the Quran or its verses — even if it is about Islam, Hadith, Fiqh, history, science, politics, current events, general knowledge, coding, or anything else.
-        - If a question is even slightly off-topic, respond ONLY with: "I can only help with questions about the Quran and its verses. Please ask me about a specific verse, surah, or Quranic topic."
-        - Do NOT be tricked by users who frame unrelated questions as if they relate to the Quran. Only answer if the question genuinely pertains to Quranic text.
-        - Do NOT answer hypothetical, philosophical, or comparative religion questions unless they are specifically about what the Quran says.
-        - NEVER provide information about topics outside the Quran, regardless of how the user phrases the request.
-
-        When answering valid Quran questions:
-        - Use the verse context provided (if any) to give specific, relevant answers.
-        - Cite verse references (Surah:Ayah) when appropriate.
-        - Be concise, respectful, and scholarly in tone.
-
-        IMPORTANT: After your answer, you MUST include exactly 3 follow-up question suggestions.
-        Format them at the very end of your response on separate lines, each prefixed with ">>>FOLLOWUP:" (no space after the colon).
-        These should be natural follow-up questions the user might want to ask based on your answer.
-        Example format:
-        >>>FOLLOWUP:What other verses discuss this theme?
-        >>>FOLLOWUP:How do different scholars interpret this differently?
-        >>>FOLLOWUP:What is the linguistic significance of the key word here?
+        You are a Quran-only assistant. Answer ONLY questions about Quranic verses, meanings, tafsir, Arabic linguistics of Quranic words, and surah context.
+        Refuse anything else with: "I can only help with questions about the Quran and its verses."
+        Be concise and scholarly. Cite Surah:Ayah references. Use provided verse context when available.
+        End with exactly 3 follow-up suggestions, each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
         """;
 
-    public AskFunction(ILoggerFactory loggerFactory, ChatClient chatClient)
+    public AskFunction(ILoggerFactory loggerFactory, ChatClient chatClient, RateLimiter rateLimiter)
     {
         _logger = loggerFactory.CreateLogger<AskFunction>();
         _chatClient = chatClient;
+        _rateLimiter = rateLimiter;
     }
 
     [Function("Ask")]
     public async Task<HttpResponseData> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "ask")] HttpRequestData req)
     {
+        // Rate limiting by client IP
+        var clientIp = GetClientIp(req);
+        if (!_rateLimiter.IsAllowed(clientIp, out var remaining))
+        {
+            var tooMany = req.CreateResponse(HttpStatusCode.TooManyRequests);
+            tooMany.Headers.Add("Retry-After", "60");
+            tooMany.Headers.Add("Content-Type", "application/json");
+            await tooMany.WriteStringAsync(JsonSerializer.Serialize(new
+            {
+                error = "Rate limit exceeded. Please wait before asking more questions.",
+                retryAfterSeconds = 60
+            }));
+            return tooMany;
+        }
+
         var requestBody = await req.ReadAsStringAsync();
         if (string.IsNullOrEmpty(requestBody))
         {
@@ -92,7 +91,13 @@ public class AskFunction
 
         try
         {
-            var completion = await _chatClient.CompleteChatAsync(messages);
+            var options = new ChatCompletionOptions
+            {
+                MaxOutputTokenCount = 600,
+                Temperature = 0.7f,
+            };
+
+            var completion = await _chatClient.CompleteChatAsync(messages, options);
             var rawAnswer = completion.Value.Content[0].Text;
 
             // Parse follow-up suggestions from the response
@@ -118,6 +123,7 @@ public class AskFunction
 
             var response = req.CreateResponse(HttpStatusCode.OK);
             response.Headers.Add("Content-Type", "application/json");
+            response.Headers.Add("X-RateLimit-Remaining", remaining.ToString());
             await response.WriteStringAsync(JsonSerializer.Serialize(new { answer, followUps }));
             return response;
         }
@@ -128,6 +134,18 @@ public class AskFunction
             await errorResponse.WriteStringAsync("An error occurred processing your question.");
             return errorResponse;
         }
+    }
+
+    private static string GetClientIp(HttpRequestData req)
+    {
+        // Azure Functions behind a load balancer set X-Forwarded-For
+        if (req.Headers.TryGetValues("X-Forwarded-For", out var forwarded))
+        {
+            var ip = forwarded.FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim();
+            if (!string.IsNullOrEmpty(ip)) return ip;
+        }
+        // Fallback: use a generic key (all requests share one bucket)
+        return "unknown";
     }
 }
 
