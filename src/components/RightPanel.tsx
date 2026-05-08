@@ -344,7 +344,7 @@ export function RightPanel({
         </div>
 
         {/* Tabs — pill style */}
-        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 rounded-lg shrink-0">
+        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-700/50 dark:border dark:border-stone-600 rounded-lg shrink-0">
           <button
             onClick={() => setTab('verses')}
             className={[
@@ -391,7 +391,7 @@ export function RightPanel({
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="flex-1 min-w-0 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-700 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -402,7 +402,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-24 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="w-24 text-sm rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-700 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -416,7 +416,7 @@ export function RightPanel({
           <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
-              className="w-full flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-800 rounded-lg px-3 py-2"
+              className="w-full flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3 py-2"
             >
               <span className="truncate">
                 {selectedResources.length === 0
@@ -498,7 +498,7 @@ export function RightPanel({
               <button
                 onClick={decreasePanelFont}
                 disabled={panelFontScale <= 0.7}
-                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
+                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
                 title="Decrease font size"
               >
                 A−
@@ -506,7 +506,7 @@ export function RightPanel({
               <button
                 onClick={increasePanelFont}
                 disabled={panelFontScale >= 1.6}
-                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
+                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
                 title="Increase font size"
               >
                 A+
@@ -517,7 +517,7 @@ export function RightPanel({
                   'text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
                   wordByWord
                     ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 hover:bg-emerald-50',
+                    : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50',
                 ].join(' ')}
                 title="Word-by-word translation"
               >
@@ -1034,7 +1034,7 @@ function UnifiedVerseList({
               <div className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
                 <label className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block mb-1 tracking-wide uppercase">Personal Note</label>
                 <textarea
-                  className="w-full text-xs rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 border-0 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
+                  className="w-full text-xs rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 dark:text-stone-200 dark:placeholder-stone-400 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
                   placeholder="Write your note here…"
                   value={getNote(v.verseKey)}
                   onChange={(e) => setNote(v.verseKey, e.target.value)}
@@ -1216,13 +1216,13 @@ function TafsirTranslation({
   const langName = TRANSLATION_LANGUAGES.find((l) => l.code === selectedLang)?.name;
 
   return (
-    <div className="mt-3 border-t border-gray-200 pt-3">
+    <div className="mt-3 border-t border-gray-200 dark:border-stone-600 pt-3">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs text-gray-500">🌐 Translate to:</span>
         <select
           value={selectedLang}
           onChange={(e) => handleTranslate(e.target.value)}
-          className="text-xs border border-gray-200 rounded px-2 py-1 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+          className="text-xs border border-gray-200 dark:border-stone-600 rounded px-2 py-1 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
         >
           <option value="">Select language…</option>
           {TRANSLATION_LANGUAGES.map((l) => (

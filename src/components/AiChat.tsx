@@ -215,7 +215,7 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
             onKeyDown={handleKeyDown}
             placeholder={verseKey ? `Ask about verse ${verseKey}...` : surahName ? `Ask about Surah ${surahName}...` : "Ask about the Quran..."}
             rows={1}
-            className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <button
             onClick={() => sendMessage()}

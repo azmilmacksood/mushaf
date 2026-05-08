@@ -134,7 +134,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder="Search Quran…"
-              className="w-full text-sm rounded-xl pl-9 pr-8 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border-0 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
+              className="w-full text-sm rounded-xl pl-9 pr-8 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
@@ -170,7 +170,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
         </div>
 
         {/* Tabs — pill style */}
-        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 rounded-lg shrink-0">
+        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 dark:border dark:border-stone-700 rounded-lg shrink-0">
           <button
             onClick={() => setTab('surah')}
             className={[
