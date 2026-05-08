@@ -52,7 +52,7 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
           ))}
         </div>
         <div className="px-5 py-3 bg-stone-50 dark:bg-stone-700 border-t border-stone-200 dark:border-stone-600 text-xs text-stone-400 dark:text-stone-300 text-center">
-          Press <kbd className="px-1 py-0.5 bg-stone-100 border border-stone-300 rounded text-[10px] font-mono">?</kbd> or <kbd className="px-1 py-0.5 bg-stone-100 border border-stone-300 rounded text-[10px] font-mono">Esc</kbd> to close
+          Press <kbd className="px-1 py-0.5 bg-stone-100 dark:bg-stone-600 border border-stone-300 dark:border-stone-500 rounded text-[10px] font-mono">?</kbd> or <kbd className="px-1 py-0.5 bg-stone-100 dark:bg-stone-600 border border-stone-300 dark:border-stone-500 rounded text-[10px] font-mono">Esc</kbd> to close
         </div>
       </div>
     </div>

@@ -66,7 +66,7 @@ export function VerseContextMenu({
   };
 
   return (
-    <div ref={menuRef} style={style} className="bg-white dark:bg-stone-800 rounded-lg shadow-xl border border-gray-200 dark:border-stone-600 py-1 min-w-[180px] animate-in fade-in">
+    <div ref={menuRef} style={style} className="bg-white dark:bg-stone-700 rounded-lg shadow-xl border border-gray-200 dark:border-stone-600 py-1 min-w-[180px] animate-in fade-in">
 
       <button
         className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/30 flex items-center gap-2 text-gray-700 dark:text-gray-200"
