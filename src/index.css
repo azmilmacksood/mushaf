@@ -154,19 +154,21 @@ body {
 .mushaf-font-page__line--surah-name {
   justify-content: center;
   align-items: center;
-  border-top: 1.5px solid #047857;
-  border-bottom: 1.5px solid #047857;
+  border-top: 1px solid #d1d5db;
+  border-bottom: 1px solid #d1d5db;
   direction: ltr;
+  padding: 0.1em 0;
+  margin: 0 5%;
 }
 
 .dark .mushaf-font-page__line--surah-name {
-  border-color: #34d399;
+  border-color: #4b5563;
 }
 
 .mushaf-font-page__line--combined-header {
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   direction: ltr;
   gap: 0;
 }
@@ -175,9 +177,9 @@ body {
   font-size: calc(var(--mushaf-font-size) * 0.9);
   line-height: 1;
   color: #1f2937;
-  border-top: 1.5px solid #047857;
-  border-bottom: 1.5px solid #047857;
-  width: 100%;
+  border-top: 1px solid #d1d5db;
+  border-bottom: 1px solid #d1d5db;
+  width: 90%;
   display: flex;
   justify-content: center;
   gap: 0.1em;
@@ -185,20 +187,20 @@ body {
 }
 
 .mushaf-font-page__line--combined-header svg {
-  height: calc(var(--mushaf-line-height) * 0.4);
+  height: calc(var(--mushaf-line-height) * 0.45);
   width: auto;
-  color: #1f2937;
+  color: #6b7280;
   margin-top: auto;
   margin-bottom: 0;
 }
 
 .dark .mushaf-font-page__line--combined-header .surah-name-glyph {
   color: #e5e7eb;
-  border-color: #34d399;
+  border-color: #4b5563;
 }
 
 .dark .mushaf-font-page__line--combined-header svg {
-  color: #e5e7eb;
+  color: #9ca3af;
 }
 
 .mushaf-font-page__line--surah-name .surah-name-glyph {
@@ -216,16 +218,17 @@ body {
 
 .mushaf-font-page__line--bismillah {
   justify-content: center;
+  align-items: center;
 }
 
 .mushaf-font-page__line--bismillah svg {
-  height: calc(var(--mushaf-line-height) * 0.6);
+  height: calc(var(--mushaf-line-height) * 0.55);
   width: auto;
-  color: #1f2937;
+  color: #6b7280;
 }
 
 .dark .mushaf-font-page__line--bismillah svg {
-  color: #e5e7eb;
+  color: #9ca3af;
 }
 
 .surah-header__bismillah svg {
