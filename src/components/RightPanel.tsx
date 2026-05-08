@@ -409,7 +409,7 @@ export function RightPanel({
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+              className="flex-1 min-w-0 text-sm border border-gray-200 rounded px-2.5 py-2 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -420,7 +420,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-20 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+              className="w-24 text-sm border border-gray-200 rounded px-2.5 py-2 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -434,7 +434,7 @@ export function RightPanel({
           <div ref={resourceSelectorRef} className="px-3 py-2 border-b border-gray-100 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
-              className="w-full flex items-center justify-between text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 rounded px-2.5 py-1.5"
+              className="w-full flex items-center justify-between text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 rounded px-2.5 py-2"
             >
               <span className="truncate">
                 {selectedResources.length === 0
@@ -447,49 +447,49 @@ export function RightPanel({
             </button>
             {resourceSelectorOpen && (
               <div className="absolute left-3 right-3 top-full mt-1 z-50 max-h-60 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 p-2 space-y-0.5 shadow-lg">
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
+                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1">Translations</p>
                 {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
                   const key = `translation:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
                   );
                 })}
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
+                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
                   );
                 })}
-                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
+                <p className="text-[11px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
+                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-emerald-600"
+                        className="w-4 h-4 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
@@ -502,10 +502,10 @@ export function RightPanel({
 
         {/* Prev/Next verse buttons + playback speed */}
         {tab === 'verses' && (
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 shrink-0">
             <button
               onClick={() => goAdjacentVerse(-1)}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
             >
               <span>◀</span> Prev Verse
             </button>
@@ -513,7 +513,7 @@ export function RightPanel({
               <button
                 onClick={decreasePanelFont}
                 disabled={panelFontScale <= 0.7}
-                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
+                className="text-xs font-bold px-1.5 py-1 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
                 title="Decrease font size"
               >
                 A−
@@ -521,7 +521,7 @@ export function RightPanel({
               <button
                 onClick={increasePanelFont}
                 disabled={panelFontScale >= 1.6}
-                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
+                className="text-xs font-bold px-1.5 py-1 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
                 title="Increase font size"
               >
                 A+
@@ -529,7 +529,7 @@ export function RightPanel({
               <button
                 onClick={toggleWordByWord}
                 className={[
-                  'text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
+                  'text-xs font-medium px-2 py-1 rounded border transition-colors',
                   wordByWord
                     ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
                     : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50',
@@ -541,7 +541,7 @@ export function RightPanel({
             </div>
             <button
               onClick={() => goAdjacentVerse(1)}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
             >
               Next Verse <span>▶</span>
             </button>
