@@ -277,7 +277,7 @@ export function RightPanel({
   if (collapsed && !open) {
     return (
       <div
-        className="h-full bg-gray-50 dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col items-center py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors hidden lg:flex"
+        className="h-full bg-gray-50 dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col items-center py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors hidden xl:flex"
         onClick={onToggleCollapse}
         title="Expand Translation/Tafsir panel"
       >
@@ -293,15 +293,15 @@ export function RightPanel({
     <>
       {/* Backdrop (desktop fullscreen only) */}
       {open && fullscreen && (
-        <div className="fixed inset-0 bg-black/30 z-30 max-lg:hidden" onClick={() => { onToggleFullscreen(); }} />
+        <div className="fixed inset-0 bg-black/30 z-30 max-xl:hidden" onClick={() => { onToggleFullscreen(); }} />
       )}
 
       <aside
         className={[
           'z-40 bg-white dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
           // Mobile: fixed fullscreen overlay
-          open ? 'max-lg:flex max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:border-0' : 'max-lg:hidden',
-          'lg:flex lg:h-full',
+          open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
+          'xl:flex xl:h-full',
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -309,7 +309,7 @@ export function RightPanel({
         {/* Resize handle (desktop only, not when fullscreen) */}
         {!fullscreen && (
           <div
-            className="hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-emerald-300/50 active:bg-emerald-400/60 transition-colors"
+            className="hidden xl:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-emerald-300/50 active:bg-emerald-400/60 transition-colors"
             onPointerDown={(e) => {
               e.preventDefault();
               const startX = e.clientX;
@@ -340,7 +340,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden lg:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+              className="hidden xl:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -354,12 +354,12 @@ export function RightPanel({
               )}
             </button>
             {/* Collapse arrow (desktop) */}
-            <button onClick={onToggleCollapse} className="max-lg:hidden p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+            <button onClick={onToggleCollapse} className="max-xl:hidden p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
               </svg>
             </button>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
               </svg>
