@@ -166,10 +166,10 @@ body {
   display: flex;
   justify-content: center;
   gap: 0.1em;
-  border-top: 1px solid #d1d5db;
-  border-bottom: 1px solid #d1d5db;
-  width: 90%;
+  border: 1px solid #d1d5db;
+  width: var(--mushaf-line-width);
   padding: 0.1em 0;
+  box-sizing: border-box;
 }
 
 .dark .surah-name-glyph {
