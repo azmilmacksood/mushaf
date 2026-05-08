@@ -558,11 +558,11 @@ export function RightPanel({
                 const surahName = surah?.englishName ?? `Surah ${surahNum}`;
                 return (
                   <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30">
                         {surahName} · Ayah {ayahNum}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
                         {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
                           const { hex, label } = BOOKMARK_COLORS[color];
                           const isActive = alreadyBookmarked && currentColor === color;
@@ -591,18 +591,28 @@ export function RightPanel({
                                   }
                                 }
                               }}
-                              className="transition-transform hover:scale-110 active:scale-95"
+                              className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
                               style={{ color: hex }}
                               title={label}
                             >
-                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} className="w-5 h-5">
-                                <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
-                              </svg>
+                              <BookmarkIcon filled={isActive} />
                             </button>
                           );
                         })}
                       </div>
                     </div>
+                    {selectedVerse && (
+                      <>
+                        <p className="font-arabic text-base leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
+                          {selectedVerse.textUthmani}
+                        </p>
+                        {selectedVerse.translation && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed break-words">
+                            {stripHtml(selectedVerse.translation)}
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
                 );
               })()}
