@@ -621,7 +621,7 @@ export function RightPanel({
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
                 selectedVerseKey={selectedVerseKey ?? undefined}
-                onDoubleClickVerse={(page, verseKey) => { onNavigateToPage(page, verseKey); onClose(); }}
+                onVerseSelect={onVerseSelect}
               />
             </>
           ) : loading ? (
@@ -1071,7 +1071,7 @@ function BookmarksList({
   onToggleBookmark,
   onSetBookmarkColor,
   selectedVerseKey,
-  onDoubleClickVerse,
+  onVerseSelect,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
@@ -1079,7 +1079,7 @@ function BookmarksList({
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   selectedVerseKey?: string;
-  onDoubleClickVerse?: (page: number, verseKey: string) => void;
+  onVerseSelect?: (verseKey: string) => void;
 }) {
   if (bookmarks.length === 0) {
     return (
@@ -1143,26 +1143,18 @@ function BookmarksList({
                     <BookmarkIcon filled={true} />
                   </button>
                 )}
-                <button
-                  onClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}
-                  title="Open in Mushaf"
-                  className="p-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                    <path fillRule="evenodd" d="M3 4.25A2.25 2.25 0 015.25 2h5.5A2.25 2.25 0 0113 4.25v2a.75.75 0 01-1.5 0v-2a.75.75 0 00-.75-.75h-5.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 00.75-.75v-2a.75.75 0 011.5 0v2A2.25 2.25 0 0110.75 18h-5.5A2.25 2.25 0 013 15.75V4.25z" clipRule="evenodd" />
-                    <path fillRule="evenodd" d="M6 10a.75.75 0 01.75-.75h9.546l-1.048-.943a.75.75 0 111.004-1.114l2.5 2.25a.75.75 0 010 1.114l-2.5 2.25a.75.75 0 11-1.004-1.114l1.048-.943H6.75A.75.75 0 016 10z" clipRule="evenodd" />
-                  </svg>
-                </button>
               </div>
             </div>
-            <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
-              {b.textUthmani}
-            </p>
-            {b.translation && (
-              <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
-                {stripHtml(b.translation)}
+            <div onClick={() => onVerseSelect?.(b.verseKey)} className="cursor-pointer hover:opacity-80 transition-opacity">
+              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+                {b.textUthmani}
               </p>
-            )}
+              {b.translation && (
+                <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
+                  {stripHtml(b.translation)}
+                </p>
+              )}
+            </div>
           </div>
         );
       })}
