@@ -122,7 +122,7 @@ export function MushafViewer({
       onTouchEnd={onTouchEnd}
     >
       {/* Mobile top bar — action buttons */}
-      <div className="2xl:hidden flex items-center justify-between w-full px-2 py-1 shrink-0">
+      <div className="lg:hidden flex items-center justify-between w-full px-2 py-1 shrink-0">
         <button
           onClick={onToggleSidebar}
           className="flex flex-col items-center gap-0.5 px-3 py-1 text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 transition-colors"
@@ -162,7 +162,7 @@ export function MushafViewer({
       </div>
 
       {/* Mobile bottom toolbar — info + navigation */}
-      <div className="2xl:hidden flex items-center justify-between w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
+      <div className="lg:hidden flex items-center justify-between w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
         {/* Surah name */}
         <span className="text-[11px] font-medium text-emerald-700/80 dark:text-emerald-400/80 pl-2 min-w-0 truncate">
           {activeSurahName ?? ''}

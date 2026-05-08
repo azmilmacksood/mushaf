@@ -154,11 +154,11 @@ function App() {
   }
 
   return (
-    <div className="h-screen bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden max-2xl:overflow-hidden">
-      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-screen max-2xl:min-h-0 max-2xl:h-screen">
+    <div className="h-screen bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden max-lg:overflow-hidden">
+      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-screen max-lg:min-h-0 max-lg:h-screen">
       {/* Main content grid */}
       <div
-        className="flex-1 grid grid-cols-[var(--grid-cols)] 2xl:grid-cols-[var(--grid-cols-lg)]"
+        className="flex-1 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
         style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg, minHeight: '500px' } as React.CSSProperties}
       >
         {/* Left sidebar */}
@@ -176,8 +176,8 @@ function App() {
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
           'min-h-0 min-w-0 overflow-visible',
-          rightPanelFullscreen ? '2xl:hidden' : '',
-          rightPanelOpen ? 'max-2xl:hidden' : '',
+          rightPanelFullscreen ? 'lg:hidden' : '',
+          rightPanelOpen ? 'max-lg:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}

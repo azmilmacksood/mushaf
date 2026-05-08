@@ -102,15 +102,15 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
     <>
       {/* Backdrop (mobile) */}
       {open && (
-        <div className="fixed inset-0 bg-black/30 z-30 2xl:hidden" onClick={onClose} />
+        <div className="fixed inset-0 bg-black/30 z-30 lg:hidden" onClick={onClose} />
       )}
 
       <aside
         className={[
           'z-40 left-0 bg-white dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
-          'max-2xl:fixed max-2xl:top-0 max-2xl:bottom-0 max-2xl:transition-transform max-2xl:duration-200',
-          '2xl:top-0 2xl:h-full 2xl:border-r 2xl:border-gray-200 2xl:dark:border-stone-700',
-          open ? 'max-2xl:translate-x-0 max-2xl:w-full max-2xl:right-0' : 'max-2xl:-translate-x-full max-2xl:w-full max-2xl:right-0',
+          'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
+          'lg:top-0 lg:h-full lg:border-r lg:border-gray-200 lg:dark:border-stone-700',
+          open ? 'max-lg:translate-x-0 max-lg:w-full max-lg:right-0' : 'max-lg:-translate-x-full max-lg:w-full max-lg:right-0',
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -118,7 +118,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
         {/* Header */}
         <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between shrink-0">
           <h1 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">Quran</h1>
-          <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="2xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
+          <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
             </svg>
