@@ -128,7 +128,7 @@ export function MushafFontPage({
           const [surah, verse] = firstVerse.split(':').map(Number);
           if (verse === 1) {
             headers.set(i, surah);
-            if (surah !== 9) {
+            if (surah !== 9 && surah !== 1) {
               bismillahLines.add(i + 1);
             }
           }
