@@ -295,20 +295,20 @@ body {
 @media (max-width: 767px) {
   .mushaf-font-page {
     /*
-     * Scale based on available height so the 15 lines fill the screen.
-     * Content height = 15 × line-height = 15 × (font-size × 1.74)
-     * Reserving ~8vh for padding/borders/FABs:
-     *   font-size = (100vh - 8vh) / (15 × 1.74) ≈ 3.52vh
-     * Line width = font-size × 17.43
-     * Clamp line width to max 95vw so it doesn't overflow horizontally.
+     * On tall phones (e.g. iPhone 12 Pro at 390×844), width constrains
+     * the font size due to the Mushaf's fixed aspect ratio (15 lines,
+     * line-width = font × 17.43). Maximize width usage to minimize
+     * vertical whitespace while preserving the layout.
      */
-    --mushaf-font-size: min(3.52vh, 5.45vw);
+    --mushaf-font-size: min(3.52vh, calc(98vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
-    --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 95vw);
-    width: calc(100% - 0.5rem);
+    --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 98vw);
+    width: 100%;
     margin: 0 auto;
-    padding: 0.25rem 0;
-    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border: none;
+    border-radius: 0;
     box-sizing: border-box;
   }
 }
