@@ -119,6 +119,44 @@ public class AskFunction
                 }
             }
 
+            // Fallback: if no >>>FOLLOWUP: markers found, try to extract trailing questions
+            if (followUps.Count == 0)
+            {
+                var trailingQuestions = new List<int>();
+                for (int i = answerLines.Count - 1; i >= 0; i--)
+                {
+                    var trimmed = answerLines[i].Trim();
+                    if (string.IsNullOrEmpty(trimmed)) continue;
+
+                    // Match lines that look like questions: start with number/dash/bullet or end with ?
+                    var cleaned = System.Text.RegularExpressions.Regex.Replace(trimmed, @"^[\d]+[\.\)]\s*|^[-•–]\s*", "").Trim();
+                    if (cleaned.EndsWith("?") && cleaned.Length > 10)
+                    {
+                        trailingQuestions.Add(i);
+                        if (trailingQuestions.Count >= 3) break;
+                    }
+                    else if (trailingQuestions.Count > 0)
+                    {
+                        break; // Stop once we hit a non-question after finding some
+                    }
+                }
+
+                if (trailingQuestions.Count > 0)
+                {
+                    trailingQuestions.Reverse();
+                    foreach (var idx in trailingQuestions)
+                    {
+                        var cleaned = System.Text.RegularExpressions.Regex.Replace(answerLines[idx].Trim(), @"^[\d]+[\.\)]\s*|^[-•–]\s*", "").Trim();
+                        followUps.Add(cleaned);
+                    }
+                    // Remove those lines from the answer
+                    foreach (var idx in trailingQuestions.OrderByDescending(x => x))
+                    {
+                        answerLines.RemoveAt(idx);
+                    }
+                }
+            }
+
             var answer = string.Join('\n', answerLines).TrimEnd();
 
             var response = req.CreateResponse(HttpStatusCode.OK);
