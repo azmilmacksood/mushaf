@@ -154,11 +154,13 @@ body {
 .mushaf-font-page__line--surah-name {
   justify-content: center;
   align-items: center;
-  border-top: 1px solid #d1d5db;
-  border-bottom: 1px solid #d1d5db;
   direction: ltr;
   padding: 0.1em 0;
-  margin: 0 5%;
+  width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+  border-top: 1px solid #d1d5db;
+  border-bottom: 1px solid #d1d5db;
 }
 
 .dark .mushaf-font-page__line--surah-name {
