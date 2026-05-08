@@ -162,25 +162,22 @@ export function MushafFontPage({
             const surahNum = surahHeaders.headers.get(lineNum);
             const combinedSurah = surahHeaders.combinedHeaders.get(lineNum);
             if (combinedSurah) {
-              // Single empty line: show both surah name and bismillah stacked
+              // Combined header: show only bismillah (skip for At-Tawbah)
+              if (combinedSurah === 9) {
+                return (
+                  <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />
+                );
+              }
               return (
-                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--combined-header">
-                  <span className="surah-name-glyph">
-                    <span style={{ fontFamily: 'surahnames' }}>{String(combinedSurah).padStart(3, '0')}</span>
-                    <span style={{ fontFamily: 'surahnames' }}>surah</span>
-                  </span>
-                  {combinedSurah !== 9 && <BismillahSvg />}
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--bismillah">
+                  <BismillahSvg />
                 </div>
               );
             }
             if (surahNum) {
+              // Surah name line: render as empty
               return (
-                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
-                  <span className="surah-name-glyph">
-                    <span style={{ fontFamily: 'surahnames' }}>{String(surahNum).padStart(3, '0')}</span>
-                    <span style={{ fontFamily: 'surahnames' }}>surah</span>
-                  </span>
-                </div>
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />
               );
             }
             if (surahHeaders.bismillahLines.has(lineNum)) {
