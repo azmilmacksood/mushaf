@@ -101,7 +101,7 @@ body {
   --mushaf-line-width: 61vh;
   width: 100%;
   height: 100%;
-  max-height: 100vh;
+  max-height: 100dvh;
   margin: 0 auto;
   padding: 1rem 0;
   box-sizing: border-box;
@@ -299,7 +299,7 @@ body {
      * (~80px) when computing height-based sizing so the Mushaf doesn't push
      * the Surahs/Tafsir buttons off-screen.
      */
-    --mushaf-font-size: min(calc((100vh - 120px) / 26.1), calc(98vw / 17.43));
+    --mushaf-font-size: min(calc((100dvh - 120px) / 26.1), calc(98vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 98vw);
     width: 100%;
