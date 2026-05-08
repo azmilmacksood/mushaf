@@ -76,7 +76,7 @@ function App() {
     chapterAudio.stop();
     setSelectedVerseKey(verseKey ?? null);
     setCurrentPage(page);
-    setRightPanelOpen(false);
+    if (!verseKey) setRightPanelOpen(false);
   }, [audio, chapterAudio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
