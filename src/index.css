@@ -167,8 +167,10 @@ body {
 
 .mushaf-font-page__line--surah-name {
   justify-content: center;
+  align-items: center;
   border-top: 1.5px solid #047857;
   border-bottom: 1.5px solid #047857;
+  margin-top: calc(var(--mushaf-line-height) * 0.15);
 }
 
 .dark .mushaf-font-page__line--surah-name {
@@ -178,8 +180,9 @@ body {
 .mushaf-font-page__line--combined-header {
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 0;
+  padding-top: calc(var(--mushaf-line-height) * 0.3);
 }
 
 .mushaf-font-page__line--combined-header .surah-name-glyph {
