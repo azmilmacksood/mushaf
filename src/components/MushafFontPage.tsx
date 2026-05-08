@@ -166,7 +166,7 @@ export function MushafFontPage({
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--combined-header">
                   <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    {String(combinedSurah).padStart(3, '0')}
+                    surah{String(combinedSurah).padStart(3, '0')}
                   </span>
                   {combinedSurah !== 9 && <BismillahSvg />}
                 </div>
@@ -176,7 +176,7 @@ export function MushafFontPage({
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
                   <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
-                    {String(surahNum).padStart(3, '0')}
+                    surah{String(surahNum).padStart(3, '0')}
                   </span>
                 </div>
               );
