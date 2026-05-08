@@ -294,13 +294,21 @@ body {
 /* Responsive sizing — on mobile, scale down proportionally */
 @media (max-width: 767px) {
   .mushaf-font-page {
-    --mushaf-line-width: 90vw;
-    --mushaf-font-size: calc(90vw / 17.43);
-    --mushaf-line-height: calc(90vw / 17.43 * 1.74);
-    width: calc(100% - 1rem);
+    /*
+     * Scale based on available height so the 15 lines fill the screen.
+     * Content height = 15 × line-height = 15 × (font-size × 1.74)
+     * Reserving ~8vh for padding/borders/FABs:
+     *   font-size = (100vh - 8vh) / (15 × 1.74) ≈ 3.52vh
+     * Line width = font-size × 17.43
+     * Clamp line width to max 95vw so it doesn't overflow horizontally.
+     */
+    --mushaf-font-size: min(3.52vh, 5.45vw);
+    --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
+    --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 95vw);
+    width: calc(100% - 0.5rem);
     margin: 0 auto;
-    padding: 0.5rem 0;
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.25rem 0;
+    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
   }
 }
