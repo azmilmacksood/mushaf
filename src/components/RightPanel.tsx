@@ -1146,14 +1146,16 @@ function BookmarksList({
                 </button>
               )}
             </div>
-            <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
-              {b.textUthmani}
-            </p>
-            {b.translation && (
-              <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
-                {stripHtml(b.translation)}
+            <div onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)} className="hover:opacity-80 transition-opacity">
+              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+                {b.textUthmani}
               </p>
-            )}
+              {b.translation && (
+                <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
+                  {stripHtml(b.translation)}
+                </p>
+              )}
+            </div>
           </div>
         );
       })}
