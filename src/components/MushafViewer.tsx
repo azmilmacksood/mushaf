@@ -145,7 +145,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full">
+      <div className="flex-1 min-h-0 flex items-start xl:items-center justify-center w-full overflow-hidden">
         {/* Mushaf page */}
         <div className="mushaf-font-page__container flex-1 min-w-0" dir="rtl">
           <MushafFontPage
