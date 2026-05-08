@@ -154,10 +154,8 @@ body {
 
 .mushaf-font-page__line--bismillah {
   justify-content: center;
-  align-items: center;
-  /* Shift up into the empty surah-name line above so bismillah sits
-     centered between the last verse and the first verse of the new surah */
-  margin-top: calc(var(--mushaf-line-height) * -0.35);
+  align-items: flex-end;
+  padding-bottom: calc(var(--mushaf-line-height) * 0.15);
 }
 
 .mushaf-font-page__line--bismillah svg {
