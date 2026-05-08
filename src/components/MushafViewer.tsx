@@ -108,7 +108,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center h-full py-1 px-0 sm:py-2 sm:px-4"
+      className="flex flex-col items-center h-full py-0 px-0 sm:py-2 sm:px-4 relative"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
@@ -127,6 +127,26 @@ export function MushafViewer({
           />
         </div>
       </div>
+
+      {/* Mobile FABs */}
+      <button
+        className="lg:hidden fixed left-4 bottom-4 z-50 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        onClick={onSwipeDown}
+        aria-label="Surah selection"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <button
+        className="lg:hidden fixed right-4 bottom-4 z-50 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        onClick={onSwipeUp}
+        aria-label="Translation & Tafsir"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </button>
     </div>
   );
 }

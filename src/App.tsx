@@ -159,8 +159,8 @@ function App() {
   }
 
   return (
-    <div className="h-screen bg-stone-200 dark:bg-stone-900 flex flex-col overflow-auto">
-      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-screen">
+    <div className="h-screen bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden max-lg:overflow-hidden">
+      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-screen max-lg:min-h-0 max-lg:h-screen">
       {/* Main content grid */}
       <div
         className="flex-1 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
