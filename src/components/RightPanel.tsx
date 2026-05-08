@@ -601,11 +601,11 @@ export function RightPanel({
                     </div>
                     {selectedVerse && (
                       <>
-                        <p className="font-arabic text-base leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words mt-1.5" dir="rtl">
+                        <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words mt-1.5" dir="rtl">
                           {selectedVerse.textUthmani}
                         </p>
                         {selectedVerse.translation && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed break-words">
+                          <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
                             {stripHtml(selectedVerse.translation)}
                           </p>
                         )}
@@ -1137,11 +1137,11 @@ function BookmarksList({
                 </button>
               )}
             </div>
-            <p className="font-arabic text-base leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+            <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
               {b.textUthmani}
             </p>
             {b.translation && (
-              <p className="text-sm text-gray-600 leading-relaxed break-words">
+              <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
                 {stripHtml(b.translation)}
               </p>
             )}
