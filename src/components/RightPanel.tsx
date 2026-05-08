@@ -3,8 +3,9 @@ import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNum
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
+import { AiChat } from './AiChat';
 
-type Tab = 'verses' | 'bookmarks';
+type Tab = 'verses' | 'bookmarks' | 'ai';
 
 interface RightPanelProps {
   verses: PageVerse[];
@@ -371,6 +372,17 @@ export function RightPanel({
               </span>
             )}
           </button>
+          <button
+            onClick={() => setTab('ai')}
+            className={[
+              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
+              tab === 'ai'
+                ? 'bg-white dark:bg-stone-700 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            ✨ AI
+          </button>
         </div>
 
         {/* Quick navigation: Surah + Verse */}
@@ -531,7 +543,13 @@ export function RightPanel({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {tab === 'bookmarks' ? (
+          {tab === 'ai' ? (
+            <AiChat
+              verseKey={selectedVerseKey ?? activeVerseKey}
+              verseText={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.text}
+              translation={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.translation}
+            />
+          ) : tab === 'bookmarks' ? (
             <>
               {/* Current verse bookmark picker - only show if not already bookmarked */}
               {selectedVerseKey && !isBookmarked(selectedVerseKey) && (() => {
