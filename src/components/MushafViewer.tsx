@@ -130,7 +130,8 @@ export function MushafViewer({
 
       {/* Mobile FABs */}
       <button
-        className="lg:hidden fixed left-4 bottom-4 z-50 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-purple-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        style={{ left: 'max(1rem, env(safe-area-inset-left, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={onSwipeDown}
         aria-label="Surah selection"
       >
@@ -139,7 +140,8 @@ export function MushafViewer({
         </svg>
       </button>
       <button
-        className="lg:hidden fixed right-4 bottom-4 z-50 w-12 h-12 rounded-full bg-emerald-700 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-purple-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        style={{ right: 'max(1rem, env(safe-area-inset-right, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={onSwipeUp}
         aria-label="Translation & Tafsir"
       >
