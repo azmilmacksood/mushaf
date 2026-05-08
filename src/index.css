@@ -180,7 +180,7 @@ body {
 .mushaf-font-page__line--combined-header {
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   direction: ltr;
   gap: 0;
 }
@@ -203,7 +203,7 @@ body {
   width: auto;
   color: #1f2937;
   margin-top: auto;
-  margin-bottom: auto;
+  margin-bottom: 0;
 }
 
 .dark .mushaf-font-page__line--combined-header .surah-name-glyph {
