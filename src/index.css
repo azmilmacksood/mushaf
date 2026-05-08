@@ -197,7 +197,7 @@ body {
   height: calc(var(--mushaf-line-height) * 0.4);
   width: auto;
   color: #1f2937;
-  margin-top: 0.1em;
+  margin-top: 0.35em;
 }
 
 .dark .mushaf-font-page__line--combined-header .surah-name-glyph {
