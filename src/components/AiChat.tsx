@@ -19,12 +19,17 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [followUps, setFollowUps] = useState<string[]>([]);
+  const [typingText, setTypingText] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const fullTextRef = useRef('');
 
   // Clear chat when verse context changes
   useEffect(() => {
     setMessages([]);
     setFollowUps([]);
     setInput('');
+    setTypingText('');
+    setIsTyping(false);
   }, [verseKey]);
 
   const lastAssistantRef = useRef<HTMLDivElement>(null);
@@ -35,6 +40,26 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       lastAssistantRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [messages]);
+
+  // Typing animation effect
+  useEffect(() => {
+    if (!isTyping) return;
+    const fullText = fullTextRef.current;
+    let index = 0;
+    const chunkSize = 3;
+    const interval = setInterval(() => {
+      index += chunkSize;
+      if (index >= fullText.length) {
+        setTypingText(fullText);
+        setIsTyping(false);
+        setMessages(prev => [...prev, { role: 'assistant', content: fullText }]);
+        clearInterval(interval);
+      } else {
+        setTypingText(fullText.slice(0, index));
+      }
+    }, 15);
+    return () => clearInterval(interval);
+  }, [isTyping]);
 
   const sendMessage = useCallback(async () => {
     const question = input.trim();
@@ -60,7 +85,10 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       if (!res.ok) throw new Error('Failed to get response');
 
       const data = await res.json();
-      setMessages(prev => [...prev, { role: 'assistant', content: data.answer }]);
+      // Start typing animation instead of adding message immediately
+      fullTextRef.current = data.answer;
+      setTypingText('');
+      setIsTyping(true);
       if (data.followUps && data.followUps.length > 0) {
         setFollowUps(data.followUps);
       }
@@ -140,7 +168,15 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
             </div>
           </div>
         )}
-        {followUps.length > 0 && !loading && (
+        {isTyping && typingText && (
+          <div
+            ref={lastAssistantRef}
+            className="max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200"
+          >
+            <div className="prose prose-sm dark:prose-invert max-w-none"><Markdown>{typingText}</Markdown></div>
+          </div>
+        )}
+        {followUps.length > 0 && !loading && !isTyping && (
           <div className="space-y-1.5 pt-2">
             {followUps.map((prompt) => (
               <button
