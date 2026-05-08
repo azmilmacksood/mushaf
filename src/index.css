@@ -96,9 +96,9 @@ body {
 
 .mushaf-font-page {
   position: relative;
-  --mushaf-line-width: 61vh;
   --mushaf-font-size: 3.5vh;
   --mushaf-line-height: 6.1vh;
+  --mushaf-line-width: 61vh;
   width: 100%;
   height: 100%;
   max-height: 100vh;
@@ -280,25 +280,30 @@ body {
   font-size: clamp(0.9rem, 2.2vw, 1.5rem);
 }
 
-/* Responsive sizing — on mobile, scale down proportionally */
-@media (max-width: 767px) {
+/* Responsive sizing — below desktop (xl) breakpoint, use width-aware scaling */
+@media (max-width: 1279px) {
   .mushaf-font-page {
     /*
-     * On tall phones (e.g. iPhone 12 Pro at 390×844), width constrains
-     * the font size due to the Mushaf's fixed aspect ratio (15 lines,
-     * line-width = font × 17.43). Maximize width usage to minimize
-     * vertical whitespace while preserving the layout.
+     * Width constrains the font size due to the Mushaf's fixed aspect ratio
+     * (15 lines, line-width = font × 17.43). Pick the smaller of height-based
+     * or width-based sizing to prevent horizontal overflow.
      */
     --mushaf-font-size: min(3.52vh, calc(98vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 98vw);
     width: 100%;
     margin: 0 auto;
+    box-sizing: border-box;
+  }
+}
+
+/* Mobile-only: remove chrome for edge-to-edge Mushaf */
+@media (max-width: 767px) {
+  .mushaf-font-page {
     padding: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border: none;
     border-radius: 0;
-    box-sizing: border-box;
   }
 }
 
