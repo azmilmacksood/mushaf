@@ -52,8 +52,8 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     return () => clearInterval(interval);
   }, [isTyping]);
 
-  const sendMessage = useCallback(async () => {
-    const question = input.trim();
+  const sendMessage = useCallback(async (directPrompt?: string) => {
+    const question = (directPrompt || input).trim();
     if (!question || loading) return;
 
     setInput('');
@@ -127,7 +127,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
               ].map((prompt) => (
                 <button
                   key={prompt}
-                  onClick={() => { setInput(prompt); }}
+                  onClick={() => { sendMessage(prompt); }}
                   className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
                 >
                   {prompt}
@@ -170,7 +170,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
             {followUps.map((prompt) => (
               <button
                 key={prompt}
-                onClick={() => { setInput(prompt); }}
+                onClick={() => { sendMessage(prompt); }}
                 className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
               >
                 {prompt}
