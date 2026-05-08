@@ -76,10 +76,29 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
         {messages.length === 0 && (
-          <div className="text-center py-8 text-gray-400 dark:text-gray-500">
-            <p className="text-2xl mb-2 text-emerald-500">✦</p>
-            <p className="text-xs font-medium">Ask about the Quran</p>
-            <p className="text-[10px] mt-1">Ask questions about verses, tafsir, context, or meanings.</p>
+          <div className="py-6">
+            <div className="text-center text-gray-400 dark:text-gray-500 mb-4">
+              <p className="text-2xl mb-2 text-emerald-500">✦</p>
+              <p className="text-sm font-medium">Ask about the Quran</p>
+              <p className="text-xs mt-1">Ask questions about verses, tafsir, context, or meanings.</p>
+            </div>
+            <div className="space-y-2 px-2">
+              {[
+                "What is the meaning of this verse?",
+                "What is the historical context of this verse?",
+                "Explain the Arabic words in this verse",
+                "What do scholars say in tafsir about this verse?",
+                "How does this verse relate to surrounding verses?",
+              ].map((prompt) => (
+                <button
+                  key={prompt}
+                  onClick={() => { setInput(prompt); }}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {messages.map((msg, i) => (
