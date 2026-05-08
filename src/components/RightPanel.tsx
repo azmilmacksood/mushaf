@@ -552,21 +552,27 @@ export function RightPanel({
               {selectedVerseKey && (() => {
                 const selectedVerse = verses.find((v) => v.verseKey === selectedVerseKey);
                 const alreadyBookmarked = isBookmarked(selectedVerseKey);
+                const currentColor = bookmarks.find(b => b.verseKey === selectedVerseKey)?.color;
                 return (
                   <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-700/50">
-                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
-                      {alreadyBookmarked ? 'Change bookmark color' : 'Bookmark current verse'}
-                    </p>
-                    <p className="text-xs text-gray-700 dark:text-gray-300 mb-2 truncate">{selectedVerseKey}</p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                       {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
                         const { hex, label } = BOOKMARK_COLORS[color];
+                        const isActive = alreadyBookmarked && currentColor === color;
                         return (
                           <button
                             key={color}
                             onClick={() => {
                               if (selectedVerse) {
-                                if (alreadyBookmarked) {
+                                if (isActive) {
+                                  // Same color clicked twice = unbookmark
+                                  onToggleBookmark({
+                                    verseKey: selectedVerseKey,
+                                    textUthmani: selectedVerse.textUthmani,
+                                    translation: selectedVerse.translation || '',
+                                    pageNumber: currentPage,
+                                  });
+                                } else if (alreadyBookmarked) {
                                   onSetBookmarkColor?.(selectedVerseKey, color);
                                 } else {
                                   onToggleBookmark({
@@ -579,29 +585,14 @@ export function RightPanel({
                                 }
                               }
                             }}
-                            className="w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 active:scale-95"
-                            style={{ backgroundColor: hex, borderColor: hex }}
+                            className={`text-xl transition-transform hover:scale-110 active:scale-95 ${isActive ? 'scale-125' : ''}`}
+                            style={{ color: hex }}
                             title={label}
-                          />
+                          >
+                            🔖
+                          </button>
                         );
                       })}
-                      {alreadyBookmarked && (
-                        <button
-                          onClick={() => {
-                            if (selectedVerse) {
-                              onToggleBookmark({
-                                verseKey: selectedVerseKey,
-                                textUthmani: selectedVerse.textUthmani,
-                                translation: selectedVerse.translation || '',
-                                pageNumber: currentPage,
-                              });
-                            }
-                          }}
-                          className="ml-auto text-xs text-red-500 hover:text-red-700 transition-colors"
-                        >
-                          Remove
-                        </button>
-                      )}
                     </div>
                   </div>
                 );
