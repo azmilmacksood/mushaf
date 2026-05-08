@@ -86,13 +86,13 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
           <div
             key={i}
             className={[
-              'max-w-[85%] rounded-lg px-3 py-2 text-xs leading-relaxed',
+              'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed',
               msg.role === 'user'
                 ? 'ml-auto bg-emerald-600 text-white'
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
-          <div className="prose prose-xs dark:prose-invert max-w-none"><Markdown>{msg.content}</Markdown></div>
+          <div className="prose prose-sm dark:prose-invert max-w-none"><Markdown>{msg.content}</Markdown></div>
           </div>
         ))}
         {loading && (
@@ -116,12 +116,12 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
             onKeyDown={handleKeyDown}
             placeholder="Ask about this verse..."
             rows={1}
-            className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-2 text-xs text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <button
             onClick={sendMessage}
             disabled={!input.trim() || loading}
-            className="shrink-0 px-3 py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg disabled:opacity-40 hover:bg-emerald-700 transition-colors"
+            className="shrink-0 px-3 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg disabled:opacity-40 hover:bg-emerald-700 transition-colors"
           >
             Send
           </button>
