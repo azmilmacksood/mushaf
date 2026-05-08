@@ -124,7 +124,7 @@ body {
   overflow: clip;
   border: 3px solid #047857;
   outline: 3px solid #c5a44a;
-  outline-offset: 0px;
+  outline-offset: -6px;
   box-shadow: 0 2px 12px rgba(120, 90, 40, 0.08);
 }
 

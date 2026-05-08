@@ -324,7 +324,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
         onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
         className={[
           'px-3 py-2.5 shrink-0 transition-colors',
-          isFavorite ? 'text-rose-500 hover:text-rose-400' : 'text-gray-300 hover:text-rose-400',
+          isFavorite ? 'text-emerald-600 hover:text-emerald-500' : 'text-gray-300 hover:text-emerald-500',
         ].join(' ')}
         title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
         aria-label={isFavorite ? `Remove ${surah.englishName} from favorites` : `Add ${surah.englishName} to favorites`}
