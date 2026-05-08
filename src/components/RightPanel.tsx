@@ -572,7 +572,7 @@ export function RightPanel({
                                   onToggleBookmark({
                                     verseKey: selectedVerseKey,
                                     textUthmani: selectedVerse.textUthmani,
-                                    translation: selectedVerse.translationText,
+                                    translation: selectedVerse.translation,
                                     pageNumber: currentPage,
                                     color,
                                   });
@@ -592,7 +592,7 @@ export function RightPanel({
                               onToggleBookmark({
                                 verseKey: selectedVerseKey,
                                 textUthmani: selectedVerse.textUthmani,
-                                translation: selectedVerse.translationText,
+                                translation: selectedVerse.translation,
                                 pageNumber: currentPage,
                               });
                             }
