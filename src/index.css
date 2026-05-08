@@ -193,10 +193,15 @@ body {
   display: inline-block;
   font-size: var(--mushaf-font-size);
   line-height: var(--mushaf-line-height);
+  color: #1a1a1a;
   cursor: pointer;
   border-radius: 4px;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
+}
+
+.dark .qcf-word {
+  color: #e7e5e4;
 }
 
 /* Verse group — transparent wrapper, never affects layout */
@@ -223,6 +228,10 @@ body {
 .qcf-word--end-marker {
   font-size: calc(var(--mushaf-font-size) * 0.6);
   opacity: 0.7;
+}
+
+.dark .qcf-word--end-marker {
+  opacity: 0.5;
 }
 
 .qcf-word--fallback {
