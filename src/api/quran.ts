@@ -372,11 +372,6 @@ export async function translateText(
 
 // ── Page image ───────────────────────────────────────────────────────────────
 
-/** King Fahd Complex Mushaf page images (843×1140 JPGs, CORS open) */
-export function getMushafPageImageUrl(pageNumber: number): string {
-  return `https://raw.githubusercontent.com/QuranHub/quran-pages-images/main/kfgqpc/hafs-wasat/${pageNumber}.jpg`;
-}
-
 // ── Search ───────────────────────────────────────────────────────────────────
 
 export interface SearchResult {
