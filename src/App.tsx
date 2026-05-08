@@ -242,7 +242,7 @@ function App() {
       {/* Mobile FABs — always visible, toggle panels */}
       <button
         className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-emerald-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        style={{ left: 'max(1rem, env(safe-area-inset-left, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+        style={{ left: 'max(1.5rem, env(safe-area-inset-left, 0px))', bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
         aria-label="Surah selection"
       >
@@ -252,7 +252,7 @@ function App() {
       </button>
       <button
         className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-emerald-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        style={{ right: 'max(1rem, env(safe-area-inset-right, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+        style={{ right: 'max(1.5rem, env(safe-area-inset-right, 0px))', bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
         aria-label="Translation & Tafsir"
       >
