@@ -556,10 +556,17 @@ export function RightPanel({
                 const [surahNum, ayahNum] = selectedVerseKey.split(':').map(Number);
                 const surah = surahs.find((s) => s.number === surahNum);
                 const surahName = surah?.englishName ?? `Surah ${surahNum}`;
+                const labelColor = alreadyBookmarked && currentColor ? BOOKMARK_COLORS[currentColor].hex : undefined;
                 return (
                   <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={labelColor
+                          ? { color: labelColor, backgroundColor: `${labelColor}20` }
+                          : { color: '#047857', backgroundColor: '#04785720' }
+                        }
+                      >
                         {surahName} · Ayah {ayahNum}
                       </span>
                       <div className="flex items-center gap-1">
@@ -601,23 +608,11 @@ export function RightPanel({
                         })}
                       </div>
                     </div>
-                    {selectedVerse && (
-                      <>
-                        <p className="font-arabic text-base leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
-                          {selectedVerse.textUthmani}
-                        </p>
-                        {selectedVerse.translation && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed break-words">
-                            {stripHtml(selectedVerse.translation)}
-                          </p>
-                        )}
-                      </>
-                    )}
                   </div>
                 );
               })()}
               <BookmarksList
-                bookmarks={[...bookmarks].reverse()}
+                bookmarks={[...bookmarks].filter(b => b.verseKey !== selectedVerseKey).reverse()}
                 surahs={surahs}
                 onNavigateToPage={onNavigateToPage}
                 onToggleBookmark={onToggleBookmark}
