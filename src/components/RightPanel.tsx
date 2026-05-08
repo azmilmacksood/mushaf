@@ -621,6 +621,7 @@ export function RightPanel({
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
                 selectedVerseKey={selectedVerseKey ?? undefined}
+                onDoubleClickVerse={(page, verseKey) => { onNavigateToPage(page, verseKey); onClose(); }}
               />
             </>
           ) : loading ? (
@@ -1070,6 +1071,7 @@ function BookmarksList({
   onToggleBookmark,
   onSetBookmarkColor,
   selectedVerseKey,
+  onDoubleClickVerse,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
@@ -1077,6 +1079,7 @@ function BookmarksList({
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   selectedVerseKey?: string;
+  onDoubleClickVerse?: (page: number, verseKey: string) => void;
 }) {
   if (bookmarks.length === 0) {
     return (
@@ -1098,7 +1101,7 @@ function BookmarksList({
         const isSelected = b.verseKey === selectedVerseKey;
 
         return (
-          <div key={b.verseKey} className="px-3 py-3">
+          <div key={b.verseKey} className="px-3 py-3 cursor-pointer" onDoubleClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}>
             <div className="flex items-center justify-between mb-1.5">
               <button
                 onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
