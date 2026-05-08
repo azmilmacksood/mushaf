@@ -791,7 +791,6 @@ function UnifiedVerseList({
     <div className="px-3 py-2 space-y-2">
       {displayVerses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
-        const isSelected = v.verseKey === selectedVerseKey;
         const bookmarked = isBookmarked(v.verseKey);
 
         // Content below verse depends on resource type
