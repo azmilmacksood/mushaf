@@ -26,8 +26,6 @@ function App() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
-  const [rightPanelCollapsed, setRightPanelCollapsed] = useState(true);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
   const [rightPanelWidth, setRightPanelWidth] = useState(() => {
@@ -81,7 +79,6 @@ function App() {
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
     setSelectedVerseKey(verseKey);
-    setRightPanelCollapsed(false);
     setRightPanelOpen(true);
   }, []);
 
@@ -122,12 +119,10 @@ function App() {
     );
   }
 
-  const leftCol = sidebarCollapsed ? '40px' : '280px';
-  const gridColsLg = rightPanelCollapsed
-    ? `${leftCol} 1fr 40px`
-    : rightPanelFullscreen
-      ? `${leftCol} 1fr`
-      : `${leftCol} minmax(0,1fr) ${rightPanelWidth}px`;
+  // Desktop grid: always show sidebar + panel (no collapsed strips)
+  const gridColsLg = rightPanelFullscreen
+    ? `280px 1fr`
+    : `280px minmax(0,1fr) ${rightPanelWidth}px`;
 
   // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen
@@ -172,9 +167,7 @@ function App() {
           currentPage={currentPage}
           activeSurah={activeSurah}
           open={sidebarOpen}
-          collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onSelectPage={handleSelectPage}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
@@ -199,22 +192,8 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
-            onToggleSidebar={() => {
-              if (window.innerWidth >= 1280) {
-                setSidebarCollapsed((c) => !c);
-              } else {
-                setRightPanelOpen(false);
-                setSidebarOpen((o) => !o);
-              }
-            }}
-            onTogglePanel={() => {
-              if (window.innerWidth >= 1280) {
-                setRightPanelCollapsed((c) => !c);
-              } else {
-                setSidebarOpen(false);
-                setRightPanelOpen((o) => !o);
-              }
-            }}
+            onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
+            onTogglePanel={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
           />
         </main>
 
@@ -236,18 +215,10 @@ function App() {
           onStop={audio.stop}
           onNavigateToPage={handleSelectPage}
           onVerseSelect={setSelectedVerseKey}
-          collapsed={rightPanelCollapsed}
-          onToggleCollapse={() => {
-            if (rightPanelFullscreen) {
-              setRightPanelFullscreen(false);
-            } else {
-              setRightPanelCollapsed((c) => !c);
-            }
-          }}
           fullscreen={rightPanelFullscreen}
           onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
-          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); setRightPanelCollapsed(true); }}
+          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
           width={rightPanelWidth}
           onWidthChange={setRightPanelWidth}
           getNote={verseNotes.getNote}

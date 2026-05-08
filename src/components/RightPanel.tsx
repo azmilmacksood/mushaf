@@ -23,8 +23,6 @@ interface RightPanelProps {
   onStop: () => void;
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onVerseSelect: (verseKey: string) => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   open: boolean;
@@ -71,8 +69,6 @@ export function RightPanel({
   onStop,
   onNavigateToPage,
   onVerseSelect,
-  collapsed,
-  onToggleCollapse,
   fullscreen,
   onToggleFullscreen,
   open,
@@ -273,21 +269,6 @@ export function RightPanel({
     }
   }, [goAdjacentVerse]);
 
-  // Desktop collapsed strip (only when not open on mobile)
-  if (collapsed && !open) {
-    return (
-      <div
-        className="h-full bg-gray-50 dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col items-center py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors hidden xl:flex"
-        onClick={onToggleCollapse}
-        title="Expand Translation/Tafsir panel"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-gray-400">
-          <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
-        </svg>
-        <span className="text-gray-400 text-[10px] mt-2 tracking-wide" style={{ writingMode: 'vertical-rl' }}>Translation</span>
-      </div>
-    );
-  }
 
   return (
     <>
@@ -352,12 +333,6 @@ export function RightPanel({
                   <path d="M13.28 7.78l3.22-3.22v2.69a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.69l-3.22 3.22a.75.75 0 001.06 1.06zM2 17.25v-4.5a.75.75 0 011.5 0v2.69l3.22-3.22a.75.75 0 011.06 1.06L4.56 16.5h2.69a.75.75 0 010 1.5h-4.5a.75.75 0 01-.75-.75zM2 2.75v4.5a.75.75 0 001.5 0V4.56l3.22 3.22a.75.75 0 001.06-1.06L4.56 3.5h2.69a.75.75 0 000-1.5h-4.5a.75.75 0 00-.75.75zM18 17.25v-4.5a.75.75 0 00-1.5 0v2.69l-3.22-3.22a.75.75 0 00-1.06 1.06l3.22 3.22h-2.69a.75.75 0 000 1.5h4.5a.75.75 0 00.75-.75z" />
                 </svg>
               )}
-            </button>
-            {/* Collapse arrow (desktop) */}
-            <button onClick={onToggleCollapse} className="max-xl:hidden p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-              </svg>
             </button>
             <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">

@@ -27,15 +27,13 @@ interface SidebarProps {
   currentPage: number;
   activeSurah: SurahMeta | null;
   open: boolean;
-  collapsed: boolean;
   onClose: () => void;
-  onToggleCollapse: () => void;
   onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onClose, onToggleCollapse, onSelectPage, favorites, onToggleFavorite }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSelectPage, favorites, onToggleFavorite }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
@@ -100,22 +98,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
     } catch { /* ignore */ }
   }, [onSelectPage]);
 
-  // Desktop collapsed strip (only when not open on mobile)
-  if (collapsed && !open) {
-    return (
-      <div
-        className="h-full bg-gray-50 dark:bg-stone-800 border-r border-gray-200 dark:border-stone-700 flex flex-col items-center py-3 max-xl:hidden cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors"
-        onClick={onToggleCollapse}
-        title="Expand Surah/Juz panel"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 text-gray-400">
-          <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-        </svg>
-        <span className="text-gray-400 text-[10px] mt-2 tracking-wide" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
-      </div>
-    );
-  }
-
   return (
     <>
       {/* Backdrop (mobile) */}
@@ -139,11 +121,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
           <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-            </svg>
-          </button>
-          <button onClick={onToggleCollapse} className="max-xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-              <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
             </svg>
           </button>
         </div>
