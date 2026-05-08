@@ -250,7 +250,7 @@ body {
   .mushaf-font-page {
     padding: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     border: none;
     border-radius: 0;
     justify-content: flex-start;
