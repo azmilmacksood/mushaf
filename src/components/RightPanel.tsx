@@ -935,7 +935,7 @@ function UnifiedVerseList({
 
             {/* Arabic text — word-by-word or plain */}
             {wordByWord && v.words && v.words.length > 0 ? (
-              <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-end" dir="rtl">
+              <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-center" dir="rtl">
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
                     <span className="font-arabic text-[1em] text-gray-800">{w.textUthmani}</span>
