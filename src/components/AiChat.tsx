@@ -32,16 +32,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     setIsTyping(false);
   }, [verseKey]);
 
-  const lastAssistantRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Scroll to the top of the last assistant message
-    if (messages.length > 0 && messages[messages.length - 1].role === 'assistant') {
-      lastAssistantRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [messages]);
-
   // Typing animation effect
   useEffect(() => {
     if (!isTyping) return;
@@ -57,10 +47,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
         clearInterval(interval);
       } else {
         setTypingText(fullText.slice(0, index));
-      }
-      // Keep scrolled to bottom as typing progresses
-      if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
       }
     }, 15);
     return () => clearInterval(interval);
@@ -123,7 +109,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       )}
 
       {/* Messages area */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
         {messages.length === 0 && (
           <div className="py-6">
             <div className="text-center text-gray-400 dark:text-gray-500 mb-4">
@@ -153,7 +139,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
         {messages.map((msg, i) => (
           <div
             key={i}
-            ref={msg.role === 'assistant' && i === messages.length - 1 ? lastAssistantRef : undefined}
             className={[
               'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed',
               msg.role === 'user'
@@ -175,7 +160,6 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
         )}
         {isTyping && typingText && (
           <div
-            ref={lastAssistantRef}
             className="max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200"
           >
             <div className="prose prose-sm dark:prose-invert max-w-none"><Markdown>{typingText}</Markdown></div>
