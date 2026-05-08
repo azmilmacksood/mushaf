@@ -67,7 +67,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       {/* Context indicator */}
       {verseKey && (
         <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
-          <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
+          <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
             Context: Verse {verseKey}
           </p>
         </div>

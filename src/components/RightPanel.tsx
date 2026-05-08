@@ -381,7 +381,7 @@ export function RightPanel({
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            ✨ AI
+            <span className="text-emerald-500">✦</span> AI
           </button>
         </div>
 
