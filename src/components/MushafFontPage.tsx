@@ -221,7 +221,7 @@ export function MushafFontPage({
                       isHighlighted ? 'qcf-verse-group--active' : '',
                       bookmarked && !isHighlighted ? 'qcf-verse-group--bookmarked' : '',
                     ].join(' ')}
-                    style={bookmarked && !isHighlighted && bmHex ? { '--bm-color': bmHex } as React.CSSProperties : undefined}
+                    style={bookmarked && bmHex ? { '--bm-color': bmHex } as React.CSSProperties : undefined}
                     onTouchStart={() => startLongPress(group.verseKey)}
                     onTouchEnd={cancelLongPress}
                     onTouchMove={cancelLongPress}

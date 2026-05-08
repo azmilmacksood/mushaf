@@ -624,7 +624,7 @@ export function RightPanel({
                 );
               })()}
               <BookmarksList
-                bookmarks={[...bookmarks].filter(b => b.verseKey !== selectedVerseKey).reverse()}
+                bookmarks={bookmarks.filter(b => b.verseKey !== selectedVerseKey)}
                 surahs={surahs}
                 onNavigateToPage={onNavigateToPage}
                 onToggleBookmark={onToggleBookmark}

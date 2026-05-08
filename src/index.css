@@ -269,11 +269,11 @@ body {
 }
 
 .qcf-verse-group--active .qcf-word {
-  color: #047857;
+  color: var(--bm-color, #047857);
 }
 
 .dark .qcf-verse-group--active .qcf-word {
-  color: #34d399;
+  color: var(--bm-color, #34d399);
 }
 
 .qcf-verse-group--bookmarked .qcf-word {
