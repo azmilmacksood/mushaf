@@ -146,7 +146,7 @@ export function MushafFontPage({
     return { headers, bismillahLines, combinedHeaders };
   }, [lines]);
 
-  const fontReady = pageNumbers.every(isPageFontLoaded);
+  const fontReady = words.length > 0 && pageNumbers.every(isPageFontLoaded);
 
   return (
     <div

@@ -17,6 +17,7 @@ export function usePageQcfData(pageNumber: number) {
     abortRef.current = ctrl;
 
     setLoading(true); // eslint-disable-line react-hooks/set-state-in-effect
+    setWords([]); // Clear old page data immediately to prevent flash
     fetchPageQcfWords(pageNumber, ctrl.signal)
       .then((data) => {
         if (!ctrl.signal.aborted) {
