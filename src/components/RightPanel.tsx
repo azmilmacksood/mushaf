@@ -629,7 +629,7 @@ export function RightPanel({
             </div>
           ) : (
             <UnifiedVerseList
-              verses={selectedVerseKey ? verses.filter(v => v.verseKey === selectedVerseKey) : verses.slice(0, 1)}
+              verses={verses}
               activeVerseKey={activeVerseKey}
               selectedVerseKey={selectedVerseKey}
               currentPage={currentPage}
@@ -804,9 +804,15 @@ function UnifiedVerseList({
     return () => { cancelled = true; };
   }, [additionalResources, verses, currentPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Filter verses for display: show only selected verse, or first verse if none selected
+  const displayVerses = useMemo(() => {
+    if (selectedVerseKey) return verses.filter(v => v.verseKey === selectedVerseKey);
+    return verses.slice(0, 1);
+  }, [verses, selectedVerseKey]);
+
   return (
     <div className="divide-y divide-gray-100">
-      {verses.map((v) => {
+      {displayVerses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
         const isSelected = v.verseKey === selectedVerseKey;
         const bookmarked = isBookmarked(v.verseKey);
