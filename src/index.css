@@ -280,8 +280,8 @@ body {
   font-size: clamp(0.9rem, 2.2vw, 1.5rem);
 }
 
-/* Responsive sizing — below desktop (lg) breakpoint, use width-aware scaling */
-@media (max-width: 1023px) {
+/* Responsive sizing — below desktop (xl) breakpoint, use width-aware scaling */
+@media (max-width: 1279px) {
   .mushaf-font-page {
     /*
      * Width constrains the font size due to the Mushaf's fixed aspect ratio
