@@ -77,7 +77,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
         {messages.length === 0 && (
           <div className="text-center py-8 text-gray-400 dark:text-gray-500">
-            <svg className="w-7 h-7 mx-auto mb-2 text-emerald-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L13.09 8.26L18 6L14.74 10.91L21 12L14.74 13.09L18 18L13.09 15.74L12 22L10.91 15.74L6 18L9.26 13.09L3 12L9.26 10.91L6 6L10.91 8.26L12 2Z"/></svg>
+            <p className="text-2xl mb-2 text-emerald-500">✦</p>
             <p className="text-xs font-medium">Ask about the Quran</p>
             <p className="text-[10px] mt-1">Ask questions about verses, tafsir, context, or meanings.</p>
           </div>
