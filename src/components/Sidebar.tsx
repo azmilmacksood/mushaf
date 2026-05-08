@@ -264,7 +264,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
           ) : tab === 'favorites' ? (
@@ -272,7 +272,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
           ) : (
