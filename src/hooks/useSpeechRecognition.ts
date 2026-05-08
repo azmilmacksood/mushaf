@@ -2,10 +2,6 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 
 export type SpeechStatus = 'idle' | 'listening' | 'error' | 'unsupported';
 
-interface UseSpeechRecognitionOptions {
-  onWord: (word: string) => void;
-}
-
 // SpeechRecognition is not in the standard TS DOM lib under some configurations
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SpeechRecognitionCtor = new () => any;
@@ -16,19 +12,44 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function useSpeechRecognition({ onWord }: UseSpeechRecognitionOptions) {
+interface UseSpeechRecognitionOptions {
+  /** Called with the final transcript after the user pauses speaking */
+  onResult: (transcript: string) => void;
+  /** Silence duration (ms) before auto-stopping. Default: 1500 */
+  pauseTimeout?: number;
+}
+
+export function useSpeechRecognition({ onResult, pauseTimeout = 1500 }: UseSpeechRecognitionOptions) {
   const SpeechRecognitionAPI = getSpeechRecognitionCtor();
   const [status, setStatus] = useState<SpeechStatus>(
     SpeechRecognitionAPI ? 'idle' : 'unsupported'
   );
+  const [interimText, setInterimText] = useState('');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
-  const onWordRef = useRef(onWord);
-  const lastProcessedRef = useRef('');
+  const onResultRef = useRef(onResult);
+  const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finalTranscriptRef = useRef('');
 
   useEffect(() => {
-    onWordRef.current = onWord;
-  }, [onWord]);
+    onResultRef.current = onResult;
+  }, [onResult]);
+
+  const clearPauseTimer = useCallback(() => {
+    if (pauseTimerRef.current) {
+      clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    clearPauseTimer();
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setStatus('idle');
+    setInterimText('');
+    finalTranscriptRef.current = '';
+  }, [clearPauseTimer]);
 
   const start = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
@@ -42,59 +63,67 @@ export function useSpeechRecognition({ onWord }: UseSpeechRecognitionOptions) {
 
     const rec = new Ctor();
     rec.lang = 'ar-SA';
-    rec.continuous = true;
+    rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    rec.onstart = () => setStatus('listening');
-    rec.onerror = () => setStatus('error');
+    rec.onstart = () => {
+      setStatus('listening');
+      setInterimText('');
+      finalTranscriptRef.current = '';
+    };
+
+    rec.onerror = () => {
+      clearPauseTimer();
+      setStatus('error');
+      setInterimText('');
+    };
+
     rec.onend = () => {
+      clearPauseTimer();
+      const transcript = finalTranscriptRef.current.trim();
+      if (transcript) {
+        onResultRef.current(transcript);
+      }
+      finalTranscriptRef.current = '';
       setStatus('idle');
-      lastProcessedRef.current = '';
+      setInterimText('');
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     rec.onresult = (event: any) => {
-      // Collect full transcript from all results so far
-      let fullTranscript = '';
+      let final = '';
+      let interim = '';
       for (let i = 0; i < event.results.length; i++) {
-        fullTranscript += event.results[i][0].transcript;
-      }
-
-      // Find new words since last processed transcript
-      const newText = fullTranscript.slice(lastProcessedRef.current.length).trim();
-      if (!newText) return;
-
-      const words = newText.split(/\s+/).filter(Boolean);
-      words.forEach((w: string) => onWordRef.current(w));
-
-      // Update last processed to final results only
-      let finalTranscript = '';
-      for (let i = 0; i < event.results.length; i++) {
+        const text = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscript += event.results[i][0].transcript;
+          final += text;
+        } else {
+          interim += text;
         }
       }
-      lastProcessedRef.current = finalTranscript;
+
+      finalTranscriptRef.current = final;
+      setInterimText(final + interim);
+
+      // Reset pause timer on every new result — auto-stop after silence
+      clearPauseTimer();
+      pauseTimerRef.current = setTimeout(() => {
+        recognitionRef.current?.stop();
+      }, pauseTimeout);
     };
 
     recognitionRef.current = rec;
     rec.start();
-  }, []);
-
-  const stop = useCallback(() => {
-    recognitionRef.current?.stop();
-    recognitionRef.current = null;
-    lastProcessedRef.current = '';
-    setStatus('idle');
-  }, []);
+  }, [clearPauseTimer, pauseTimeout]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      clearPauseTimer();
       recognitionRef.current?.stop();
     };
-  }, []);
+  }, [clearPauseTimer]);
 
-  return { status, start, stop };
+  return { status, interimText, start, stop };
 }

@@ -71,22 +71,21 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
   }, []);
 
   // Voice search
-  const voiceTranscript = useRef('');
   const speech = useSpeechRecognition({
-    onWord: (word) => {
-      voiceTranscript.current += (voiceTranscript.current ? ' ' : '') + word;
-      setSearchQuery(voiceTranscript.current);
+    onResult: (transcript) => {
+      setSearchQuery(transcript);
+      handleSearch(transcript);
     },
+    pauseTimeout: 1500,
   });
 
   const toggleVoiceSearch = useCallback(() => {
     if (speech.status === 'listening') {
       speech.stop();
-      if (voiceTranscript.current.trim()) {
-        handleSearch(voiceTranscript.current.trim());
-      }
     } else {
-      voiceTranscript.current = '';
+      setSearchQuery('');
+      setSearchResults([]);
+      setSearchTotal(0);
       speech.start();
     }
   }, [speech, handleSearch]);
@@ -130,10 +129,11 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           <div className="relative">
             <input
               type="text"
-              value={searchQuery}
+              value={speech.status === 'listening' ? speech.interimText : searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
-              placeholder="Search Quran…"
+              placeholder={speech.status === 'listening' ? 'Listening…' : 'Search Quran…'}
+              readOnly={speech.status === 'listening'}
               className="w-full text-sm rounded-xl pl-9 pr-8 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
