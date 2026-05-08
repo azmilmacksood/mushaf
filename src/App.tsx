@@ -150,8 +150,6 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
-            onSwipeDown={() => setSidebarOpen(true)}
-            onSwipeUp={() => setRightPanelOpen(true)}
           />
         </main>
       </div>
@@ -198,8 +196,6 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
-            onSwipeDown={() => setSidebarOpen(true)}
-            onSwipeUp={() => setRightPanelOpen(true)}
           />
         </main>
 
@@ -242,6 +238,28 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
         />
       </div>
+
+      {/* Mobile FABs — always visible, toggle panels */}
+      <button
+        className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-purple-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        style={{ left: 'max(1rem, env(safe-area-inset-left, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+        onClick={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
+        aria-label="Surah selection"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <button
+        className="lg:hidden fixed z-50 w-12 h-12 rounded-full bg-purple-800 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        style={{ right: 'max(1rem, env(safe-area-inset-right, 0px))', bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+        onClick={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
+        aria-label="Translation & Tafsir"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </button>
 
       </div>
     </div>

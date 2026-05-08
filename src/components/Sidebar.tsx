@@ -125,12 +125,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
 
       <aside
         className={[
-          'z-40 left-0 bg-white border-r border-gray-200 flex flex-col shrink-0 min-h-0',
+          'z-40 left-0 bg-white dark:bg-stone-800 border-r border-gray-200 dark:border-stone-700 flex flex-col shrink-0 min-h-0',
           'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:transition-transform max-lg:duration-200',
           'lg:top-0 lg:h-full',
           open ? 'max-lg:translate-x-0 max-lg:w-full max-lg:right-0' : 'max-lg:-translate-x-full max-lg:w-full max-lg:right-0',
         ].join(' ')}
         dir="ltr"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* Header */}
         <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors" onClick={onToggleCollapse}>

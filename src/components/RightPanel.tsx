@@ -86,6 +86,8 @@ export function RightPanel({
   onTabShown,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
+  const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
+  const resourceSelectorRef = useRef<HTMLDivElement>(null);
 
   // Switch tab when parent requests it (e.g. after bookmarking from context menu)
   useEffect(() => {
@@ -94,6 +96,18 @@ export function RightPanel({
       onTabShown?.();
     }
   }, [requestedTab, onTabShown]);
+
+  // Close resource selector when clicking outside
+  useEffect(() => {
+    if (!resourceSelectorOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (resourceSelectorRef.current && !resourceSelectorRef.current.contains(e.target as Node)) {
+        setResourceSelectorOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [resourceSelectorOpen]);
 
   const [selectedResources, setSelectedResources] = useState<string[]>(() => {
     try {
@@ -275,12 +289,13 @@ export function RightPanel({
 
       <aside
         className={[
-          'z-40 bg-white border-l border-gray-200 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          // Mobile: grid child, hidden when not open
-          open ? 'max-lg:flex' : 'max-lg:hidden',
+          'z-40 bg-white dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
+          // Mobile: fixed fullscreen overlay
+          open ? 'max-lg:flex max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:border-0' : 'max-lg:hidden',
           'lg:flex lg:h-full',
         ].join(' ')}
         dir="ltr"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* Resize handle (desktop only, not when fullscreen) */}
         {!fullscreen && (
@@ -405,59 +420,74 @@ export function RightPanel({
           </div>
         )}
 
-        {/* Resource selector — multi-select checkboxes */}
+        {/* Resource selector — collapsible */}
         {tab === 'verses' && (
-          <div className="px-3 py-2 border-b border-gray-100 shrink-0">
-            <div className="max-h-48 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded bg-white dark:bg-stone-700 p-1.5 space-y-0.5">
-              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
-              {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
-                const key = `translation:${t.id}`;
-                const isChecked = selectedResources.includes(key);
-                return (
-                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleResource(key)}
-                      className="w-3 h-3 accent-purple-600"
-                    />
-                    <span className="truncate">{t.name}</span>
-                  </label>
-                );
-              })}
-              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
-              {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
-                const key = `tafsir:${t.id}`;
-                const isChecked = selectedResources.includes(key);
-                return (
-                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleResource(key)}
-                      className="w-3 h-3 accent-purple-600"
-                    />
-                    <span className="truncate">{t.name}</span>
-                  </label>
-                );
-              })}
-              <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
-              {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
-                const key = `tafsir:${t.id}`;
-                const isChecked = selectedResources.includes(key);
-                return (
-                  <label key={key} className="flex items-center gap-1.5 text-[10px] cursor-pointer px-1 py-0.5 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleResource(key)}
-                      className="w-3 h-3 accent-purple-600"
-                    />
-                    <span className="truncate">{t.name}</span>
-                  </label>
-                );
-              })}
-            </div>
+          <div ref={resourceSelectorRef} className="px-3 py-2 border-b border-gray-100 shrink-0 relative">
+            <button
+              onClick={() => setResourceSelectorOpen((o) => !o)}
+              className="w-full flex items-center justify-between text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 rounded px-2.5 py-1.5"
+            >
+              <span className="truncate">
+                {selectedResources.length === 0
+                  ? 'Select translations/tafsir…'
+                  : `${selectedResources.length} selected`}
+              </span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 transition-transform ${resourceSelectorOpen ? 'rotate-180' : ''}`}>
+                <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 011.06 0L10 11.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 9.28a.75.75 0 010-1.06z" clipRule="evenodd" />
+              </svg>
+            </button>
+            {resourceSelectorOpen && (
+              <div className="absolute left-3 right-3 top-full mt-1 z-50 max-h-60 overflow-y-auto border border-gray-200 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-700 p-2 space-y-0.5 shadow-lg">
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1">Translations</p>
+                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
+                  const key = `translation:${t.id}`;
+                  const isChecked = selectedResources.includes(key);
+                  return (
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleResource(key)}
+                        className="w-3.5 h-3.5 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (English)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
+                  const key = `tafsir:${t.id}`;
+                  const isChecked = selectedResources.includes(key);
+                  return (
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleResource(key)}
+                        className="w-3.5 h-3.5 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+                <p className="text-[9px] font-semibold text-gray-400 uppercase px-1 pt-1">Tafsir (Classical Arabic)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
+                  const key = `tafsir:${t.id}`;
+                  const isChecked = selectedResources.includes(key);
+                  return (
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleResource(key)}
+                        className="w-3.5 h-3.5 accent-purple-600"
+                      />
+                      <span className="truncate">{t.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
