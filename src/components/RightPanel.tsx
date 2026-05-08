@@ -608,6 +608,18 @@ export function RightPanel({
                         })}
                       </div>
                     </div>
+                    {selectedVerse && (
+                      <>
+                        <p className="font-arabic text-base leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words mt-1.5" dir="rtl">
+                          {selectedVerse.textUthmani}
+                        </p>
+                        {selectedVerse.translation && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed break-words">
+                            {stripHtml(selectedVerse.translation)}
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
                 );
               })()}
