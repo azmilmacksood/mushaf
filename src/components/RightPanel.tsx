@@ -1101,23 +1101,8 @@ function BookmarksList({
         const isSelected = b.verseKey === selectedVerseKey;
 
         return (
-          <div
-            key={b.verseKey}
-            className="px-3 py-3 cursor-pointer"
-            onDoubleClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}
-            onTouchStart={(e) => {
-              const timer = setTimeout(() => {
-                onDoubleClickVerse?.(b.pageNumber, b.verseKey);
-              }, 500);
-              (e.currentTarget as HTMLElement).dataset.longPressTimer = String(timer);
-            }}
-            onTouchEnd={(e) => {
-              clearTimeout(Number((e.currentTarget as HTMLElement).dataset.longPressTimer));
-            }}
-            onTouchMove={(e) => {
-              clearTimeout(Number((e.currentTarget as HTMLElement).dataset.longPressTimer));
-            }}
-          >            <div className="flex items-center justify-between mb-1.5">
+          <div key={b.verseKey} className="px-3 py-3">
+            <div className="flex items-center justify-between mb-1.5">
               <button
                 onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
                 className="text-xs font-semibold px-2 py-0.5 rounded-full hover:opacity-80 transition-colors"
@@ -1126,51 +1111,58 @@ function BookmarksList({
               >
                 {surahName} · Ayah {ayahNum}
               </button>
-              {isSelected ? (
-                <div className="flex items-center gap-1">
-                  {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
-                    const { hex, label } = BOOKMARK_COLORS[color];
-                    const isActive = bmColor === color;
-                    return (
-                      <button
-                        key={color}
-                        onClick={() => {
-                          if (isActive) {
-                            onToggleBookmark(b);
-                          } else {
-                            onSetBookmarkColor?.(b.verseKey, color);
-                          }
-                        }}
-                        className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
-                        style={{ color: hex }}
-                        title={label}
-                      >
-                        <BookmarkIcon filled={isActive} />
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
+              <div className="flex items-center gap-1">
+                {isSelected && (Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
+                  const { hex, label } = BOOKMARK_COLORS[color];
+                  const isActive = bmColor === color;
+                  return (
+                    <button
+                      key={color}
+                      onClick={() => {
+                        if (isActive) {
+                          onToggleBookmark(b);
+                        } else {
+                          onSetBookmarkColor?.(b.verseKey, color);
+                        }
+                      }}
+                      className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
+                      style={{ color: hex }}
+                      title={label}
+                    >
+                      <BookmarkIcon filled={isActive} />
+                    </button>
+                  );
+                })}
+                {!isSelected && (
+                  <button
+                    onClick={() => onToggleBookmark(b)}
+                    title="Remove bookmark"
+                    className="p-1 rounded hover:opacity-70 transition-colors"
+                    style={{ color: BOOKMARK_COLORS[bmColor].hex }}
+                  >
+                    <BookmarkIcon filled={true} />
+                  </button>
+                )}
                 <button
-                  onClick={() => onToggleBookmark(b)}
-                  title="Remove bookmark"
-                  className="p-1 rounded hover:opacity-70 transition-colors"
-                  style={{ color: BOOKMARK_COLORS[bmColor].hex }}
+                  onClick={() => onDoubleClickVerse?.(b.pageNumber, b.verseKey)}
+                  title="Open in Mushaf"
+                  className="p-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors"
                 >
-                  <BookmarkIcon filled={true} />
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                    <path fillRule="evenodd" d="M3 4.25A2.25 2.25 0 015.25 2h5.5A2.25 2.25 0 0113 4.25v2a.75.75 0 01-1.5 0v-2a.75.75 0 00-.75-.75h-5.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 00.75-.75v-2a.75.75 0 011.5 0v2A2.25 2.25 0 0110.75 18h-5.5A2.25 2.25 0 013 15.75V4.25z" clipRule="evenodd" />
+                    <path fillRule="evenodd" d="M6 10a.75.75 0 01.75-.75h9.546l-1.048-.943a.75.75 0 111.004-1.114l2.5 2.25a.75.75 0 010 1.114l-2.5 2.25a.75.75 0 11-1.004-1.114l1.048-.943H6.75A.75.75 0 016 10z" clipRule="evenodd" />
+                  </svg>
                 </button>
-              )}
+              </div>
             </div>
-            <div onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)} className="hover:opacity-80 transition-opacity">
-              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
-                {b.textUthmani}
+            <p className="font-arabic text-[1.125em] leading-loose text-gray-800 mb-1.5 break-words" dir="rtl">
+              {b.textUthmani}
+            </p>
+            {b.translation && (
+              <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
+                {stripHtml(b.translation)}
               </p>
-              {b.translation && (
-                <p className="text-[0.9375em] text-gray-600 leading-relaxed break-words">
-                  {stripHtml(b.translation)}
-                </p>
-              )}
-            </div>
+            )}
           </div>
         );
       })}
