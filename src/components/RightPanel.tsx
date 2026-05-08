@@ -381,7 +381,7 @@ export function RightPanel({
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            <span className="text-emerald-500">✦</span> AI
+            <svg className="w-3.5 h-3.5 text-emerald-500 inline" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L13.09 8.26L18 6L14.74 10.91L21 12L14.74 13.09L18 18L13.09 15.74L12 22L10.91 15.74L6 18L9.26 13.09L3 12L9.26 10.91L6 6L10.91 8.26L12 2Z"/></svg> AI
           </button>
         </div>
 
