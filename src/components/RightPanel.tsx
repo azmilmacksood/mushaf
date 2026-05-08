@@ -545,8 +545,8 @@ export function RightPanel({
         >
           {tab === 'ai' ? (
             <AiChat
-              verseKey={selectedVerseKey ?? activeVerseKey}
-              verseText={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.text}
+              verseKey={(selectedVerseKey ?? activeVerseKey) || undefined}
+              verseText={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.textUthmani}
               translation={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.translation}
             />
           ) : tab === 'bookmarks' ? (
