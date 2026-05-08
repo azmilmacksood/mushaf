@@ -298,8 +298,8 @@ body {
   }
 }
 
-/* Mobile-only: remove chrome for edge-to-edge Mushaf */
-@media (max-width: 767px) {
+/* Below desktop: remove chrome for edge-to-edge Mushaf (same as mobile) */
+@media (max-width: 1279px) {
   .mushaf-font-page {
     padding: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
