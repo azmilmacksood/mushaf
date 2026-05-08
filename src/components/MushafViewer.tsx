@@ -10,6 +10,7 @@ interface MushafViewerProps {
   pageWords: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  activeSurahName?: string;
   isBookmarked?: (verseKey: string) => boolean;
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
@@ -24,6 +25,7 @@ export function MushafViewer({
   pageWords,
   activeVerseKey,
   selectedVerseKey,
+  activeSurahName,
   isBookmarked,
   getBookmarkColor,
   onPageChange,
@@ -90,6 +92,15 @@ export function MushafViewer({
     }
   }, [goPrev, goNext]);
 
+  // Compute juz from page number
+  const juzNumber = (() => {
+    const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
+    for (let j = JUZ_START_PAGES.length; j >= 1; j--) {
+      if (currentPage >= JUZ_START_PAGES[j - 1]) return j;
+    }
+    return 1;
+  })();
+
   return (
     <div
       ref={containerRef}
@@ -97,6 +108,12 @@ export function MushafViewer({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
+      {/* Mobile top info bar */}
+      <div className="lg:hidden flex items-center justify-between w-full px-4 py-2 text-xs text-gray-500 dark:text-gray-400 shrink-0">
+        <span className="font-medium text-emerald-700 dark:text-emerald-400">{activeSurahName ?? ''}</span>
+        <span>Juz {juzNumber}</span>
+      </div>
+
       <div className="flex-1 min-h-0 flex items-center justify-center w-full">
         {/* Mushaf page */}
         <div className="mushaf-font-page__container flex-1 min-w-0" dir="rtl">
@@ -111,6 +128,27 @@ export function MushafViewer({
             onVerseLongPress={onVerseLongPress}
           />
         </div>
+      </div>
+
+      {/* Mobile bottom navigation */}
+      <div className="lg:hidden flex items-center justify-between w-full px-4 py-2 shrink-0">
+        <button
+          onClick={goNext}
+          disabled={currentPage >= TOTAL_PAGES}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg disabled:opacity-30 transition-colors"
+        >
+          <span>▶</span> Next
+        </button>
+        <span className="text-sm font-semibold text-gray-600 dark:text-gray-300">
+          {currentPage} / {TOTAL_PAGES}
+        </span>
+        <button
+          onClick={goPrev}
+          disabled={currentPage <= 1}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg disabled:opacity-30 transition-colors"
+        >
+          Prev <span>◀</span>
+        </button>
       </div>
 
     </div>

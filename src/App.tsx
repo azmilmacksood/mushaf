@@ -145,6 +145,7 @@ function App() {
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            activeSurahName={activeSurah?.englishName}
             isBookmarked={isBookmarked}
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
@@ -191,6 +192,7 @@ function App() {
             pageWords={pageWords}
             activeVerseKey={chapterAudio.activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            activeSurahName={activeSurah?.englishName}
             isBookmarked={isBookmarked}
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
