@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import Markdown from 'react-markdown';
 
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 
@@ -91,7 +92,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
-            <p className="whitespace-pre-wrap">{msg.content}</p>
+          <div className="prose prose-xs dark:prose-invert max-w-none"><Markdown>{msg.content}</Markdown></div>
           </div>
         ))}
         {loading && (
