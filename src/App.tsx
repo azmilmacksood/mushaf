@@ -233,7 +233,7 @@ function App() {
           fullscreen={rightPanelFullscreen}
           onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
-          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
+          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); setRightPanelCollapsed(true); }}
           width={rightPanelWidth}
           onWidthChange={setRightPanelWidth}
           getNote={verseNotes.getNote}
