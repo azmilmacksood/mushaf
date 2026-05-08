@@ -544,11 +544,19 @@ export function RightPanel({
           onTouchEnd={handleTouchEnd}
         >
           {tab === 'ai' ? (
-            <AiChat
-              verseKey={(selectedVerseKey ?? activeVerseKey) || undefined}
-              verseText={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.textUthmani}
-              translation={verses.find(v => v.verseKey === (selectedVerseKey ?? activeVerseKey))?.translation}
-            />
+            (() => {
+              const vk = (selectedVerseKey ?? activeVerseKey) || undefined;
+              const surahNum = vk ? Number(vk.split(':')[0]) : verses.length > 0 ? Number(verses[0].verseKey.split(':')[0]) : undefined;
+              const surah = surahNum ? surahs.find(s => s.number === surahNum) : undefined;
+              return (
+                <AiChat
+                  verseKey={vk}
+                  verseText={verses.find(v => v.verseKey === vk)?.textUthmani}
+                  translation={verses.find(v => v.verseKey === vk)?.translation}
+                  surahName={surah?.englishName}
+                />
+              );
+            })()
           ) : tab === 'bookmarks' ? (
             <>
               {/* Current verse bookmark picker - only show if not already bookmarked */}

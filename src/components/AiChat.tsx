@@ -7,6 +7,7 @@ interface AiChatProps {
   verseKey?: string;
   verseText?: string;
   translation?: string;
+  surahName?: string;
 }
 
 interface ChatMessage {
@@ -14,7 +15,7 @@ interface ChatMessage {
   content: string;
 }
 
-export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
+export function AiChat({ verseKey, verseText, translation, surahName }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,7 +31,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     setInput('');
     setTypingText('');
     setIsTyping(false);
-  }, [verseKey]);
+  }, [verseKey, surahName]);
 
   // Typing animation effect
   useEffect(() => {
@@ -97,16 +98,47 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     }
   }, [sendMessage]);
 
+  // Context-aware prompt suggestions
+  const samplePrompts = verseKey
+    ? [
+        `What is the meaning of verse ${verseKey}?`,
+        `What is the historical context of verse ${verseKey}?`,
+        "Explain the Arabic words in this verse",
+        "What do scholars say in tafsir about this verse?",
+        "How does this verse relate to surrounding verses?",
+      ]
+    : surahName
+    ? [
+        `What is the main theme of Surah ${surahName}?`,
+        `Why was Surah ${surahName} revealed?`,
+        `What lessons can we learn from Surah ${surahName}?`,
+        `How does Surah ${surahName} relate to other surahs?`,
+        `Summarize the key topics in Surah ${surahName}`,
+      ]
+    : [
+        "What are the main themes of the Quran?",
+        "How many surahs are in the Quran and how are they organized?",
+        "What is the significance of Surah Al-Fatiha?",
+        "What does the Quran say about patience?",
+        "What are the most frequently mentioned prophets in the Quran?",
+      ];
+
   return (
     <div className="flex flex-col h-full">
       {/* Context indicator */}
-      {verseKey && (
+      {verseKey ? (
         <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
           <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
             Context: Verse {verseKey}
           </p>
         </div>
-      )}
+      ) : surahName ? (
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
+          <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+            Context: Surah {surahName}
+          </p>
+        </div>
+      ) : null}
 
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
@@ -118,13 +150,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
               <p className="text-xs mt-1">Ask questions about verses, tafsir, context, or meanings.</p>
             </div>
             <div className="space-y-2 px-2">
-              {[
-                "What is the meaning of this verse?",
-                "What is the historical context of this verse?",
-                "Explain the Arabic words in this verse",
-                "What do scholars say in tafsir about this verse?",
-                "How does this verse relate to surrounding verses?",
-              ].map((prompt) => (
+              {samplePrompts.map((prompt) => (
                 <button
                   key={prompt}
                   onClick={() => { sendMessage(prompt); }}
@@ -187,7 +213,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about this verse..."
+            placeholder={verseKey ? `Ask about verse ${verseKey}...` : surahName ? `Ask about Surah ${surahName}...` : "Ask about the Quran..."}
             rows={1}
             className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
