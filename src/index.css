@@ -241,6 +241,7 @@ body {
 /* Pages 1-2 (Al-Fatiha, Al-Baqarah opener) — center lines vertically */
 .mushaf-font-page--centered .mushaf-font-page__lines {
   justify-content: center;
+  height: 100%;
 }
 
 /* Individual word — matches quran.com QCF v2 sizing exactly */
