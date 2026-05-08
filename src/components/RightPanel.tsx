@@ -268,14 +268,14 @@ export function RightPanel({
   if (collapsed && !open) {
     return (
       <div
-        className="h-full bg-purple-800 flex-col items-center py-3 cursor-pointer hover:bg-purple-700 transition-colors hidden lg:flex"
+        className="h-full bg-emerald-800 flex-col items-center py-3 cursor-pointer hover:bg-emerald-700 transition-colors hidden lg:flex"
         onClick={onToggleCollapse}
         title="Expand Translation/Tafsir panel"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-white">
           <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
         </svg>
-        <span className="text-purple-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Translation / Tafsir</span>
+        <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Translation / Tafsir</span>
       </div>
     );
   }
@@ -300,7 +300,7 @@ export function RightPanel({
         {/* Resize handle (desktop only, not when fullscreen) */}
         {!fullscreen && (
           <div
-            className="hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-purple-300/50 active:bg-purple-400/60 transition-colors"
+            className="hidden lg:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-emerald-300/50 active:bg-emerald-400/60 transition-colors"
             onPointerDown={(e) => {
               e.preventDefault();
               const startX = e.clientX;
@@ -323,7 +323,7 @@ export function RightPanel({
           />
         )}
         {/* Header */}
-        <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors"
+        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors"
           onClick={() => {
             // On mobile (open via FAB), just close
             if (open) {
@@ -342,7 +342,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden lg:block p-1 rounded text-purple-200 hover:text-white transition-colors"
+              className="hidden lg:block p-1 rounded text-emerald-200 hover:text-white transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -356,10 +356,10 @@ export function RightPanel({
               )}
             </button>
             {/* Collapse arrow (desktop) */}
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-purple-200">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 max-lg:hidden text-emerald-200">
               <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
             </svg>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden text-purple-200 hover:text-white">✕</button>
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
           </div>
         </div>
 
@@ -370,7 +370,7 @@ export function RightPanel({
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors',
               tab === 'verses'
-                ? 'text-purple-700 border-b-2 border-purple-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -400,7 +400,7 @@ export function RightPanel({
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+              className="flex-1 min-w-0 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -411,7 +411,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-20 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+              className="w-20 text-xs border border-gray-200 rounded px-2 py-1.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -443,12 +443,12 @@ export function RightPanel({
                   const key = `translation:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-purple-600"
+                        className="w-3.5 h-3.5 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
@@ -459,12 +459,12 @@ export function RightPanel({
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-purple-600"
+                        className="w-3.5 h-3.5 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
@@ -475,12 +475,12 @@ export function RightPanel({
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30">
+                    <label key={key} className="flex items-center gap-1.5 text-xs cursor-pointer px-1 py-1 rounded hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleResource(key)}
-                        className="w-3.5 h-3.5 accent-purple-600"
+                        className="w-3.5 h-3.5 accent-emerald-600"
                       />
                       <span className="truncate">{t.name}</span>
                     </label>
@@ -496,7 +496,7 @@ export function RightPanel({
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-100 shrink-0">
             <button
               onClick={() => goAdjacentVerse(-1)}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded hover:bg-purple-100 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
             >
               <span>◀</span> Prev Verse
             </button>
@@ -504,7 +504,7 @@ export function RightPanel({
               <button
                 onClick={decreasePanelFont}
                 disabled={panelFontScale <= 0.7}
-                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50 transition-colors disabled:opacity-30"
+                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
                 title="Decrease font size"
               >
                 A−
@@ -512,7 +512,7 @@ export function RightPanel({
               <button
                 onClick={increasePanelFont}
                 disabled={panelFontScale >= 1.6}
-                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50 transition-colors disabled:opacity-30"
+                className="text-[10px] font-bold px-1 py-0.5 rounded border bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50 transition-colors disabled:opacity-30"
                 title="Increase font size"
               >
                 A+
@@ -522,8 +522,8 @@ export function RightPanel({
                 className={[
                   'text-[10px] font-medium px-1.5 py-0.5 rounded border transition-colors',
                   wordByWord
-                    ? 'bg-purple-100 border-purple-300 text-purple-700'
-                    : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-purple-50',
+                    ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
+                    : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-emerald-50',
                 ].join(' ')}
                 title="Word-by-word translation"
               >
@@ -532,7 +532,7 @@ export function RightPanel({
             </div>
             <button
               onClick={() => goAdjacentVerse(1)}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-purple-700 bg-purple-50 rounded hover:bg-purple-100 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 rounded hover:bg-emerald-100 transition-colors"
             >
               Next Verse <span>▶</span>
             </button>
@@ -615,7 +615,7 @@ export function RightPanel({
             </>
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
             </div>
           ) : (
             <UnifiedVerseList
@@ -813,7 +813,7 @@ function UnifiedVerseList({
             ref={(el) => { verseRefs.current[v.verseKey] = el; }}
             className={[
               'px-3 py-3 transition-colors min-w-0',
-              isActive ? 'bg-purple-50 ring-1 ring-inset ring-purple-200' : '',
+              isActive ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-200' : '',
               isSelected && !isActive ? 'bg-amber-50 ring-1 ring-inset ring-amber-300' : '',
             ].join(' ')}
           >
@@ -821,7 +821,7 @@ function UnifiedVerseList({
             <div className="flex items-center justify-between mb-1.5">
               <span className={[
                 'text-xs font-semibold px-2 py-0.5 rounded-full',
-                isSelected ? 'text-amber-800 bg-amber-100' : 'text-purple-700 bg-purple-100',
+                isSelected ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100',
               ].join(' ')}>
                 {v.verseKey}
               </span>
@@ -840,7 +840,7 @@ function UnifiedVerseList({
                   <button
                     onClick={() => onPlayFrom(v.verseKey)}
                     title="Play from this verse"
-                    className="p-1 rounded hover:bg-purple-100 text-gray-400 hover:text-purple-600 transition-colors"
+                    className="p-1 rounded hover:bg-emerald-100 text-gray-400 hover:text-emerald-600 transition-colors"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                       <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
@@ -923,7 +923,7 @@ function UnifiedVerseList({
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
                     <span className="font-arabic text-base text-gray-800">{w.textUthmani}</span>
-                    <span className="text-[9px] text-purple-600 leading-tight">{w.transliteration}</span>
+                    <span className="text-[9px] text-emerald-600 leading-tight">{w.transliteration}</span>
                     <span className="text-[9px] text-gray-500 leading-tight">{w.translation}</span>
                   </span>
                 ))}
@@ -938,7 +938,7 @@ function UnifiedVerseList({
             {isTafsir ? (
               isLoadingTafsir ? (
                 <div className="flex items-center gap-2 py-2">
-                  <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-gray-400">Loading tafsir…</span>
                 </div>
               ) : tafsir ? (
@@ -994,7 +994,7 @@ function UnifiedVerseList({
               const addText = tafsirText[cacheKey];
               return (
                 <div key={resKey} className="mt-2 pt-2 border-t border-gray-100">
-                  <p className="text-[10px] font-medium text-purple-500 mb-1">{label}</p>
+                  <p className="text-[10px] font-medium text-emerald-500 mb-1">{label}</p>
                   {addText ? (
                     <div
                       className={[
@@ -1170,7 +1170,7 @@ function TafsirTranslation({
         <select
           value={selectedLang}
           onChange={(e) => handleTranslate(e.target.value)}
-          className="text-xs border border-gray-200 rounded px-2 py-1 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-purple-400"
+          className="text-xs border border-gray-200 rounded px-2 py-1 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-emerald-400"
         >
           <option value="">Select language…</option>
           {TRANSLATION_LANGUAGES.map((l) => (
@@ -1181,7 +1181,7 @@ function TafsirTranslation({
 
       {loading && (
         <div className="flex items-center gap-2 mt-2">
-          <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-xs text-gray-500">Translating to {langName}…</span>
         </div>
       )}

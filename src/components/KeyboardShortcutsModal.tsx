@@ -22,11 +22,11 @@ export function KeyboardShortcutsModal({ open, onClose }: KeyboardShortcutsModal
         className="bg-white dark:bg-stone-800 rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-purple-800 text-white px-5 py-3 flex items-center justify-between">
+        <div className="bg-emerald-800 text-white px-5 py-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold tracking-wide">Keyboard Shortcuts</h2>
           <button
             onClick={onClose}
-            className="text-purple-200 hover:text-white p-1"
+            className="text-emerald-200 hover:text-white p-1"
             title="Close"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">

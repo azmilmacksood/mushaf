@@ -104,14 +104,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
   if (collapsed && !open) {
     return (
       <div
-        className="h-full bg-purple-800 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-purple-700 transition-colors"
+        className="h-full bg-emerald-800 flex flex-col items-center py-3 max-lg:hidden cursor-pointer hover:bg-emerald-700 transition-colors"
         onClick={onToggleCollapse}
         title="Expand Surah/Juz panel"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 text-white">
           <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
         </svg>
-        <span className="text-purple-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
+        <span className="text-emerald-200 text-xs mt-2" style={{ writingMode: 'vertical-rl' }}>Surah / Juz</span>
       </div>
     );
   }
@@ -134,13 +134,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* Header */}
-        <div className="bg-purple-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-purple-700 transition-colors" onClick={onToggleCollapse}>
+        <div className="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between shrink-0 cursor-pointer hover:bg-emerald-700 transition-colors" onClick={onToggleCollapse}>
           <h1 className="text-lg font-bold tracking-tight">Surah / Juz</h1>
           <div className="flex items-center gap-1">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 max-lg:hidden text-purple-200">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" className="w-5 h-5 max-lg:hidden text-emerald-200">
               <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
             </svg>
-            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-purple-200 hover:text-white">✕</button>
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="lg:hidden text-emerald-200 hover:text-white">✕</button>
           </div>
         </div>
 
@@ -153,7 +153,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder="Search Quran…"
-              className="w-full text-sm border border-gray-200 dark:border-stone-600 rounded-lg pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-purple-400 placeholder:text-gray-400"
+              className="w-full text-sm border border-gray-200 dark:border-stone-600 rounded-lg pl-8 pr-3 py-1.5 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-400 placeholder:text-gray-400"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
@@ -171,7 +171,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
                   'absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded transition-colors',
                   speech.status === 'listening'
                     ? 'text-red-500 animate-pulse'
-                    : 'text-gray-400 hover:text-purple-600',
+                    : 'text-gray-400 hover:text-emerald-600',
                 ].join(' ')}
                 title={speech.status === 'listening' ? 'Stop listening' : 'Voice search (Arabic)'}
               >
@@ -191,7 +191,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors',
               tab === 'surah'
-                ? 'text-purple-700 border-b-2 border-purple-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -202,7 +202,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors',
               tab === 'juz'
-                ? 'text-purple-700 border-b-2 border-purple-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -213,7 +213,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             className={[
               'flex-1 py-2.5 text-sm font-medium transition-colors flex items-center justify-center gap-1',
               tab === 'favorites'
-                ? 'text-purple-700 border-b-2 border-purple-600'
+                ? 'text-emerald-700 border-b-2 border-emerald-600'
                 : 'text-gray-500 hover:text-gray-700',
             ].join(' ')}
           >
@@ -222,7 +222,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             </svg>
             <span>Favs</span>
             {favorites.size > 0 && (
-              <span className="bg-purple-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
+              <span className="bg-emerald-600 text-white text-xs rounded-full px-1.5 leading-4">{favorites.size}</span>
             )}
           </button>
         </div>
@@ -236,7 +236,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
             <div className="p-3">
               {searchLoading ? (
                 <div className="flex items-center justify-center py-8">
-                  <div className="w-5 h-5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : (
                 <>
@@ -246,9 +246,9 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, collapsed, onC
                       <button
                         key={r.verseKey}
                         onClick={() => { handleSearchResultClick(r.verseKey); onClose(); }}
-                        className="w-full text-left p-2 rounded-lg border border-gray-100 dark:border-stone-700 hover:bg-purple-50 dark:hover:bg-purple-900/30 transition-colors"
+                        className="w-full text-left p-2 rounded-lg border border-gray-100 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
                       >
-                        <span className="text-xs font-semibold text-purple-700 dark:text-purple-300">{r.verseKey}</span>
+                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{r.verseKey}</span>
                         <p
                           className="text-xs text-gray-600 dark:text-stone-300 mt-0.5 line-clamp-2"
                           dangerouslySetInnerHTML={{ __html: r.highlightedText }}
@@ -297,18 +297,18 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
   return (
     <div className={[
       'flex items-center transition-colors',
-      isActive ? 'bg-purple-50' : 'hover:bg-gray-50',
+      isActive ? 'bg-emerald-50' : 'hover:bg-gray-50',
     ].join(' ')}>
       <button
         onClick={() => onSelect(surah)}
         className={[
           'flex items-center gap-3 px-4 py-2.5 text-left flex-1 min-w-0',
-          isActive ? 'text-purple-800' : 'text-gray-700',
+          isActive ? 'text-emerald-800' : 'text-gray-700',
         ].join(' ')}
       >
         <span className={[
           'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-          isActive ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-500',
+          isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
         ].join(' ')}>
           {surah.number}
         </span>
@@ -414,13 +414,13 @@ function JuzList({ activeJuz, onSelect }: {
               className={[
                 'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors',
                 isActive
-                  ? 'bg-purple-50 text-purple-800'
+                  ? 'bg-emerald-50 text-emerald-800'
                   : 'hover:bg-gray-50 text-gray-700',
               ].join(' ')}
             >
               <span className={[
                 'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0',
-                isActive ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-500',
+                isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-500',
               ].join(' ')}>
                 {juz}
               </span>

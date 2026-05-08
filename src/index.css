@@ -61,8 +61,8 @@ body {
   background-color: #1c1917;
 }
 
-.dark aside .bg-purple-50 {
-  background-color: #3b0764;
+.dark aside .bg-emerald-50 {
+  background-color: #022c22;
 }
 
 .dark aside .bg-amber-50 {
@@ -240,11 +240,11 @@ body {
 }
 
 .qcf-verse-group--active .qcf-word {
-  color: #7c3aed;
+  color: #047857;
 }
 
 .dark .qcf-verse-group--active .qcf-word {
-  color: #a78bfa;
+  color: #34d399;
 }
 
 .qcf-verse-group--bookmarked .qcf-word {
