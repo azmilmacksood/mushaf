@@ -285,10 +285,11 @@ body {
   .mushaf-font-page {
     /*
      * Width constrains the font size due to the Mushaf's fixed aspect ratio
-     * (15 lines, line-width = font × 17.43). Pick the smaller of height-based
-     * or width-based sizing to prevent horizontal overflow.
+     * (15 lines, line-width = font × 17.43). Also account for toolbar height
+     * (~80px) when computing height-based sizing so the Mushaf doesn't push
+     * the Surahs/Tafsir buttons off-screen.
      */
-    --mushaf-font-size: min(3.52vh, calc(98vw / 17.43));
+    --mushaf-font-size: min(calc((100vh - 80px) / 26.1), calc(98vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 98vw);
     width: 100%;
