@@ -31,8 +31,9 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     setTypingText('');
     setIsTyping(false);
   }, [verseKey]);
-
+
   const lastAssistantRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Scroll to the top of the last assistant message
@@ -56,6 +57,10 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
         clearInterval(interval);
       } else {
         setTypingText(fullText.slice(0, index));
+      }
+      // Keep scrolled to bottom as typing progresses
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
       }
     }, 15);
     return () => clearInterval(interval);
@@ -118,7 +123,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
       )}
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
         {messages.length === 0 && (
           <div className="py-6">
             <div className="text-center text-gray-400 dark:text-gray-500 mb-4">
