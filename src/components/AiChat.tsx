@@ -1,5 +1,6 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import Markdown from 'react-markdown';
+import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
+
+const Markdown = lazy(() => import('react-markdown'));
 
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 
@@ -172,7 +173,7 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
-          <div className="prose prose-sm dark:prose-invert max-w-none"><Markdown>{msg.content}</Markdown></div>
+          <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown>{msg.content}</Markdown></Suspense></div>
           </div>
         ))}
         {loading && (
@@ -188,7 +189,7 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
           <div
             className="max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200"
           >
-            <div className="prose prose-sm dark:prose-invert max-w-none"><Markdown>{typingText}</Markdown></div>
+            <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{typingText}</span>}><Markdown>{typingText}</Markdown></Suspense></div>
           </div>
         )}
         {followUps.length > 0 && !loading && !isTyping && (

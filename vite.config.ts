@@ -4,6 +4,17 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom')) return 'react-vendor';
+          if (id.includes('node_modules/react/')) return 'react-vendor';
+          if (id.includes('node_modules/react-markdown') || id.includes('node_modules/remark') || id.includes('node_modules/rehype') || id.includes('node_modules/mdast') || id.includes('node_modules/hast') || id.includes('node_modules/unified') || id.includes('node_modules/micromark') || id.includes('node_modules/vfile')) return 'markdown';
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
