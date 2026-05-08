@@ -152,6 +152,23 @@ body {
   height: var(--mushaf-line-height);
 }
 
+.mushaf-font-page__line--surah-name {
+  justify-content: center;
+  align-items: center;
+}
+
+.surah-name-glyph {
+  font-size: calc(var(--mushaf-line-height) * 0.85);
+  line-height: 1;
+  color: #374151;
+  opacity: 0.85;
+}
+
+.dark .surah-name-glyph {
+  color: #d1d5db;
+  opacity: 0.8;
+}
+
 .mushaf-font-page__line--bismillah {
   justify-content: center;
   align-items: flex-end;

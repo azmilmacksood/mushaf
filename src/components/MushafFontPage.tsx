@@ -16,6 +16,8 @@ interface MushafFontPageProps {
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
+  /** Surah number that starts on the next page with a combined header */
+  nextPageSurahStart?: number;
 }
 
 const LINES_PER_PAGE = 15;
@@ -72,6 +74,7 @@ export function MushafFontPage({
   getBookmarkColor,
   onVerseSelect,
   onVerseLongPress,
+  nextPageSurahStart,
 }: MushafFontPageProps) {
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
@@ -175,15 +178,29 @@ export function MushafFontPage({
               );
             }
             if (surahNum) {
-              // Surah name line: render as empty
+              // Surah name line: render decorative surah name banner
               return (
-                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
+                    {String.fromCharCode(surahNum)}
+                  </span>
+                </div>
               );
             }
             if (surahHeaders.bismillahLines.has(lineNum)) {
               return (
                 <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--bismillah">
                   <BismillahSvg />
+                </div>
+              );
+            }
+            // Empty line at end of page — if next page starts a new surah, show its name here
+            if (nextPageSurahStart && lineNum === LINES_PER_PAGE) {
+              return (
+                <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
+                  <span className="surah-name-glyph" style={{ fontFamily: 'surahnames' }}>
+                    {String.fromCharCode(nextPageSurahStart)}
+                  </span>
                 </div>
               );
             }

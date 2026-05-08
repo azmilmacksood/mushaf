@@ -1,6 +1,6 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { MushafFontPage } from './MushafFontPage';
-import type { QcfWordData } from '../api/quran';
+import type { QcfWordData, SurahMeta } from '../api/quran';
 
 const TOTAL_PAGES = 604;
 
@@ -11,6 +11,7 @@ interface MushafViewerProps {
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   activeSurahName?: string;
+  surahs: SurahMeta[];
   isBookmarked?: (verseKey: string) => boolean;
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
@@ -28,6 +29,7 @@ export function MushafViewer({
   activeVerseKey,
   selectedVerseKey,
   activeSurahName,
+  surahs,
   isBookmarked,
   getBookmarkColor,
   onPageChange,
@@ -39,6 +41,20 @@ export function MushafViewer({
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Detect if the next page starts a surah with a combined header
+  // (surah name on this page's last line, bismillah on next page's first line)
+  const nextPageSurahStart = useMemo(() => {
+    if (surahs.length === 0 || currentPage >= TOTAL_PAGES) return undefined;
+    const nextPage = currentPage + 1;
+    const surah = surahs.find(s => s.pages[0] === nextPage);
+    if (!surah) return undefined;
+    // Check if the current page's last line is empty (surah name line)
+    // by seeing if any words exist on line 15 of the current page
+    const hasLine15Content = pageWords.some(w => w.lineNumber === 15);
+    if (!hasLine15Content) return surah.number;
+    return undefined;
+  }, [surahs, currentPage, pageWords]);
 
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
@@ -157,6 +173,7 @@ export function MushafViewer({
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
+            nextPageSurahStart={nextPageSurahStart}
           />
         </div>
       </div>
