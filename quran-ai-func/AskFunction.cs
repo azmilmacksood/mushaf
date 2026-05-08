@@ -29,6 +29,14 @@ public class AskFunction
         - Use the verse context provided (if any) to give specific, relevant answers.
         - Cite verse references (Surah:Ayah) when appropriate.
         - Be concise, respectful, and scholarly in tone.
+
+        IMPORTANT: After your answer, you MUST include exactly 3 follow-up question suggestions.
+        Format them at the very end of your response on separate lines, each prefixed with ">>>FOLLOWUP:" (no space after the colon).
+        These should be natural follow-up questions the user might want to ask based on your answer.
+        Example format:
+        >>>FOLLOWUP:What other verses discuss this theme?
+        >>>FOLLOWUP:How do different scholars interpret this differently?
+        >>>FOLLOWUP:What is the linguistic significance of the key word here?
         """;
 
     public AskFunction(ILoggerFactory loggerFactory, ChatClient chatClient)
@@ -85,11 +93,32 @@ public class AskFunction
         try
         {
             var completion = await _chatClient.CompleteChatAsync(messages);
-            var answer = completion.Value.Content[0].Text;
+            var rawAnswer = completion.Value.Content[0].Text;
+
+            // Parse follow-up suggestions from the response
+            var lines = rawAnswer.Split('\n');
+            var followUps = new List<string>();
+            var answerLines = new List<string>();
+
+            foreach (var line in lines)
+            {
+                if (line.TrimStart().StartsWith(">>>FOLLOWUP:"))
+                {
+                    var followUp = line.TrimStart().Substring(">>>FOLLOWUP:".Length).Trim();
+                    if (!string.IsNullOrEmpty(followUp))
+                        followUps.Add(followUp);
+                }
+                else
+                {
+                    answerLines.Add(line);
+                }
+            }
+
+            var answer = string.Join('\n', answerLines).TrimEnd();
 
             var response = req.CreateResponse(HttpStatusCode.OK);
             response.Headers.Add("Content-Type", "application/json");
-            await response.WriteStringAsync(JsonSerializer.Serialize(new { answer }));
+            await response.WriteStringAsync(JsonSerializer.Serialize(new { answer, followUps }));
             return response;
         }
         catch (Exception ex)

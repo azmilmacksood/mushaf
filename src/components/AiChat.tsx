@@ -18,6 +18,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [followUps, setFollowUps] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
     setInput('');
     setMessages(prev => [...prev, { role: 'user', content: question }]);
     setLoading(true);
+    setFollowUps([]);
 
     try {
       const res = await fetch(AI_FUNCTION_URL, {
@@ -48,6 +50,9 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
 
       const data = await res.json();
       setMessages(prev => [...prev, { role: 'assistant', content: data.answer }]);
+      if (data.followUps && data.followUps.length > 0) {
+        setFollowUps(data.followUps);
+      }
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I was unable to process your question. Please try again.' }]);
     } finally {
@@ -121,6 +126,19 @@ export function AiChat({ verseKey, verseText, translation }: AiChatProps) {
               <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
               <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
+          </div>
+        )}
+        {followUps.length > 0 && !loading && (
+          <div className="space-y-1.5 pt-2">
+            {followUps.map((prompt) => (
+              <button
+                key={prompt}
+                onClick={() => { setInput(prompt); }}
+                className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
+              >
+                {prompt}
+              </button>
+            ))}
           </div>
         )}
         <div ref={messagesEndRef} />
