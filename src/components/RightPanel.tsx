@@ -569,8 +569,7 @@ export function RightPanel({
                   <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
                     <div className="flex items-center justify-between">
                       <span
-                        className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={{ color: '#047857', backgroundColor: '#04785720' }}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30"
                       >
                         {surahName} · Ayah {ayahNum}
                       </span>
@@ -938,14 +937,14 @@ function UnifiedVerseList({
               <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-center" dir="rtl">
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
-                    <span className="font-arabic text-[1em] text-gray-800">{w.textUthmani}</span>
-                    <span className="text-[0.5625em] text-emerald-600 leading-tight">{w.transliteration}</span>
-                    <span className="text-[0.5625em] text-gray-500 leading-tight">{w.translation}</span>
+                    <span className="font-arabic text-[1em] text-gray-800 dark:text-gray-200">{w.textUthmani}</span>
+                    <span className="text-[0.5625em] text-emerald-600 dark:text-emerald-400 leading-tight">{w.transliteration}</span>
+                    <span className="text-[0.5625em] text-gray-500 dark:text-gray-400 leading-tight">{w.translation}</span>
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="font-arabic text-[1em] leading-loose text-gray-800 mb-2 break-words overflow-hidden" dir="rtl">
+              <p className="font-arabic text-[1em] leading-loose text-gray-800 dark:text-gray-200 mb-2 break-words overflow-hidden" dir="rtl">
                 {v.textUthmani}
               </p>
             )}
@@ -1244,11 +1243,11 @@ function TafsirTranslation({
       )}
 
       {cached && !loading && (
-        <div className="mt-2 bg-blue-50 rounded-lg p-3 border border-blue-100">
-          <p className="text-[10px] font-semibold text-blue-600 uppercase tracking-wide mb-1.5">
+        <div className="mt-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-100 dark:border-blue-800">
+          <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-1.5">
             {langName} Translation
           </p>
-          <div className="text-sm text-gray-700 leading-relaxed space-y-2" dir="ltr">
+          <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed space-y-2" dir="ltr">
             {cached.map((block, i) => (
               <p key={i} style={{ whiteSpace: 'pre-wrap' }}>{block}</p>
             ))}
