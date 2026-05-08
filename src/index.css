@@ -158,13 +158,15 @@ body {
 }
 
 .mushaf-font-page__line--bismillah svg {
-  height: calc(var(--mushaf-line-height) * 0.55);
+  height: calc(var(--mushaf-line-height) * 0.85);
   width: auto;
-  color: #6b7280;
+  color: #374151;
+  opacity: 0.8;
 }
 
 .dark .mushaf-font-page__line--bismillah svg {
-  color: #9ca3af;
+  color: #d1d5db;
+  opacity: 0.7;
 }
 
 .surah-header__bismillah svg {
