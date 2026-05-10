@@ -181,13 +181,13 @@ export function MushafViewer({
       </div>
 
       {/* Mobile bottom toolbar — info + navigation */}
-      <div className="xl:hidden flex items-center justify-between w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
-        {/* Surah name + Juz info */}
-        <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 pl-2 min-w-0 truncate">
+      <div className="xl:hidden relative flex items-center justify-center w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
+        {/* Surah name + Juz info — left aligned */}
+        <span className="absolute left-2 text-[11px] font-medium text-gray-500 dark:text-gray-400 pl-1 max-w-[35%] truncate">
           {activeSurahName ?? ''} · Juz {juzNumber}.{juzFraction}
         </span>
 
-        {/* Page navigation */}
+        {/* Page navigation — centered */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={goNext}
@@ -214,10 +214,10 @@ export function MushafViewer({
           </button>
         </div>
 
-        {/* Settings button */}
+        {/* Settings button — right aligned */}
         <button
           onClick={onToggleSettings}
-          className="p-1.5 pr-2 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors shrink-0"
+          className="absolute right-2 p-1.5 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors"
           aria-label="Settings"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
