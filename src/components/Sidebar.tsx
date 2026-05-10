@@ -149,6 +149,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           // Mobile: bottom sheet sliding up
           'max-xl:fixed max-xl:left-0 max-xl:right-0 max-xl:bottom-0 max-xl:transition-[transform,height] max-xl:duration-300 max-xl:ease-out',
           'max-xl:rounded-t-2xl max-xl:shadow-[0_-4px_20px_rgba(0,0,0,0.15)]',
+          sheetHeight ? '' : 'max-xl:max-h-[85dvh]',
           // Desktop: left sidebar
           'xl:left-0 xl:top-0 xl:h-full xl:border-r xl:border-gray-200 xl:dark:border-stone-700',
           open ? 'max-xl:translate-y-0' : 'max-xl:translate-y-full',
@@ -156,7 +157,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
         dir="ltr"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          ...(sheetHeight ? { height: `${sheetHeight}px`, maxHeight: '95dvh' } : { maxHeight: '85dvh' }),
+          ...(sheetHeight ? { height: `${sheetHeight}px`, maxHeight: '95dvh' } : {}),
         }}
       >
         {/* Drag handle (mobile bottom sheet — drag to resize or dismiss) */}
