@@ -156,23 +156,12 @@ export function MushafViewer({
         </div>
       </div>
 
-      {/* Mobile bottom toolbar — tafsir (left), surah info (center), settings (right) */}
-      <div className="xl:hidden grid grid-cols-[40px_1fr_40px] items-center w-full px-1 shrink-0 h-8 pb-[env(safe-area-inset-bottom,0px)]">
-        {/* Tafsir — left */}
-        <button
-          onClick={onTogglePanel}
-          className="p-1 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors justify-self-start"
-          aria-label="Translation & Tafsir"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
-        </button>
-
-        {/* Surah info — centered, tappable to open sidebar */}
+      {/* Mobile bottom toolbar — surah info (left), settings (right) */}
+      <div className="xl:hidden flex items-center justify-between w-full px-2 shrink-0 h-8 pb-[env(safe-area-inset-bottom,0px)]">
+        {/* Surah info — left, tappable to open sidebar */}
         <button
           onClick={onToggleSidebar}
-          className="text-[10px] font-medium text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 truncate text-center transition-colors"
+          className="text-[10px] font-medium text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 truncate text-left transition-colors"
         >
           Surah {activeSurahName ?? ''} · Juz {juzNumber} · {juzFraction}/8
         </button>
@@ -180,7 +169,7 @@ export function MushafViewer({
         {/* Settings — right */}
         <button
           onClick={onToggleSettings}
-          className="p-1 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors justify-self-end"
+          className="p-1 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors"
           aria-label="Settings"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
