@@ -165,8 +165,18 @@ export function MushafFontPage({
             const surahNum = surahHeaders.headers.get(lineNum);
             const combinedSurah = surahHeaders.combinedHeaders.get(lineNum);
             if (combinedSurah) {
-              // Combined header: show only bismillah (skip for Al-Fatiha and At-Tawbah)
-              if (combinedSurah === 1 || combinedSurah === 9) {
+              // Combined header: show surah name for Tawbah (no bismillah), bismillah for others
+              if (combinedSurah === 9) {
+                return (
+                  <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--surah-name">
+                    <span className="surah-name-glyph" style={{ fontFamily: 'surahnames', direction: 'ltr' }}>
+                      <span>{String(combinedSurah).padStart(3, '0')}</span>
+                      <span>surah</span>
+                    </span>
+                  </div>
+                );
+              }
+              if (combinedSurah === 1) {
                 return (
                   <div key={lineNum} className="mushaf-font-page__line mushaf-font-page__line--empty" />
                 );
