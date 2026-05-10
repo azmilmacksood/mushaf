@@ -132,6 +132,10 @@ export function MushafViewer({
     return Math.min(eighth, 8);
   })();
 
+  // Compute hizb number and quarter within hizb from juz fraction
+  const hizbNumber = (juzNumber - 1) * 2 + (juzFraction <= 4 ? 1 : 2);
+  const hizbQuarter = juzFraction <= 4 ? juzFraction : juzFraction - 4;
+
   return (
     <div
       ref={containerRef}
@@ -176,6 +180,10 @@ export function MushafViewer({
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
             nextPageSurahStart={nextPageSurahStart}
+            surahName={activeSurahName}
+            juzNumber={juzNumber}
+            hizbNumber={hizbNumber}
+            hizbQuarter={hizbQuarter}
           />
         </div>
       </div>

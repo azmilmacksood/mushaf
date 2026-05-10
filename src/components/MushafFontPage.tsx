@@ -18,6 +18,14 @@ interface MushafFontPageProps {
   onVerseLongPress?: (verseKey: string) => void;
   /** Surah number that starts on the next page with a combined header */
   nextPageSurahStart?: number;
+  /** Surah name for the page header */
+  surahName?: string;
+  /** Juz number for the page header */
+  juzNumber?: number;
+  /** Hizb number (1-60) for the page footer */
+  hizbNumber?: number;
+  /** Quarter within hizb (1-4) for the page footer */
+  hizbQuarter?: number;
 }
 
 const LINES_PER_PAGE = 15;
@@ -65,6 +73,13 @@ function groupByVerse(words: QcfWordData[]): { verseKey: string; words: QcfWordD
  * Words are grouped by line_number to reconstruct the exact Mushaf layout.
  * No custom surah headers — empty lines are left empty as in the original Mushaf.
  */
+// Format hizb quarter for footer display
+function formatHizbQuarter(hizbNumber: number, quarter: number): string {
+  const quarterSymbols = ['', '¼', '½', '¾'];
+  if (quarter === 1) return `Hizb ${hizbNumber}`;
+  return `${quarterSymbols[quarter - 1]} Hizb ${hizbNumber}`;
+}
+
 export function MushafFontPage({
   pageNumber,
   words,
@@ -75,6 +90,10 @@ export function MushafFontPage({
   onVerseSelect,
   onVerseLongPress,
   nextPageSurahStart,
+  surahName,
+  juzNumber,
+  hizbNumber,
+  hizbQuarter,
 }: MushafFontPageProps) {
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
@@ -157,6 +176,16 @@ export function MushafFontPage({
       data-page={pageNumber}
       style={{ visibility: fontReady ? 'visible' : 'hidden' }}
     >
+      {/* Mushaf page header — Surah name (right) + Juz (left) */}
+      {!isCenteredPage && surahName && (
+        <div className="mushaf-page-header">
+          <span className="mushaf-page-header__juz">
+            {juzNumber != null ? `Juz ${juzNumber}` : ''}
+          </span>
+          <span className="mushaf-page-header__surah">{surahName}</span>
+        </div>
+      )}
+
       <div className="mushaf-font-page__lines">
         {lineNumbers.map((lineNum) => {
           const lineWords = lines.get(lineNum);
@@ -262,6 +291,16 @@ export function MushafFontPage({
           );
         })}
       </div>
+
+      {/* Mushaf page footer — Hizb quarter (left) + Page number (right) */}
+      {!isCenteredPage && (
+        <div className="mushaf-page-footer">
+          <span className="mushaf-page-footer__hizb">
+            {hizbNumber != null && hizbQuarter != null ? formatHizbQuarter(hizbNumber, hizbQuarter) : ''}
+          </span>
+          <span className="mushaf-page-footer__page">{pageNumber}</span>
+        </div>
+      )}
     </div>
   );
 }
