@@ -184,7 +184,7 @@ export function MushafViewer({
       <div className="xl:hidden relative flex items-center justify-center w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
         {/* Surah name + Juz info — left aligned */}
         <span className="absolute left-2 text-[11px] font-medium text-gray-500 dark:text-gray-400 pl-1 max-w-[35%] truncate">
-          {activeSurahName ?? ''} · Juz {juzNumber}.{juzFraction}
+          {activeSurahName ?? ''} · Juz {juzNumber} · {juzFraction}/8
         </span>
 
         {/* Page navigation — centered */}
