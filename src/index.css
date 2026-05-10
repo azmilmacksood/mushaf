@@ -68,75 +68,6 @@ body {
 
 /* ── Font-based Mushaf page (QCF v2) ────────────────────────── */
 
-/* Mushaf page header — Surah name + Juz inside the page */
-.mushaf-page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: var(--mushaf-line-width);
-  max-width: 100%;
-  padding: 0 0.25em;
-  box-sizing: border-box;
-  margin-bottom: 0.3em;
-  direction: ltr;
-}
-
-.mushaf-page-header__surah,
-.mushaf-page-header__juz {
-  font-family: system-ui, sans-serif;
-  font-size: calc(var(--mushaf-font-size) * 0.42);
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-  font-weight: 500;
-}
-
-.dark .mushaf-page-header__surah,
-.dark .mushaf-page-header__juz {
-  color: #6b7280;
-}
-
-/* Mushaf page footer — Hizb quarter + page number */
-.mushaf-page-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: var(--mushaf-line-width);
-  max-width: 100%;
-  padding: 0 0.25em;
-  box-sizing: border-box;
-  margin-top: 0.3em;
-  direction: ltr;
-}
-
-.mushaf-page-footer__hizb {
-  font-family: system-ui, sans-serif;
-  font-size: calc(var(--mushaf-font-size) * 0.38);
-  color: #9ca3af;
-  letter-spacing: 0.02em;
-}
-
-.dark .mushaf-page-footer__hizb {
-  color: #6b7280;
-}
-
-.mushaf-page-footer__page {
-  font-family: system-ui, sans-serif;
-  font-size: calc(var(--mushaf-font-size) * 0.42);
-  color: #6b7280;
-  font-weight: 600;
-  border: 1.5px solid #d1d5db;
-  border-radius: 4px;
-  padding: 0.05em 0.5em;
-  min-width: 1.5em;
-  text-align: center;
-  line-height: 1.6;
-}
-
-.dark .mushaf-page-footer__page {
-  color: #9ca3af;
-  border-color: #4b5563;
-}
-
 .mushaf-font-page__container {
   display: flex;
   align-items: center;
@@ -330,11 +261,5 @@ body {
     border: none;
     border-radius: 0;
     justify-content: center;
-  }
-
-  /* Hide Mushaf-internal header/footer on mobile — info is in the toolbar */
-  .mushaf-page-header,
-  .mushaf-page-footer {
-    display: none;
   }
 }
