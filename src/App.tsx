@@ -91,7 +91,10 @@ function App() {
   }, [surahs]);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange);
 
-  const handleSelectPage = useCallback((page: number, verseKey?: string) => {
+  // Effective active verse: whichever player is currently active
+  const effectiveActiveVerseKey = chapterAudio.activeVerseKey ?? audio.activeVerseKey;
+
+  const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
     chapterAudio.stop();
     setSelectedVerseKey(verseKey ?? null);
@@ -109,6 +112,13 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
   }, [rightPanelWidth]);
+
+  // Sync selectedVerseKey when per-verse audio advances
+  useEffect(() => {
+    if (audio.activeVerseKey) {
+      setSelectedVerseKey(audio.activeVerseKey);
+    }
+  }, [audio.activeVerseKey]);
 
   // Persist last-read page and sync URL hash
   useEffect(() => {
@@ -160,7 +170,7 @@ function App() {
             currentPage={currentPage}
             fullscreen={true}
             pageWords={pageWords}
-            activeVerseKey={chapterAudio.activeVerseKey}
+            activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             surahs={surahs}
@@ -207,7 +217,7 @@ function App() {
             currentPage={currentPage}
             fullscreen={false}
             pageWords={pageWords}
-            activeVerseKey={chapterAudio.activeVerseKey}
+            activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             surahs={surahs}
@@ -227,7 +237,7 @@ function App() {
         <RightPanel
           verses={verses}
           loading={dataLoading}
-          activeVerseKey={chapterAudio.activeVerseKey ?? audio.activeVerseKey}
+          activeVerseKey={effectiveActiveVerseKey}
           selectedVerseKey={selectedVerseKey}
           translationId={translationId}
           currentPage={currentPage}
