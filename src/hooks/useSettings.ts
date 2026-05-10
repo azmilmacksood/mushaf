@@ -17,16 +17,16 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const POPULAR_RECITERS = [
-  { id: 6, name: 'Mahmoud Khalil al-Husary' },
-  { id: 7, name: 'Mishari Rashid al-Afasy' },
-  { id: 1, name: 'AbdulBaset AbdulSamad (Murattal)' },
-  { id: 2, name: 'AbdulBaset AbdulSamad (Mujawwad)' },
-  { id: 3, name: 'Abdur-Rahman as-Sudais' },
-  { id: 4, name: 'Abu Bakr al-Shatri' },
-  { id: 5, name: 'Hani ar-Rifai' },
-  { id: 9, name: 'Mohamed Siddiq al-Minshawi' },
-  { id: 10, name: 'Sa\'ud ash-Shuraym' },
-  { id: 12, name: 'Mahmoud Khalil al-Husary (Muallim)' },
+  { id: 6, name: 'Sheikh Mahmoud Khalil al-Husary' },
+  { id: 7, name: 'Sheikh Mishari Rashid al-Afasy' },
+  { id: 1, name: 'Sheikh AbdulBaset AbdulSamad (Murattal)' },
+  { id: 2, name: 'Sheikh AbdulBaset AbdulSamad (Mujawwad)' },
+  { id: 3, name: 'Sheikh Abdur-Rahman as-Sudais' },
+  { id: 4, name: 'Sheikh Abu Bakr al-Shatri' },
+  { id: 5, name: 'Sheikh Hani ar-Rifai' },
+  { id: 9, name: 'Sheikh Mohamed Siddiq al-Minshawi' },
+  { id: 10, name: 'Sheikh Sa\'ud ash-Shuraym' },
+  { id: 12, name: 'Sheikh Mahmoud Khalil al-Husary (Muallim)' },
 ];
 
 export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; description: string; limit: string }> = {
