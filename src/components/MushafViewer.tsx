@@ -19,7 +19,6 @@ interface MushafViewerProps {
   onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onToggleSidebar?: () => void;
-  onTogglePanel?: () => void;
   onToggleSettings?: () => void;
 }
 
@@ -38,7 +37,6 @@ export function MushafViewer({
   onVerseLongPress,
   onToggleFullscreen,
   onToggleSidebar,
-  onTogglePanel,
   onToggleSettings,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);

@@ -228,7 +228,6 @@ function App() {
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
-            onTogglePanel={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
             onToggleSettings={() => setSettingsOpen(true)}
           />
         </main>
