@@ -149,7 +149,7 @@ body {
 .mushaf-font-page {
   position: relative;
   --mushaf-font-size: 3.5vh;
-  --mushaf-line-height: 6.1vh;
+  --mushaf-line-height: 6.4vh;
   --mushaf-line-width: 61vh;
   width: 100%;
   height: 100%;
@@ -164,7 +164,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #e5e7eb;
 }
 
@@ -314,8 +314,8 @@ body {
      * Maximize Mushaf viewing area on mobile.
      * Reduced toolbar deduction (~60px for top bar + thin bottom info bar).
      */
-    --mushaf-font-size: min(calc((100dvh - 80px) / 26.1), calc(99vw / 17.43));
-    --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
+    --mushaf-font-size: min(calc((100dvh - 80px) / 27.5), calc(99vw / 17.43));
+    --mushaf-line-height: calc(var(--mushaf-font-size) * 1.84);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 99vw);
     width: 100%;
     margin: 0 auto;
