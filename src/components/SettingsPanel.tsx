@@ -1,5 +1,6 @@
 import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
 import type { AppSettings, AiTier } from '../hooks/useSettings';
+import { useSwipeDown } from '../hooks/useSwipeDown';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -8,18 +9,24 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProps) {
+  const swipe = useSwipeDown(onClose);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center bg-black/40" onClick={onClose}>
       <div
-        className="bg-white dark:bg-stone-800 rounded-2xl shadow-2xl w-[90vw] max-w-md max-h-[85vh] overflow-y-auto"
+        {...swipe}
+        className="bg-white dark:bg-stone-800 rounded-t-2xl xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md max-h-[85dvh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
+        {/* Drag handle (mobile) */}
+        <div className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-pointer" onClick={onClose}>
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-stone-600" />
+        </div>
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-stone-700">
+        <div className="flex items-center justify-between px-5 py-4 max-xl:pt-1 border-b border-gray-200 dark:border-stone-700">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Settings</h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors max-xl:hidden"
             aria-label="Close settings"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

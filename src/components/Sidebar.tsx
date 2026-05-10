@@ -3,6 +3,7 @@ import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import { useSwipeDown } from '../hooks/useSwipeDown';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -37,6 +38,7 @@ interface SidebarProps {
 export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSelectPage, favorites, onToggleFavorite, onToggleSettings }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
+  const swipe = useSwipeDown(onClose);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,6 +108,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
       )}
 
       <aside
+        {...swipe}
         className={[
           'z-40 bg-white dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           // Mobile: bottom sheet sliding up

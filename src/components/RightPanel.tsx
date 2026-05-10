@@ -4,6 +4,7 @@ import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/qu
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import { AiChat } from './AiChat';
+import { useSwipeDown } from '../hooks/useSwipeDown';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
 
@@ -87,6 +88,7 @@ export function RightPanel({
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
   const resourceSelectorRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeDown(onClose);
 
   // Switch tab when parent requests it (e.g. after bookmarking from context menu)
   useEffect(() => {
@@ -275,21 +277,29 @@ export function RightPanel({
 
   return (
     <>
-      {/* Backdrop (desktop fullscreen only) */}
-      {open && fullscreen && (
-        <div className="fixed inset-0 bg-black/30 z-30 max-xl:hidden" onClick={() => { onToggleFullscreen(); }} />
+      {/* Backdrop (mobile + desktop fullscreen) */}
+      {open && (
+        <div className="fixed inset-0 bg-black/30 z-30" onClick={() => { if (fullscreen) onToggleFullscreen(); onClose(); }} />
       )}
 
       <aside
+        {...swipe}
         className={[
-          'z-40 bg-white dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          // Mobile: fixed fullscreen overlay
-          open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
-          'xl:flex xl:h-full',
+          'z-40 bg-white dark:bg-stone-800 flex-col min-h-0 min-w-0 overflow-hidden relative',
+          // Mobile: bottom sheet
+          'max-xl:fixed max-xl:left-0 max-xl:right-0 max-xl:bottom-0 max-xl:transition-transform max-xl:duration-300 max-xl:ease-out',
+          'max-xl:rounded-t-2xl max-xl:shadow-[0_-4px_20px_rgba(0,0,0,0.15)] max-xl:border-0',
+          open ? 'max-xl:flex max-xl:translate-y-0' : 'max-xl:translate-y-full max-xl:hidden',
+          // Desktop: right sidebar
+          'xl:flex xl:h-full xl:border-l xl:border-gray-200 xl:dark:border-stone-700',
         ].join(' ')}
         dir="ltr"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)', maxHeight: '85dvh' }}
       >
+        {/* Drag handle (mobile) */}
+        <div className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-pointer" onClick={onClose}>
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-stone-600" />
+        </div>
         {/* Resize handle (desktop only, not when fullscreen) */}
         {!fullscreen && (
           <div
@@ -316,11 +326,11 @@ export function RightPanel({
           />
         )}
         {/* Header */}
-        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between shrink-0">
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] max-xl:pt-1 pb-2 flex items-center justify-between shrink-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">
             {tab === 'verses' ? 'Translation' : 'Bookmarks'}
           </h2>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 max-xl:hidden">
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
