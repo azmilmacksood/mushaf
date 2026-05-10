@@ -71,8 +71,10 @@ function App() {
 
   // Chapter-level audio with word timing
   const chapterNumber = activeSurah?.number ?? null;
-  // Auto-advance page when verse changes during playback
+  // Auto-advance page and sync selected verse when verse changes during playback
   const handleVerseChange = useCallback((verseKey: string) => {
+    // Update selected verse so Mushaf highlights it and right panel shows its translation
+    setSelectedVerseKey(verseKey);
     // verseKey is like "2:255" — find which page this verse is on
     const [surahStr, verseStr] = verseKey.split(':');
     const surahNum = Number(surahStr);
@@ -225,7 +227,7 @@ function App() {
         <RightPanel
           verses={verses}
           loading={dataLoading}
-          activeVerseKey={audio.activeVerseKey}
+          activeVerseKey={chapterAudio.activeVerseKey ?? audio.activeVerseKey}
           selectedVerseKey={selectedVerseKey}
           translationId={translationId}
           currentPage={currentPage}
