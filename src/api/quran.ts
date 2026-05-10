@@ -222,7 +222,8 @@ export async function fetchPageAudio(
   const map: Record<string, string> = {};
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const f of json.audio_files as any[]) {
-    map[f.verse_key] = `${VERSE_AUDIO_CDN}${f.url}`;
+    const url: string = f.url;
+    map[f.verse_key] = url.startsWith('//') || url.startsWith('http') ? `https:${url.replace(/^https?:/, '')}` : `${VERSE_AUDIO_CDN}${url}`;
   }
   return map;
 }
