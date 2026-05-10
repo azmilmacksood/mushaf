@@ -129,7 +129,6 @@ public class AskFunction
         {
             var options = new ChatCompletionOptions
             {
-                MaxOutputTokenCount = TierMaxTokens[actualTier],
                 Temperature = 0.7f,
             };
 
@@ -210,9 +209,15 @@ public class AskFunction
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error calling Azure OpenAI");
+            _logger.LogError(ex, "Error calling Azure OpenAI for tier {Tier}", actualTier);
             var errorResponse = req.CreateResponse(HttpStatusCode.InternalServerError);
-            await errorResponse.WriteStringAsync("An error occurred processing your question.");
+            errorResponse.Headers.Add("Content-Type", "application/json");
+            await errorResponse.WriteStringAsync(JsonSerializer.Serialize(new
+            {
+                error = "An error occurred processing your question.",
+                detail = ex.Message,
+                tier = actualTier,
+            }));
             return errorResponse;
         }
     }
