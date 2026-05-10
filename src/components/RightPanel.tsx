@@ -35,6 +35,7 @@ interface RightPanelProps {
   hasNote: (verseKey: string) => boolean;
   requestedTab?: Tab | null;
   onTabShown?: () => void;
+  aiTier?: string;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -81,6 +82,7 @@ export function RightPanel({
   hasNote,
   requestedTab,
   onTabShown,
+  aiTier,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -554,6 +556,7 @@ export function RightPanel({
                   verseText={verses.find(v => v.verseKey === vk)?.textUthmani}
                   translation={verses.find(v => v.verseKey === vk)?.translation}
                   surahName={surah?.englishName}
+                  tier={aiTier}
                 />
               );
             })()

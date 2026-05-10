@@ -12,8 +12,16 @@ namespace QuranAiFunc;
 public class AskFunction
 {
     private readonly ILogger _logger;
-    private readonly ChatClient _chatClient;
+    private readonly ChatClientProvider _clientProvider;
     private readonly RateLimiter _rateLimiter;
+    private readonly TierRateLimiter _tierRateLimiter;
+
+    private static readonly Dictionary<string, int> TierMaxTokens = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["quick"] = 800,
+        ["scholar"] = 1500,
+        ["deep"] = 3000,
+    };
 
     private const string SystemPrompt = """
         You are a Quran assistant. Answer questions about Quranic verses, meanings, tafsir, Arabic linguistics of Quranic words, and surah context.
@@ -24,11 +32,12 @@ public class AskFunction
         Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
         """;
 
-    public AskFunction(ILoggerFactory loggerFactory, ChatClient chatClient, RateLimiter rateLimiter)
+    public AskFunction(ILoggerFactory loggerFactory, ChatClientProvider clientProvider, RateLimiter rateLimiter, TierRateLimiter tierRateLimiter)
     {
         _logger = loggerFactory.CreateLogger<AskFunction>();
-        _chatClient = chatClient;
+        _clientProvider = clientProvider;
         _rateLimiter = rateLimiter;
+        _tierRateLimiter = tierRateLimiter;
     }
 
     [Function("Ask")]
@@ -108,15 +117,23 @@ public class AskFunction
 
         messages.Add(new UserChatMessage(askRequest.Question));
 
+        // Resolve tier with daily rate limiting and auto-downgrade
+        var requestedTier = string.IsNullOrWhiteSpace(askRequest.Tier) ? "quick" : askRequest.Tier.Trim().ToLowerInvariant();
+        if (!TierMaxTokens.ContainsKey(requestedTier))
+            requestedTier = "quick";
+
+        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingDeep, out var remainingScholar);
+        var chatClient = _clientProvider.GetClient(actualTier);
+
         try
         {
             var options = new ChatCompletionOptions
             {
-                MaxOutputTokenCount = 1200,
+                MaxOutputTokenCount = TierMaxTokens[actualTier],
                 Temperature = 0.7f,
             };
 
-            var completion = await _chatClient.CompleteChatAsync(messages, options);
+            var completion = await chatClient.CompleteChatAsync(messages, options);
             var rawAnswer = completion.Value.Content[0].Text;
 
             // Parse follow-up suggestions from the response
@@ -181,7 +198,14 @@ public class AskFunction
             var response = req.CreateResponse(HttpStatusCode.OK);
             response.Headers.Add("Content-Type", "application/json");
             response.Headers.Add("X-RateLimit-Remaining", remaining.ToString());
-            await response.WriteStringAsync(JsonSerializer.Serialize(new { answer, followUps }));
+            await response.WriteStringAsync(JsonSerializer.Serialize(new
+            {
+                answer,
+                followUps,
+                actualTier,
+                remainingDeep,
+                remainingScholar,
+            }));
             return response;
         }
         catch (Exception ex)
@@ -214,6 +238,7 @@ public class AskRequest
     public string? Translation { get; set; }
     public int? PageNumber { get; set; }
     public ChatHistoryMessage[]? History { get; set; }
+    public string? Tier { get; set; }
 }
 
 public class ChatHistoryMessage

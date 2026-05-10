@@ -6,9 +6,11 @@ import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
+import { useSettings } from './hooks/useSettings';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
+import { SettingsPanel } from './components/SettingsPanel';
 import './index.css';
 
 function App() {
@@ -36,10 +38,12 @@ function App() {
     return 360;
   });
   const { favorites, toggleFavorite } = useFavorites();
+  const { settings, updateSettings } = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Resource selections
   const [translationId, setTranslationId] = useState(20);
-  const [reciterId] = useState(7);
+  const reciterId = settings.reciterId;
 
   // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
@@ -67,7 +71,23 @@ function App() {
 
   // Chapter-level audio with word timing
   const chapterNumber = activeSurah?.number ?? null;
-  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId);
+  // Auto-advance page when verse changes during playback
+  const handleVerseChange = useCallback((verseKey: string) => {
+    // verseKey is like "2:255" — find which page this verse is on
+    const [surahStr, verseStr] = verseKey.split(':');
+    const surahNum = Number(surahStr);
+    const verseNum = Number(verseStr);
+    const surah = surahs.find(s => s.number === surahNum);
+    if (!surah) return;
+    // Estimate page: use proportion within surah's page range
+    const totalVerses = surah.numberOfAyahs;
+    const [startPage, endPage] = surah.pages;
+    const totalPages = endPage - startPage + 1;
+    const estimatedPage = startPage + Math.floor((verseNum - 1) / totalVerses * totalPages);
+    const clampedPage = Math.min(endPage, Math.max(startPage, estimatedPage));
+    setCurrentPage(prev => prev !== clampedPage ? clampedPage : prev);
+  }, [surahs]);
+  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange);
 
   const handleSelectPage = useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -172,6 +192,7 @@ function App() {
           onSelectPage={handleSelectPage}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
+          onToggleSettings={() => setSettingsOpen(true)}
         />
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
@@ -196,6 +217,7 @@ function App() {
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
             onTogglePanel={() => { setSidebarOpen(false); setRightPanelOpen((o) => !o); }}
+            onToggleSettings={() => setSettingsOpen(true)}
           />
         </main>
 
@@ -228,8 +250,18 @@ function App() {
           hasNote={verseNotes.hasNote}
           requestedTab={requestedTab}
           onTabShown={() => setRequestedTab(null)}
+          aiTier={settings.aiTier}
         />
       </div>
+
+      {/* Settings modal */}
+      {settingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          onUpdate={updateSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
 
       </div>
     </div>

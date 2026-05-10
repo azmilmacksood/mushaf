@@ -1,0 +1,76 @@
+import { useState, useCallback } from 'react';
+
+export type AiTier = 'quick' | 'scholar' | 'deep';
+
+export interface AppSettings {
+  reciterId: number;
+  reciterName: string;
+  aiTier: AiTier;
+}
+
+const STORAGE_KEY = 'quranAppSettings';
+
+const DEFAULT_SETTINGS: AppSettings = {
+  reciterId: 6,        // Sheikh Husary
+  reciterName: 'Mahmoud Khalil al-Husary',
+  aiTier: 'quick',
+};
+
+export const POPULAR_RECITERS = [
+  { id: 6, name: 'Mahmoud Khalil al-Husary' },
+  { id: 7, name: 'Mishari Rashid al-Afasy' },
+  { id: 1, name: 'AbdulBaset AbdulSamad (Murattal)' },
+  { id: 2, name: 'AbdulBaset AbdulSamad (Mujawwad)' },
+  { id: 3, name: 'Abdur-Rahman as-Sudais' },
+  { id: 4, name: 'Abu Bakr al-Shatri' },
+  { id: 5, name: 'Hani ar-Rifai' },
+  { id: 9, name: 'Mohamed Siddiq al-Minshawi' },
+  { id: 10, name: 'Sa\'ud ash-Shuraym' },
+  { id: 12, name: 'Mahmoud Khalil al-Husary (Muallim)' },
+];
+
+export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; description: string; limit: string }> = {
+  quick: {
+    label: 'Quick',
+    icon: '⚡',
+    description: 'Fast, concise answers',
+    limit: 'Unlimited',
+  },
+  scholar: {
+    label: 'Scholar',
+    icon: '📖',
+    description: 'Detailed, nuanced responses',
+    limit: '50/day',
+  },
+  deep: {
+    label: 'Deep Dive',
+    icon: '🔬',
+    description: 'Comprehensive, scholarly analysis',
+    limit: '10/day',
+  },
+};
+
+function loadSettings(): AppSettings {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return { ...DEFAULT_SETTINGS, ...parsed };
+    }
+  } catch { /* ignore */ }
+  return DEFAULT_SETTINGS;
+}
+
+export function useSettings() {
+  const [settings, setSettingsState] = useState<AppSettings>(loadSettings);
+
+  const updateSettings = useCallback((updates: Partial<AppSettings>) => {
+    setSettingsState(prev => {
+      const next = { ...prev, ...updates };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  return { settings, updateSettings };
+}

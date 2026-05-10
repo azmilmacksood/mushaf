@@ -1,4 +1,6 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
+import { AI_TIER_INFO } from '../hooks/useSettings';
+import type { AiTier } from '../hooks/useSettings';
 
 const Markdown = lazy(() => import('react-markdown'));
 
@@ -9,21 +11,27 @@ interface AiChatProps {
   verseText?: string;
   translation?: string;
   surahName?: string;
+  tier?: string;
 }
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  tier?: string;
 }
 
-export function AiChat({ verseKey, verseText, translation, surahName }: AiChatProps) {
+export function AiChat({ verseKey, verseText, translation, surahName, tier = 'quick' }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [followUps, setFollowUps] = useState<string[]>([]);
   const [typingText, setTypingText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [actualTier, setActualTier] = useState<string | null>(null);
+  const [remainingDeep, setRemainingDeep] = useState<number | null>(null);
+  const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
   const fullTextRef = useRef('');
+  const tierRef = useRef(tier);
 
   // Clear chat when verse context changes
   useEffect(() => {
@@ -32,12 +40,17 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
     setInput('');
     setTypingText('');
     setIsTyping(false);
+    setActualTier(null);
   }, [verseKey, surahName]);
+
+  // Keep tier ref in sync
+  useEffect(() => { tierRef.current = tier; }, [tier]);
 
   // Typing animation effect
   useEffect(() => {
     if (!isTyping) return;
     const fullText = fullTextRef.current;
+    const usedTier = actualTier;
     let index = 0;
     const chunkSize = 3;
     const interval = setInterval(() => {
@@ -45,14 +58,14 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
       if (index >= fullText.length) {
         setTypingText(fullText);
         setIsTyping(false);
-        setMessages(prev => [...prev, { role: 'assistant', content: fullText }]);
+        setMessages(prev => [...prev, { role: 'assistant', content: fullText, tier: usedTier ?? undefined }]);
         clearInterval(interval);
       } else {
         setTypingText(fullText.slice(0, index));
       }
     }, 15);
     return () => clearInterval(interval);
-  }, [isTyping]);
+  }, [isTyping, actualTier]);
 
   const sendMessage = useCallback(async (directPrompt?: string) => {
     const question = (directPrompt || input).trim();
@@ -72,6 +85,7 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
           verseKey,
           verseText,
           translation,
+          tier: tierRef.current,
           history: messages.map(m => ({ role: m.role, content: m.content })),
         }),
       });
@@ -85,6 +99,10 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
       }
 
       const data = await res.json();
+      // Track tier info from response
+      if (data.actualTier) setActualTier(data.actualTier);
+      if (data.remainingDeep != null) setRemainingDeep(data.remainingDeep);
+      if (data.remainingScholar != null) setRemainingScholar(data.remainingScholar);
       // Start typing animation instead of adding message immediately
       fullTextRef.current = data.answer;
       setTypingText('');
@@ -132,8 +150,26 @@ export function AiChat({ verseKey, verseText, translation, surahName }: AiChatPr
         "What are the most frequently mentioned prophets in the Quran?",
       ];
 
+  const tierInfo = AI_TIER_INFO[tier as AiTier] ?? AI_TIER_INFO.quick;
+
   return (
     <div className="flex flex-col h-full">
+      {/* Tier & context indicator */}
+      <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50 flex items-center justify-between gap-2">
+        <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+          <span>{tierInfo.icon}</span>
+          <span className="font-medium">{tierInfo.label}</span>
+          {actualTier && actualTier !== tier && (
+            <span className="text-amber-600 dark:text-amber-400">(downgraded)</span>
+          )}
+        </span>
+        {(remainingDeep != null || remainingScholar != null) && (
+          <span className="text-[10px] text-gray-400 dark:text-gray-500">
+            {remainingDeep != null && `🔬${remainingDeep}`}
+            {remainingScholar != null && ` 📖${remainingScholar}`}
+          </span>
+        )}
+      </div>
       {/* Context indicator */}
       {verseKey ? (
         <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
