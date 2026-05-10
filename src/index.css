@@ -190,9 +190,10 @@ body {
   direction: rtl;
   width: var(--mushaf-line-width);
   max-width: 100%;
-  height: var(--mushaf-line-height);
+  min-height: var(--mushaf-line-height);
   line-height: var(--mushaf-line-height);
   padding: 0;
+  overflow: visible;
 }
 
 /* Center-aligned lines: partial/last ayah lines that should not be justified */
@@ -266,6 +267,7 @@ body {
   border-radius: 4px;
   transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
+  overflow: visible;
 }
 
 .dark .qcf-word {
