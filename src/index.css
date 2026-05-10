@@ -245,7 +245,7 @@ body {
      * Maximize Mushaf viewing area on mobile.
      * Reduced toolbar deduction (~60px for top bar + thin bottom info bar).
      */
-    --mushaf-font-size: min(calc((100dvh - 85px) / 30.2), calc(99vw / 17.43));
+    --mushaf-font-size: min(calc((100dvh - 80px) / 30), calc(99vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 2);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 99vw);
     width: 100%;
