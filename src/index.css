@@ -148,7 +148,7 @@ body {
 
 .mushaf-font-page {
   position: relative;
-  --mushaf-font-size: 3.5vh;
+  --mushaf-font-size: 3.2vh;
   --mushaf-line-height: 6.4vh;
   --mushaf-line-width: 61vh;
   width: 100%;
@@ -190,10 +190,9 @@ body {
   direction: rtl;
   width: var(--mushaf-line-width);
   max-width: 100%;
-  min-height: var(--mushaf-line-height);
+  height: var(--mushaf-line-height);
   line-height: var(--mushaf-line-height);
   padding: 0;
-  overflow: visible;
 }
 
 /* Center-aligned lines: partial/last ayah lines that should not be justified */
@@ -267,7 +266,6 @@ body {
   border-radius: 4px;
   transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
-  overflow: visible;
 }
 
 .dark .qcf-word {
@@ -316,8 +314,8 @@ body {
      * Maximize Mushaf viewing area on mobile.
      * Reduced toolbar deduction (~60px for top bar + thin bottom info bar).
      */
-    --mushaf-font-size: min(calc((100dvh - 80px) / 27.5), calc(99vw / 17.43));
-    --mushaf-line-height: calc(var(--mushaf-font-size) * 1.84);
+    --mushaf-font-size: min(calc((100dvh - 80px) / 30), calc(99vw / 17.43));
+    --mushaf-line-height: calc(var(--mushaf-font-size) * 2);
     --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 99vw);
     width: 100%;
     margin: 0 auto;
