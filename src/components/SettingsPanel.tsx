@@ -69,7 +69,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         : 'border-gray-200 dark:border-stone-600 hover:border-gray-300 dark:hover:border-stone-500',
                     ].join(' ')}
                   >
-                    <span className="text-xl mt-0.5">{info.icon}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className={[
