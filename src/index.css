@@ -312,14 +312,12 @@ body {
 @media (max-width: 1279px) {
   .mushaf-font-page {
     /*
-     * Width constrains the font size due to the Mushaf's fixed aspect ratio
-     * (15 lines, line-width = font × 17.43). Also account for toolbar height
-     * (~80px) when computing height-based sizing so the Mushaf doesn't push
-     * the Surahs/Tafsir buttons off-screen.
+     * Maximize Mushaf viewing area on mobile.
+     * Reduced toolbar deduction (~60px for top bar + thin bottom info bar).
      */
-    --mushaf-font-size: min(calc((100dvh - 120px) / 26.1), calc(98vw / 17.43));
+    --mushaf-font-size: min(calc((100dvh - 80px) / 26.1), calc(99vw / 17.43));
     --mushaf-line-height: calc(var(--mushaf-font-size) * 1.74);
-    --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 98vw);
+    --mushaf-line-width: min(calc(var(--mushaf-font-size) * 17.43), 99vw);
     width: 100%;
     margin: 0 auto;
     box-sizing: border-box;
@@ -330,9 +328,14 @@ body {
 @media (max-width: 1279px) {
   .mushaf-font-page {
     padding: 0;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
     border: none;
     border-radius: 0;
     justify-content: flex-start;
+  }
+
+  /* Hide Mushaf-internal header/footer on mobile — info is in the toolbar */
+  .mushaf-page-header,
+  .mushaf-page-footer {
+    display: none;
   }
 }

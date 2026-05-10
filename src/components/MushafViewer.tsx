@@ -188,44 +188,17 @@ export function MushafViewer({
         </div>
       </div>
 
-      {/* Mobile bottom toolbar — info + navigation */}
-      <div className="xl:hidden relative flex items-center justify-center w-full px-2 py-1.5 shrink-0 border-t border-gray-100 dark:border-gray-800 pb-[max(0.375rem,env(safe-area-inset-bottom,0px))]">
-        {/* Surah name + Juz info — left aligned */}
-        <span className="absolute left-2 text-[11px] font-medium text-gray-500 dark:text-gray-400 pl-1 max-w-[35%] truncate">
-          {activeSurahName ?? ''} · Juz {juzNumber} · {juzFraction}
+      {/* Mobile bottom toolbar — minimal info only */}
+      <div className="xl:hidden flex items-center justify-between w-full px-3 py-1 shrink-0 pb-[max(0.25rem,env(safe-area-inset-bottom,0px))]">
+        {/* Surah name + Juz + fraction — left */}
+        <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 truncate max-w-[80%]">
+          Surah {activeSurahName ?? ''} · Juz {juzNumber} · {juzFraction}/8
         </span>
 
-        {/* Page navigation — centered */}
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={goNext}
-            disabled={currentPage >= TOTAL_PAGES}
-            className="p-1.5 text-gray-500 dark:text-gray-400 disabled:opacity-20 active:text-emerald-700 transition-colors"
-            aria-label="Next page"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-          </button>
-          <span className="text-xs tabular-nums text-gray-400 dark:text-gray-500 min-w-[4.5rem] text-center">
-            {currentPage} / {TOTAL_PAGES}
-          </span>
-          <button
-            onClick={goPrev}
-            disabled={currentPage <= 1}
-            className="p-1.5 text-gray-500 dark:text-gray-400 disabled:opacity-20 active:text-emerald-700 transition-colors"
-            aria-label="Previous page"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Settings button — right aligned */}
+        {/* Settings button — right */}
         <button
           onClick={onToggleSettings}
-          className="absolute right-2 p-1.5 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors"
+          className="p-1.5 text-gray-400 dark:text-gray-500 active:text-emerald-700 transition-colors"
           aria-label="Settings"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
