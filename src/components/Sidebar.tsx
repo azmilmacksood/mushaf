@@ -1,9 +1,8 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
-import { useSwipeDown } from '../hooks/useSwipeDown';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -38,7 +37,43 @@ interface SidebarProps {
 export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSelectPage, favorites, onToggleFavorite, onToggleSettings }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
-  const swipe = useSwipeDown(onClose);
+
+  // Bottom sheet drag-to-resize state (mobile only)
+  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  const dragRef = useRef<{ startY: number; startH: number } | null>(null);
+  const asideRef = useRef<HTMLDivElement>(null);
+
+  // Reset height when sheet opens/closes
+  useEffect(() => {
+    if (!open) setSheetHeight(null);
+  }, [open]);
+
+  const onDragStart = useCallback((e: React.TouchEvent) => {
+    const h = asideRef.current?.getBoundingClientRect().height ?? window.innerHeight * 0.85;
+    dragRef.current = { startY: e.touches[0].clientY, startH: h };
+    // Disable transition during drag
+    if (asideRef.current) asideRef.current.style.transition = 'none';
+  }, []);
+
+  const onDragMove = useCallback((e: React.TouchEvent) => {
+    if (!dragRef.current) return;
+    const dy = e.touches[0].clientY - dragRef.current.startY;
+    const newH = Math.max(120, Math.min(window.innerHeight * 0.95, dragRef.current.startH - dy));
+    setSheetHeight(newH);
+  }, []);
+
+  const onDragEnd = useCallback((e: React.TouchEvent) => {
+    if (!dragRef.current) return;
+    // Re-enable transition
+    if (asideRef.current) asideRef.current.style.transition = '';
+    const dy = e.changedTouches[0].clientY - dragRef.current.startY;
+    dragRef.current = null;
+    // If dragged down more than 100px, dismiss
+    if (dy > 100) {
+      setSheetHeight(null);
+      onClose();
+    }
+  }, [onClose]);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,21 +143,29 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
       )}
 
       <aside
-        {...swipe}
+        ref={asideRef}
         className={[
           'z-40 bg-white dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           // Mobile: bottom sheet sliding up
-          'max-xl:fixed max-xl:left-0 max-xl:right-0 max-xl:bottom-0 max-xl:transition-transform max-xl:duration-300 max-xl:ease-out',
+          'max-xl:fixed max-xl:left-0 max-xl:right-0 max-xl:bottom-0 max-xl:transition-[transform,height] max-xl:duration-300 max-xl:ease-out',
           'max-xl:rounded-t-2xl max-xl:shadow-[0_-4px_20px_rgba(0,0,0,0.15)]',
           // Desktop: left sidebar
           'xl:left-0 xl:top-0 xl:h-full xl:border-r xl:border-gray-200 xl:dark:border-stone-700',
           open ? 'max-xl:translate-y-0' : 'max-xl:translate-y-full',
         ].join(' ')}
         dir="ltr"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)', maxHeight: '85dvh' }}
+        style={{
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          ...(sheetHeight ? { height: `${sheetHeight}px`, maxHeight: '95dvh' } : { maxHeight: '85dvh' }),
+        }}
       >
-        {/* Drag handle (mobile bottom sheet indicator) */}
-        <div className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-pointer" onClick={onClose}>
+        {/* Drag handle (mobile bottom sheet — drag to resize or dismiss) */}
+        <div
+          className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-grab active:cursor-grabbing touch-none"
+          onTouchStart={onDragStart}
+          onTouchMove={onDragMove}
+          onTouchEnd={onDragEnd}
+        >
           <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-stone-600" />
         </div>
         {/* Header */}
