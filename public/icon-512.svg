@@ -1,19 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f6d365"/>
-      <stop offset="50%" stop-color="#d4a017"/>
-      <stop offset="100%" stop-color="#b8860b"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ea580c"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="96" fill="#1a1a2e"/>
-  <path d="M138 160c0 0 53-26 118-26s118 26 118 26v182c0 0-53-22-118-22s-118 22-118 22V160z" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
-  <line x1="256" y1="134" x2="256" y2="342" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
-  <line x1="170" y1="192" x2="234" y2="180" stroke="url(#gold)" stroke-width="5" opacity="0.4"/>
-  <line x1="170" y1="224" x2="234" y2="212" stroke="url(#gold)" stroke-width="5" opacity="0.3"/>
-  <line x1="170" y1="256" x2="234" y2="244" stroke="url(#gold)" stroke-width="5" opacity="0.25"/>
-  <line x1="278" y1="180" x2="342" y2="192" stroke="url(#gold)" stroke-width="5" opacity="0.4"/>
-  <line x1="278" y1="212" x2="342" y2="224" stroke="url(#gold)" stroke-width="5" opacity="0.3"/>
-  <line x1="278" y1="244" x2="342" y2="256" stroke="url(#gold)" stroke-width="5" opacity="0.25"/>
-  <circle cx="256" cy="400" r="12" fill="url(#gold)" opacity="0.6"/>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <path d="M256 85l32 107 107 32-107 32-32 107-32-107-107-32 107-32z" fill="white" opacity="0.95"/>
+  <path d="M384 300l16 42 42 16-42 16-16 42-16-42-42-16 42-16z" fill="white" opacity="0.7"/>
+  <path d="M150 320l10 27 27 10-27 10-10 27-10-27-27-10 27-10z" fill="white" opacity="0.5"/>
 </svg>

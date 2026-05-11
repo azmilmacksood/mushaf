@@ -1,24 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
   <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f6d365"/>
-      <stop offset="50%" stop-color="#d4a017"/>
-      <stop offset="100%" stop-color="#b8860b"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ea580c"/>
     </linearGradient>
   </defs>
-  <rect width="48" height="48" rx="10" fill="#1a1a2e"/>
-  <!-- Open Quran book -->
-  <path d="M13 15c0 0 5-2.5 11-2.5S35 15 35 15v17c0 0-5-2-11-2s-11 2-11 2V15z" fill="none" stroke="url(#gold)" stroke-width="2" stroke-linejoin="round"/>
-  <!-- Spine -->
-  <line x1="24" y1="12.5" x2="24" y2="32" stroke="url(#gold)" stroke-width="1.5" stroke-linecap="round"/>
-  <!-- Subtle page lines left -->
-  <line x1="16" y1="18" x2="22" y2="17" stroke="url(#gold)" stroke-width="0.5" opacity="0.4"/>
-  <line x1="16" y1="21" x2="22" y2="20" stroke="url(#gold)" stroke-width="0.5" opacity="0.3"/>
-  <line x1="16" y1="24" x2="22" y2="23" stroke="url(#gold)" stroke-width="0.5" opacity="0.25"/>
-  <!-- Subtle page lines right -->
-  <line x1="26" y1="17" x2="32" y2="18" stroke="url(#gold)" stroke-width="0.5" opacity="0.4"/>
-  <line x1="26" y1="20" x2="32" y2="21" stroke="url(#gold)" stroke-width="0.5" opacity="0.3"/>
-  <line x1="26" y1="23" x2="32" y2="24" stroke="url(#gold)" stroke-width="0.5" opacity="0.25"/>
-  <!-- Small star ornament -->
-  <circle cx="24" cy="37" r="1.2" fill="url(#gold)" opacity="0.6"/>
+  <rect width="48" height="48" rx="10" fill="url(#bg)"/>
+  <!-- AI sparkle/star -->
+  <path d="M24 8l3 10 10 3-10 3-3 10-3-10-10-3 10-3z" fill="white" opacity="0.95"/>
+  <!-- Small sparkle -->
+  <path d="M36 28l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="white" opacity="0.7"/>
+  <!-- Tiny sparkle -->
+  <path d="M14 30l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="white" opacity="0.5"/>
 </svg>
