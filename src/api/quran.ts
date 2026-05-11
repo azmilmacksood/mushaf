@@ -388,10 +388,14 @@ export function getQcfFontFaceName(pageNumber: number): string {
  * - Reverse: a verse starting on page N+1 may have words on page N
  * We fetch pages N-1, N, and N+1, then filter by page_number === N.
  * Spillover words are only included on lines that are empty in the main response.
+ *
+ * Also extracts and caches words for adjacent pages (N-1, N+1) from the
+ * same API responses, eliminating redundant fetches when navigating.
  */
 export async function fetchPageQcfWords(
   pageNumber: number,
   signal?: AbortSignal,
+  adjacentCache?: Map<number, QcfWordData[]>,
 ): Promise<QcfWordData[]> {
   const buildUrl = (p: number) =>
     `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
@@ -414,27 +418,65 @@ export async function fetchPageQcfWords(
   const seen = new Set<string>();
   const words: QcfWordData[] = [];
 
+  // Also collect words for adjacent pages to cache
+  const adjacentWords = new Map<number, Map<string, QcfWordData>>();
+  if (adjacentCache) {
+    for (const p of pagesToFetch) {
+      if (p !== pageNumber && !adjacentCache.has(p)) {
+        adjacentWords.set(p, new Map());
+      }
+    }
+  }
+
   for (const json of jsons) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const v of (json.verses as any[])) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const w of v.words as any[]) {
-        if ((w.page_number ?? pageNumber) !== pageNumber) continue;
+        const wordPage = w.page_number ?? pageNumber;
         const key = `${v.verse_key}:${w.position}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        words.push({
-          position: w.position,
-          verseKey: v.verse_key,
-          lineNumber: w.line_number,
-          pageNumber: pageNumber,
-          codeV2: w.code_v2 ?? '',
-          textUthmani: w.text_uthmani ?? w.text ?? '',
-          charType: w.char_type_name,
-          translation: w.translation?.text,
-          transliteration: w.transliteration?.text,
-          audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-        });
+
+        if (wordPage === pageNumber) {
+          if (seen.has(key)) continue;
+          seen.add(key);
+          words.push({
+            position: w.position,
+            verseKey: v.verse_key,
+            lineNumber: w.line_number,
+            pageNumber: pageNumber,
+            codeV2: w.code_v2 ?? '',
+            textUthmani: w.text_uthmani ?? w.text ?? '',
+            charType: w.char_type_name,
+            translation: w.translation?.text,
+            transliteration: w.transliteration?.text,
+            audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+          });
+        } else if (adjacentWords.has(wordPage)) {
+          const pageMap = adjacentWords.get(wordPage)!;
+          if (!pageMap.has(key)) {
+            pageMap.set(key, {
+              position: w.position,
+              verseKey: v.verse_key,
+              lineNumber: w.line_number,
+              pageNumber: wordPage,
+              codeV2: w.code_v2 ?? '',
+              textUthmani: w.text_uthmani ?? w.text ?? '',
+              charType: w.char_type_name,
+              translation: w.translation?.text,
+              transliteration: w.transliteration?.text,
+              audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Store adjacent page words in the provided cache (partial — may not have spillover)
+  if (adjacentCache) {
+    for (const [p, wordMap] of adjacentWords) {
+      if (wordMap.size > 0 && !adjacentCache.has(p)) {
+        adjacentCache.set(p, Array.from(wordMap.values()));
       }
     }
   }

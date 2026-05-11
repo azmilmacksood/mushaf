@@ -48,6 +48,22 @@ export default defineConfig({
               rangeRequests: true,
             },
           },
+          {
+            urlPattern: /^https:\/\/static\.qurancdn\.com\/fonts\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'qcf-fonts',
+              expiration: { maxEntries: 650, maxAgeSeconds: 90 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/audio\.qurancdn\.com\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'quran-word-audio',
+              expiration: { maxEntries: 1000, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
         ],
       },
       manifest: {

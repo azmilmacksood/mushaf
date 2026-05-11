@@ -8,9 +8,23 @@ const TOTAL_PAGES = 604;
 const pageCache = new Map<number, QcfWordData[]>();
 const prefetchingPages = new Set<number>();
 
+/** Eagerly preload QCF font for a given page (call on startup) */
+export function preloadPageFont(page: number): void {
+  if (page < 1 || page > TOTAL_PAGES) return;
+  const fontName = getQcfFontFaceName(page);
+  const existing = Array.from(document.fonts).find(f => f.family === fontName);
+  if (!existing) {
+    const fontFace = new FontFace(fontName, `url('${getQcfFontUrl(page)}') format('woff2')`, { display: 'block' });
+    document.fonts.add(fontFace);
+    fontFace.load().catch(() => {});
+  }
+}
+
 /**
  * Fetches QCF word data for a given Mushaf page.
  * Caches results and preloads adjacent pages (+1, -1) data and fonts.
+ * Passes module cache to fetchPageQcfWords so adjacent page data
+ * extracted from the same API responses is cached automatically.
  */
 export function usePageQcfData(pageNumber: number) {
   const [words, setWords] = useState<QcfWordData[]>(() => pageCache.get(pageNumber) ?? []);
@@ -22,8 +36,8 @@ export function usePageQcfData(pageNumber: number) {
     if (pageCache.has(page) || prefetchingPages.has(page)) return;
     prefetchingPages.add(page);
 
-    // Prefetch data
-    fetchPageQcfWords(page)
+    // Prefetch data (pass cache so adjacent data is auto-stored)
+    fetchPageQcfWords(page, undefined, pageCache)
       .then((data) => {
         pageCache.set(page, data);
         prefetchingPages.delete(page);
@@ -33,15 +47,7 @@ export function usePageQcfData(pageNumber: number) {
       });
 
     // Prefetch font
-    const fontName = getQcfFontFaceName(page);
-    const fontUrl = getQcfFontUrl(page);
-    // Check if font is already loaded/loading
-    const existing = Array.from(document.fonts).find(f => f.family === fontName);
-    if (!existing) {
-      const fontFace = new FontFace(fontName, `url('${fontUrl}') format('woff2')`, { display: 'block' });
-      document.fonts.add(fontFace);
-      fontFace.load().catch(() => {});
-    }
+    preloadPageFont(page);
   }, []);
 
   useEffect(() => {
@@ -61,7 +67,7 @@ export function usePageQcfData(pageNumber: number) {
 
     setLoading(true);
     setWords([]);
-    fetchPageQcfWords(pageNumber, ctrl.signal)
+    fetchPageQcfWords(pageNumber, ctrl.signal, pageCache)
       .then((data) => {
         if (!ctrl.signal.aborted) {
           pageCache.set(pageNumber, data);
