@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { PageVerse } from '../api/quran';
 
-export type AudioStatus = 'idle' | 'loading' | 'playing' | 'paused';
+export type AudioStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked';
 
 interface AudioState {
   status: AudioStatus;
@@ -9,13 +9,15 @@ interface AudioState {
 }
 
 /**
- * Verse-level audio player. Always auto-advances to next verse/page until stopped.
+ * Verse-level audio player. Reuses a single HTMLAudioElement to avoid iOS
+ * autoplay restrictions and support lock-screen / background playback.
  */
 export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void) {
   const [state, setState] = useState<AudioState>({ status: 'idle', activeVerseKey: null });
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const nextAudioRef = useRef<HTMLAudioElement | null>(null);
   const playlistRef = useRef<PageVerse[]>([]);
+  const currentIdxRef = useRef(-1);
+  const loadTokenRef = useRef(0);
   const onPageEndRef = useRef(onPageEnd);
   const waitingForNextPage = useRef(false);
   const isActiveRef = useRef(false);
@@ -59,33 +61,93 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     }
   }, [verses]);
 
-  const cleanup = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.removeAttribute('src');
-      audioRef.current.load();
-      audioRef.current = null;
+  // Get or create the persistent audio element (created on first user play)
+  const getOrCreateAudio = useCallback((): HTMLAudioElement => {
+    if (!audioRef.current) {
+      const el = new Audio();
+      el.preload = 'auto';
+
+      // Attach core listeners ONCE
+      el.addEventListener('ended', () => {
+        if (!isActiveRef.current) return;
+        const idx = currentIdxRef.current;
+
+        // Handle verse repeat
+        const target = repeatTargetRef.current;
+        if (target !== 0) {
+          repeatCountRef.current++;
+          if (target === -1 || repeatCountRef.current < target) {
+            playFnRef.current(idx);
+            return;
+          }
+          repeatCountRef.current = 0;
+        }
+
+        const next = idx + 1;
+        if (next < playlistRef.current.length && playlistRef.current[next]?.audioUrl) {
+          playFnRef.current(next);
+        } else if (onPageEndRef.current) {
+          waitingForNextPage.current = true;
+          setState({ status: 'loading', activeVerseKey: null });
+          onPageEndRef.current();
+        } else {
+          isActiveRef.current = false;
+          setState({ status: 'idle', activeVerseKey: null });
+        }
+      });
+
+      el.addEventListener('error', () => {
+        if (!isActiveRef.current) return;
+        isActiveRef.current = false;
+        setState({ status: 'idle', activeVerseKey: null });
+      });
+
+      audioRef.current = el;
     }
-    if (nextAudioRef.current) {
-      nextAudioRef.current.removeAttribute('src');
-      nextAudioRef.current.load();
-      nextAudioRef.current = null;
-    }
-    isActiveRef.current = false;
-    waitingForNextPage.current = false;
-    setState({ status: 'idle', activeVerseKey: null });
+    return audioRef.current;
   }, []);
 
-  const preloadNext = useCallback((currentIdx: number) => {
+  // Prefetch next verse audio URL to warm browser/SW cache
+  const prefetchNext = useCallback((currentIdx: number) => {
     const nextVerse = playlistRef.current[currentIdx + 1];
     if (nextVerse?.audioUrl) {
-      const a = new Audio(nextVerse.audioUrl);
-      a.preload = 'auto';
-      nextAudioRef.current = a;
+      fetch(nextVerse.audioUrl, { mode: 'no-cors' }).catch(() => {});
     }
   }, []);
 
-  // Core play function — defined as regular function, stored in ref for stable access
+  // Update Media Session metadata
+  const updateMediaSession = useCallback((verseKey: string) => {
+    if (!('mediaSession' in navigator)) return;
+    const [surah, verse] = verseKey.split(':');
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `Surah ${surah}, Verse ${verse}`,
+      artist: 'Quran (Al-Qari)',
+      album: 'The Noble Quran',
+      artwork: [
+        { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml' },
+        { src: '/icon-512.svg', sizes: '512x512', type: 'image/svg+xml' },
+      ],
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => {
+      audioRef.current?.play();
+      setState(s => ({ ...s, status: 'playing' }));
+    });
+    navigator.mediaSession.setActionHandler('pause', () => {
+      audioRef.current?.pause();
+      setState(s => ({ ...s, status: 'paused' }));
+    });
+    navigator.mediaSession.setActionHandler('nexttrack', () => {
+      const next = currentIdxRef.current + 1;
+      if (next < playlistRef.current.length) playFnRef.current(next);
+    });
+    navigator.mediaSession.setActionHandler('previoustrack', () => {
+      const prev = currentIdxRef.current - 1;
+      if (prev >= 0) playFnRef.current(prev);
+    });
+  }, []);
+
+  // Core play function — changes src on persistent element
   function playAtIndex(idx: number) {
     const verse = playlistRef.current[idx];
     if (!verse?.audioUrl) {
@@ -94,73 +156,51 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
         setState({ status: 'loading', activeVerseKey: null });
         onPageEndRef.current();
       } else {
-        cleanup();
+        isActiveRef.current = false;
+        setState({ status: 'idle', activeVerseKey: null });
       }
       return;
     }
 
     isActiveRef.current = true;
+    currentIdxRef.current = idx;
+    const token = ++loadTokenRef.current;
+    const audio = getOrCreateAudio();
 
-    // Reuse preloaded audio or create new
-    let audio: HTMLAudioElement;
-    if (nextAudioRef.current && nextAudioRef.current.src === verse.audioUrl) {
-      audio = nextAudioRef.current;
-      nextAudioRef.current = null;
-    } else {
-      audio = new Audio(verse.audioUrl);
-    }
-
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.removeAttribute('src');
-      audioRef.current.load(); // release network resources without triggering error
-    }
-    audioRef.current = audio;
     setState({ status: 'loading', activeVerseKey: verse.verseKey });
+    updateMediaSession(verse.verseKey);
 
-    const startPlayback = () => {
-      audio.playbackRate = playbackRateRef.current;
+    // Change src on the existing element
+    audio.src = verse.audioUrl;
+    audio.playbackRate = playbackRateRef.current;
+    audio.load();
+
+    const tryPlay = () => {
+      if (loadTokenRef.current !== token) return; // stale
       audio.play().then(() => {
+        if (loadTokenRef.current !== token) return;
         setState({ status: 'playing', activeVerseKey: verse.verseKey });
-        preloadNext(idx);
-      }).catch(() => cleanup());
+        prefetchNext(idx);
+      }).catch((err) => {
+        if (loadTokenRef.current !== token) return;
+        if (err.name === 'NotAllowedError') {
+          // iOS blocked autoplay — show "tap to continue" state
+          setState({ status: 'blocked', activeVerseKey: verse.verseKey });
+        } else {
+          isActiveRef.current = false;
+          setState({ status: 'idle', activeVerseKey: null });
+        }
+      });
     };
 
-    audio.addEventListener('ended', () => {
-      if (!isActiveRef.current) return;
-
-      // Handle verse repeat
-      const target = repeatTargetRef.current;
-      if (target !== 0) {
-        repeatCountRef.current++;
-        if (target === -1 || repeatCountRef.current < target) {
-          // Replay same verse
-          playFnRef.current(idx);
-          return;
-        }
-        // Finished repeating, reset count and advance
-        repeatCountRef.current = 0;
-      }
-
-      const next = idx + 1;
-      if (next < playlistRef.current.length && playlistRef.current[next]?.audioUrl) {
-        playFnRef.current(next);
-      } else if (onPageEndRef.current) {
-        waitingForNextPage.current = true;
-        setState({ status: 'loading', activeVerseKey: null });
-        onPageEndRef.current();
-      } else {
-        cleanup();
-      }
-    }, { once: true });
-
-    audio.addEventListener('error', () => cleanup(), { once: true });
-
     if (audio.readyState >= 3) {
-      startPlayback();
+      tryPlay();
     } else {
-      audio.addEventListener('canplay', startPlayback, { once: true });
-      audio.load();
+      const onCanPlay = () => {
+        if (loadTokenRef.current !== token) return;
+        tryPlay();
+      };
+      audio.addEventListener('canplay', onCanPlay, { once: true });
     }
   }
 
@@ -188,17 +228,33 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
   const resume = useCallback(() => {
     if (audioRef.current) {
-      audioRef.current.play();
-      setState((s) => ({ ...s, status: 'playing' }));
+      audioRef.current.play().then(() => {
+        setState((s) => ({ ...s, status: 'playing' }));
+      }).catch(() => {
+        setState((s) => ({ ...s, status: 'blocked' }));
+      });
     }
   }, []);
 
-  const stop = useCallback(() => cleanup(), [cleanup]);
+  const stop = useCallback(() => {
+    isActiveRef.current = false;
+    waitingForNextPage.current = false;
+    loadTokenRef.current++;
+    currentIdxRef.current = -1;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
+    }
+    setState({ status: 'idle', activeVerseKey: null });
+  }, []);
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
-      if (nextAudioRef.current) { nextAudioRef.current.removeAttribute('src'); }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+      }
     };
   }, []);
 
