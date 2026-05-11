@@ -1,5 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <rect width="192" height="192" rx="40" fill="#047857"/>
-  <path d="M56 56c0 0 20-8 40-8s40 8 40 8v72c0 0-20-6-40-6s-40 6-40 6V56z" fill="none" stroke="white" stroke-width="7" stroke-linejoin="round"/>
-  <line x1="96" y1="48" x2="96" y2="128" stroke="white" stroke-width="6" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6d365"/>
+      <stop offset="50%" stop-color="#d4a017"/>
+      <stop offset="100%" stop-color="#b8860b"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="#1a1a2e"/>
+  <path d="M52 60c0 0 20-10 44-10s44 10 44 10v68c0 0-20-8-44-8s-44 8-44 8V60z" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <line x1="96" y1="50" x2="96" y2="128" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="64" y1="72" x2="88" y2="68" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+  <line x1="64" y1="84" x2="88" y2="80" stroke="url(#gold)" stroke-width="2" opacity="0.3"/>
+  <line x1="64" y1="96" x2="88" y2="92" stroke="url(#gold)" stroke-width="2" opacity="0.25"/>
+  <line x1="104" y1="68" x2="128" y2="72" stroke="url(#gold)" stroke-width="2" opacity="0.4"/>
+  <line x1="104" y1="80" x2="128" y2="84" stroke="url(#gold)" stroke-width="2" opacity="0.3"/>
+  <line x1="104" y1="92" x2="128" y2="96" stroke="url(#gold)" stroke-width="2" opacity="0.25"/>
+  <circle cx="96" cy="150" r="5" fill="url(#gold)" opacity="0.6"/>
 </svg>
