@@ -1,11 +1,13 @@
 import { useState, useCallback } from 'react';
 
 export type AiTier = 'quick' | 'scholar';
+export type SwipeDirection = 'horizontal' | 'vertical';
 
 export interface AppSettings {
   reciterId: number;
   reciterName: string;
   aiTier: AiTier;
+  swipeDirection: SwipeDirection;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -14,6 +16,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   reciterId: 6,        // Sheikh Husary
   reciterName: 'Mahmoud Khalil al-Husary',
   aiTier: 'quick',
+  swipeDirection: 'horizontal',
 };
 
 export const POPULAR_RECITERS = [

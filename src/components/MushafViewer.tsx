@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { MushafFontPage } from './MushafFontPage';
 import type { QcfWordData, SurahMeta } from '../api/quran';
+import type { SwipeDirection } from '../hooks/useSettings';
 
 const TOTAL_PAGES = 604;
 
@@ -12,6 +13,7 @@ interface MushafViewerProps {
   selectedVerseKey: string | null;
   activeSurahName?: string;
   surahs: SurahMeta[];
+  swipeDirection?: SwipeDirection;
   isBookmarked?: (verseKey: string) => boolean;
   getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
@@ -30,6 +32,7 @@ export function MushafViewer({
   selectedVerseKey,
   activeSurahName,
   surahs,
+  swipeDirection = 'horizontal',
   isBookmarked,
   getBookmarkColor,
   onPageChange,
@@ -104,13 +107,22 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    // Horizontal swipe — page navigation
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx > 0) goNext();
-      else goPrev();
-      return;
+    if (swipeDirection === 'vertical') {
+      // Vertical swipe — swipe up = next page, swipe down = prev page
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+        if (dy < 0) goNext();
+        else goPrev();
+        return;
+      }
+    } else {
+      // Horizontal swipe — swipe right = next (RTL), swipe left = prev
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (dx > 0) goNext();
+        else goPrev();
+        return;
+      }
     }
-  }, [goPrev, goNext]);
+  }, [goPrev, goNext, swipeDirection]);
 
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];

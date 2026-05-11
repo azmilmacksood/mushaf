@@ -174,6 +174,7 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             surahs={surahs}
+            swipeDirection={settings.swipeDirection}
             isBookmarked={isBookmarked}
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
@@ -221,6 +222,7 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             surahs={surahs}
+            swipeDirection={settings.swipeDirection}
             isBookmarked={isBookmarked}
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
