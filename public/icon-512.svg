@@ -1,4 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <rect width="192" height="192" rx="32" fill="#581c87"/>
-  <text x="96" y="130" font-size="100" text-anchor="middle" fill="white" font-family="serif">📖</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065f46"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#cover)"/>
+  <rect x="56" y="56" width="400" height="400" rx="32" fill="none" stroke="#d4af37" stroke-width="6" opacity="0.5"/>
+  <circle cx="256" cy="256" r="96" fill="none" stroke="#d4af37" stroke-width="5" opacity="0.5"/>
+  <circle cx="256" cy="256" r="48" fill="none" stroke="#d4af37" stroke-width="4" opacity="0.4"/>
+  <path d="M256 152l20 60 60 20-60 20-20 60-20-60-60-20 60-20z" fill="#d4af37" opacity="0.6"/>
+  <path d="M256 196l12 36 36 12-36 12-12 36-12-36-36-12 36-12z" fill="#d4af37" opacity="0.8"/>
+  <line x1="112" y1="100" x2="400" y2="100" stroke="#d4af37" stroke-width="4" opacity="0.4"/>
+  <line x1="112" y1="412" x2="400" y2="412" stroke="#d4af37" stroke-width="4" opacity="0.4"/>
 </svg>

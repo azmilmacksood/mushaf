@@ -28,7 +28,6 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [typingText, setTypingText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [actualTier, setActualTier] = useState<string | null>(null);
-  const [remainingDeep, setRemainingDeep] = useState<number | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
   const fullTextRef = useRef('');
   const tierRef = useRef(tier);
@@ -101,7 +100,6 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       const data = await res.json();
       // Track tier info from response
       if (data.actualTier) setActualTier(data.actualTier);
-      if (data.remainingDeep != null) setRemainingDeep(data.remainingDeep);
       if (data.remainingScholar != null) setRemainingScholar(data.remainingScholar);
       // Start typing animation instead of adding message immediately
       fullTextRef.current = data.answer;
@@ -163,10 +161,9 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <span className="text-amber-600 dark:text-amber-400">(downgraded)</span>
           )}
         </span>
-        {(remainingDeep != null || remainingScholar != null) && (
+        {remainingScholar != null && (
           <span className="text-[10px] text-gray-400 dark:text-gray-500">
-            {remainingDeep != null && `🔬${remainingDeep}`}
-            {remainingScholar != null && ` 📖${remainingScholar}`}
+            📖{remainingScholar} left
           </span>
         )}
       </div>

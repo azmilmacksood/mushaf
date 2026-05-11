@@ -1,10 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
-  <rect width="48" height="48" rx="10" fill="#059669"/>
-  <path d="M24 8C24 8 14 12 14 24c0 12 10 16 10 16s10-4 10-16C34 12 24 8 24 8z" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-  <path d="M24 8v32" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M18 16c2 1 4 1.5 6 1.5s4-.5 6-1.5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
-  <path d="M17 22c2.5 1 4.5 1.5 7 1.5s4.5-.5 7-1.5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
-  <path d="M17 28c2.5 1 4.5 1.5 7 1.5s4.5-.5 7-1.5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
-  <circle cx="24" cy="14" r="2.5" fill="none" stroke="#fff" stroke-width="1" opacity="0.8"/>
-  <circle cx="24" cy="14" r="0.8" fill="#fff" opacity="0.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065f46"/>
+    </linearGradient>
+  </defs>
+  <!-- Book cover -->
+  <rect x="6" y="6" width="36" height="36" rx="4" fill="url(#cover)"/>
+  <!-- Spine shadow -->
+  <rect x="6" y="6" width="5" height="36" rx="2" fill="#064e3b" opacity="0.5"/>
+  <!-- Page edges -->
+  <rect x="10" y="8" width="30" height="32" rx="2" fill="#fef9ef"/>
+  <rect x="11" y="7" width="29" height="34" rx="2" fill="url(#cover)"/>
+  <!-- Inner border frame -->
+  <rect x="14" y="10" width="23" height="28" rx="1.5" fill="none" stroke="#d4af37" stroke-width="0.8" opacity="0.7"/>
+  <!-- Central ornament - star pattern -->
+  <circle cx="25.5" cy="24" r="6" fill="none" stroke="#d4af37" stroke-width="0.7" opacity="0.6"/>
+  <circle cx="25.5" cy="24" r="3" fill="none" stroke="#d4af37" stroke-width="0.5" opacity="0.5"/>
+  <!-- 8-point star -->
+  <path d="M25.5 17.5l1.2 3.7 3.7 1.2-3.7 1.2-1.2 3.7-1.2-3.7-3.7-1.2 3.7-1.2z" fill="#d4af37" opacity="0.5"/>
+  <path d="M25.5 20.5l0.8 2.5 2.5 0.8-2.5 0.8-0.8 2.5-0.8-2.5-2.5-0.8 2.5-0.8z" fill="#d4af37" opacity="0.7"/>
+  <!-- Crescent -->
+  <path d="M24 26.5a3.5 3.5 0 0 1 0-5 2.8 2.8 0 0 0 0 5z" fill="#d4af37" opacity="0.6"/>
+  <!-- Top and bottom decorative lines -->
+  <line x1="18" y1="13" x2="33" y2="13" stroke="#d4af37" stroke-width="0.5" opacity="0.5"/>
+  <line x1="18" y1="35" x2="33" y2="35" stroke="#d4af37" stroke-width="0.5" opacity="0.5"/>
 </svg>

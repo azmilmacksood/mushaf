@@ -30,23 +30,7 @@ builder.Services.AddSingleton<ChatClientProvider>(_ =>
     var scholarDeployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_SCHOLAR") ?? "gpt-4o";
     var scholarClient = aoaiClient.GetChatClient(scholarDeployment);
 
-    // Deep tier: separate endpoint/key or fall back to gpt-4o
-    ChatClient deepClient;
-    var deepEndpoint = Environment.GetEnvironmentVariable("DEEP_TIER_ENDPOINT");
-    var deepKey = Environment.GetEnvironmentVariable("DEEP_TIER_KEY");
-    if (!string.IsNullOrEmpty(deepEndpoint) && !string.IsNullOrEmpty(deepKey))
-    {
-        var deepDeployment = Environment.GetEnvironmentVariable("DEEP_TIER_DEPLOYMENT") ?? "claude-opus-4-6";
-        var deepAoaiClient = new AzureOpenAIClient(new Uri(deepEndpoint), new AzureKeyCredential(deepKey));
-        deepClient = deepAoaiClient.GetChatClient(deepDeployment);
-    }
-    else
-    {
-        // Fall back to gpt-4o on the same endpoint
-        deepClient = aoaiClient.GetChatClient(scholarDeployment);
-    }
-
-    return new ChatClientProvider(quickClient, scholarClient, deepClient);
+    return new ChatClientProvider(quickClient, scholarClient);
 });
 
 // Keep singleton ChatClient for backward compatibility (points to quick tier)
@@ -59,19 +43,18 @@ builder.Services.AddSingleton<TierRateLimiter>();
 builder.Build().Run();
 
 /// <summary>
-/// Provides ChatClient instances keyed by tier name.
+/// Provides ChatClient instances keyed by tier name (quick / scholar).
 /// </summary>
 public class ChatClientProvider
 {
     private readonly Dictionary<string, ChatClient> _clients;
 
-    public ChatClientProvider(ChatClient quick, ChatClient scholar, ChatClient deep)
+    public ChatClientProvider(ChatClient quick, ChatClient scholar)
     {
         _clients = new Dictionary<string, ChatClient>(StringComparer.OrdinalIgnoreCase)
         {
             ["quick"] = quick,
             ["scholar"] = scholar,
-            ["deep"] = deep,
         };
     }
 
@@ -116,23 +99,18 @@ public class RateLimiter
 }
 
 /// <summary>
-/// Per-tier daily rate limiter. Tracks usage per IP per tier with midnight UTC reset.
+/// Per-tier daily rate limiter. Tracks scholar usage per IP with midnight UTC reset.
 /// </summary>
 public class TierRateLimiter
 {
     private readonly ConcurrentDictionary<string, TierUsage> _usage = new();
-    private static readonly Dictionary<string, int> DailyLimits = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["deep"] = 10,
-        ["scholar"] = 50,
-        ["quick"] = int.MaxValue, // unlimited
-    };
+    private const int ScholarDailyLimit = 30;
 
     /// <summary>
-    /// Checks if the requested tier is allowed. If not, returns a downgraded tier.
+    /// Checks if the requested tier is allowed. If not, downgrades to quick.
     /// Records usage for the tier that is ultimately used.
     /// </summary>
-    public string ResolveAndRecord(string clientIp, string requestedTier, out int remainingDeep, out int remainingScholar)
+    public string ResolveAndRecord(string clientIp, string requestedTier, out int remainingScholar)
     {
         var usage = _usage.GetOrAdd(clientIp, _ => new TierUsage());
         lock (usage)
@@ -141,43 +119,32 @@ public class TierRateLimiter
 
             var tier = requestedTier.ToLowerInvariant();
 
-            // Try requested tier, auto-downgrade if limit exceeded
-            if (tier == "deep" && usage.DeepCount >= DailyLimits["deep"])
-                tier = "scholar";
-            if (tier == "scholar" && usage.ScholarCount >= DailyLimits["scholar"])
+            // Auto-downgrade if scholar limit exceeded
+            if (tier == "scholar" && usage.ScholarCount >= ScholarDailyLimit)
                 tier = "quick";
 
-            // Record usage
-            switch (tier)
-            {
-                case "deep": usage.DeepCount++; break;
-                case "scholar": usage.ScholarCount++; break;
-            }
+            if (tier == "scholar")
+                usage.ScholarCount++;
 
-            remainingDeep = Math.Max(0, DailyLimits["deep"] - usage.DeepCount);
-            remainingScholar = Math.Max(0, DailyLimits["scholar"] - usage.ScholarCount);
+            remainingScholar = Math.Max(0, ScholarDailyLimit - usage.ScholarCount);
             return tier;
         }
     }
 
-    public (int remainingDeep, int remainingScholar) GetRemaining(string clientIp)
+    public int GetRemainingScholar(string clientIp)
     {
         if (!_usage.TryGetValue(clientIp, out var usage))
-            return (DailyLimits["deep"], DailyLimits["scholar"]);
+            return ScholarDailyLimit;
 
         lock (usage)
         {
             usage.ResetIfNewDay();
-            return (
-                Math.Max(0, DailyLimits["deep"] - usage.DeepCount),
-                Math.Max(0, DailyLimits["scholar"] - usage.ScholarCount)
-            );
+            return Math.Max(0, ScholarDailyLimit - usage.ScholarCount);
         }
     }
 
     private class TierUsage
     {
-        public int DeepCount;
         public int ScholarCount;
         public DateTime LastResetDate = DateTime.UtcNow.Date;
 
@@ -186,7 +153,6 @@ public class TierRateLimiter
             var today = DateTime.UtcNow.Date;
             if (today > LastResetDate)
             {
-                DeepCount = 0;
                 ScholarCount = 0;
                 LastResetDate = today;
             }

@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-export type AiTier = 'quick' | 'scholar' | 'deep';
+export type AiTier = 'quick' | 'scholar';
 
 export interface AppSettings {
   reciterId: number;
@@ -39,14 +39,8 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; descrip
   scholar: {
     label: 'Scholar',
     icon: '📖',
-    description: 'Detailed, nuanced responses',
-    limit: '50/day',
-  },
-  deep: {
-    label: 'Deep Dive',
-    icon: '🔬',
-    description: 'Comprehensive, scholarly analysis',
-    limit: '10/day',
+    description: 'Detailed, scholarly responses',
+    limit: '30/day',
   },
 };
 

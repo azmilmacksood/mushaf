@@ -19,8 +19,7 @@ public class AskFunction
     private static readonly Dictionary<string, int> TierMaxTokens = new(StringComparer.OrdinalIgnoreCase)
     {
         ["quick"] = 800,
-        ["scholar"] = 1500,
-        ["deep"] = 3000,
+        ["scholar"] = 2000,
     };
 
     private const string SystemPrompt = """
@@ -122,14 +121,16 @@ public class AskFunction
         if (!TierMaxTokens.ContainsKey(requestedTier))
             requestedTier = "quick";
 
-        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingDeep, out var remainingScholar);
+        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingScholar);
         var chatClient = _clientProvider.GetClient(actualTier);
 
         try
         {
+            var maxTokens = TierMaxTokens.TryGetValue(actualTier, out var t) ? t : 800;
             var options = new ChatCompletionOptions
             {
                 Temperature = 0.7f,
+                MaxOutputTokenCount = maxTokens,
             };
 
             var completion = await chatClient.CompleteChatAsync(messages, options);
@@ -202,7 +203,6 @@ public class AskFunction
                 answer,
                 followUps,
                 actualTier,
-                remainingDeep,
                 remainingScholar,
             }));
             return response;
