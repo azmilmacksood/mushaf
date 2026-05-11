@@ -158,30 +158,6 @@ export function MushafFontPage({
 
   const fontReady = fontLoaded || fontTimedOut;
 
-  // Skeleton placeholder while font loads
-  if (!fontReady) {
-    return (
-      <div
-        className={[
-          'mushaf-font-page',
-          isCenteredPage ? 'mushaf-font-page--centered' : '',
-        ].filter(Boolean).join(' ')}
-        data-page={pageNumber}
-      >
-        <div className="mushaf-font-page__lines">
-          {lineNumbers.map((lineNum) => (
-            <div
-              key={lineNum}
-              className="mushaf-font-page__line mushaf-skeleton-line"
-            >
-              <div className="mushaf-skeleton-bar" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       className={[
@@ -189,7 +165,13 @@ export function MushafFontPage({
         isCenteredPage ? 'mushaf-font-page--centered' : '',
       ].filter(Boolean).join(' ')}
       data-page={pageNumber}
+      style={{ visibility: fontReady ? 'visible' : 'hidden' }}
     >
+      {!fontLoaded && fontTimedOut && (
+        <div className="absolute inset-0 flex items-center justify-center z-10">
+          <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
       <div className="mushaf-font-page__lines">
         {lineNumbers.map((lineNum) => {
           const lineWords = lines.get(lineNum);

@@ -187,38 +187,6 @@ body {
   display: none;
 }
 
-/* Skeleton loading placeholder */
-.mushaf-skeleton-line {
-  justify-content: center;
-}
-
-.mushaf-skeleton-bar {
-  height: calc(var(--mushaf-line-height) * 0.35);
-  border-radius: 4px;
-  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s ease-in-out infinite;
-}
-
-.mushaf-skeleton-line:nth-child(odd) .mushaf-skeleton-bar {
-  width: 90%;
-}
-
-.mushaf-skeleton-line:nth-child(even) .mushaf-skeleton-bar {
-  width: 75%;
-}
-
-.dark .mushaf-skeleton-bar {
-  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s ease-in-out infinite;
-}
-
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
 /* Page fade-in transition */
 .mushaf-font-page {
   animation: mushaf-fade-in 0.2s ease-out;
