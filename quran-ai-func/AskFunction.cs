@@ -134,7 +134,21 @@ public class AskFunction
             };
 
             var completion = await chatClient.CompleteChatAsync(messages, options);
-            var rawAnswer = completion.Value.Content[0].Text;
+            var content = completion.Value.Content;
+            if (content == null || content.Count == 0 || string.IsNullOrEmpty(content[0].Text))
+            {
+                var emptyResponse = req.CreateResponse(HttpStatusCode.OK);
+                emptyResponse.Headers.Add("Content-Type", "application/json");
+                await emptyResponse.WriteStringAsync(JsonSerializer.Serialize(new
+                {
+                    answer = "I wasn't able to generate a response for this question. Please try rephrasing.",
+                    followUps = new List<string>(),
+                    actualTier,
+                    remainingScholar,
+                }));
+                return emptyResponse;
+            }
+            var rawAnswer = content[0].Text;
 
             // Parse follow-up suggestions from the response
             var lines = rawAnswer.Split('\n');
