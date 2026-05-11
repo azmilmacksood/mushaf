@@ -19,6 +19,7 @@
 
 body {
   font-family: system-ui, sans-serif;
+  overscroll-behavior-y: none;
 }
 
 /* ── Dark mode overrides ────────────────────────────────────── */
