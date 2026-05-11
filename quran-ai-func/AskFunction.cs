@@ -126,11 +126,9 @@ public class AskFunction
 
         try
         {
-            var maxTokens = TierMaxTokens.TryGetValue(actualTier, out var t) ? t : 800;
             var options = new ChatCompletionOptions
             {
                 Temperature = 0.7f,
-                MaxOutputTokenCount = maxTokens,
             };
 
             var completion = await chatClient.CompleteChatAsync(messages, options);
