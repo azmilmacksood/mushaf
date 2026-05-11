@@ -5,6 +5,7 @@
       <stop offset="100%" stop-color="#ea580c"/>
     </linearGradient>
   </defs>
+  <rect width="192" height="192" fill="white"/>
   <path d="M96 8l16 56 56 16-56 16-16 56-16-56-56-16 56-16z" fill="url(#spark)"/>
   <path d="M152 0l6 20 20 6-20 6-6 20-6-20-20-6 20-6z" fill="#f97316" opacity="0.7"/>
   <path d="M32 136l4 14 14 4-14 4-4 14-4-14-14-4 14-4z" fill="#f97316" opacity="0.5"/>
