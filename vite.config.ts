@@ -67,8 +67,8 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'The Noble Quran',
-        short_name: 'Quran',
+        name: 'Al-Qari',
+        short_name: 'Al-Qari',
         description: 'Read, listen to, and study the Noble Quran',
         theme_color: '#581c87',
         background_color: '#f5f0e8',

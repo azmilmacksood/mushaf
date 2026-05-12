@@ -1,6 +1,6 @@
 {
-  "name": "Quran (Al-Qari)",
-  "short_name": "Quran (Al-Qari)",
+  "name": "Al-Qari",
+  "short_name": "Al-Qari",
   "description": "Read and listen to the Noble Quran",
   "start_url": "/",
   "display": "standalone",

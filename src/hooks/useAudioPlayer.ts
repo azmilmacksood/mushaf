@@ -121,7 +121,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     const [surah, verse] = verseKey.split(':');
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `Surah ${surah}, Verse ${verse}`,
-      artist: 'Quran (Al-Qari)',
+      artist: 'Al-Qari',
       album: 'The Noble Quran',
       artwork: [
         { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml' },

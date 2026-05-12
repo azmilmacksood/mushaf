@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Quran Al-Qari app uses **Capacitor** to wrap the web app into a native iOS application for App Store distribution.
+The Al-Qari app uses **Capacitor** to wrap the web app into a native iOS application for App Store distribution.
 
 ---
 
@@ -137,7 +137,7 @@ quran-app/
 ### `capacitor.config.ts`
 
 - **App ID**: `com.alqari.quran`
-- **App Name**: `Quran Al-Qari`
+- **App Name**: `Al-Qari`
 - **Web Dir**: `dist` (Vite build output)
 
 ### `Info.plist` — Background Audio
