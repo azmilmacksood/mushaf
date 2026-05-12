@@ -8,16 +8,15 @@ const TOTAL_PAGES = 604;
 const pageCache = new Map<number, QcfWordData[]>();
 const prefetchingPages = new Set<number>();
 
-/** Eagerly preload QCF font for a given page (call on startup) */
-export function preloadPageFont(page: number): void {
-  if (page < 1 || page > TOTAL_PAGES) return;
+/** Eagerly preload QCF font for a given page. Returns a promise that resolves when loaded. */
+export function preloadPageFont(page: number): Promise<void> {
+  if (page < 1 || page > TOTAL_PAGES) return Promise.resolve();
   const fontName = getQcfFontFaceName(page);
   const existing = Array.from(document.fonts).find(f => f.family === fontName);
-  if (!existing) {
-    const fontFace = new FontFace(fontName, `url('${getQcfFontUrl(page)}') format('woff2')`, { display: 'block' });
-    document.fonts.add(fontFace);
-    fontFace.load().catch(() => {});
-  }
+  if (existing) return existing.load().then(() => {}).catch(() => {});
+  const fontFace = new FontFace(fontName, `url('${getQcfFontUrl(page)}') format('woff2')`, { display: 'block' });
+  document.fonts.add(fontFace);
+  return fontFace.load().then(() => {}).catch(() => {});
 }
 
 /**

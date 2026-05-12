@@ -1,11 +1,10 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { preloadPageFont } from './hooks/usePageQcfData'
 
-// Eagerly preload QCF fonts for the user's starting page and neighbors
-// so the first page render is instant
+// Determine the user's starting page
 const startPage = (() => {
   try {
     const hash = window.location.hash.slice(1);
@@ -17,12 +16,39 @@ const startPage = (() => {
   return 1;
 })();
 
-preloadPageFont(startPage);
-preloadPageFont(startPage - 1);
-preloadPageFont(startPage + 1);
+// Preload 5 pages of fonts (current ±2) and collect their promises
+const pagesToPreload = [startPage - 2, startPage - 1, startPage, startPage + 1, startPage + 2]
+  .filter(p => p >= 1 && p <= 604);
+
+const fontPromises = pagesToPreload.map(p => preloadPageFont(p));
+
+// Wait for all 5 fonts before showing the app
+const allFontsReady = Promise.all(fontPromises).catch(() => {});
+
+function Root() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    allFontsReady.then(() => setReady(true));
+    // Safety timeout: show app after 8s even if fonts haven't loaded
+    const timer = setTimeout(() => setReady(true), 8000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="h-dvh flex flex-col items-center justify-center bg-stone-100 dark:bg-stone-900 gap-4">
+        <div className="text-5xl">⏳</div>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Loading Mushaf fonts…</p>
+      </div>
+    );
+  }
+
+  return <App />;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 )
