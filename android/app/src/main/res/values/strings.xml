@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Al-Qari</string>
+    <string name="title_activity_main">Al-Qari</string>
+    <string name="package_name">com.alqari.quran</string>
+    <string name="custom_url_scheme">com.alqari.quran</string>
+</resources>

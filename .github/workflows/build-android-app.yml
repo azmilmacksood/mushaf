@@ -1,0 +1,98 @@
+name: Build Quran Android App
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type'
+        required: true
+        default: 'development'
+        type: choice
+        options:
+          - development
+          - release
+  push:
+    branches: [main]
+    paths:
+      - 'quran-app/src/**'
+      - 'quran-app/android/**'
+      - 'quran-app/capacitor.config.ts'
+      - 'quran-app/package.json'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: quran-app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: quran-app/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      # Development build (debug APK)
+      - name: Build debug APK
+        if: inputs.build_type != 'release'
+        working-directory: quran-app/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        if: inputs.build_type != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-qari-debug.apk
+          path: quran-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      # Release build (signed AAB for Play Store)
+      - name: Decode keystore
+        if: inputs.build_type == 'release'
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
+
+      - name: Build release AAB
+        if: inputs.build_type == 'release'
+        working-directory: quran-app/android
+        env:
+          KEYSTORE_FILE: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Upload release AAB
+        if: inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-qari-release.aab
+          path: quran-app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Clean up keystore
+        if: always() && inputs.build_type == 'release'
+        run: rm -f android/app/release.keystore
