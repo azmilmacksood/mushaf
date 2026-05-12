@@ -11,6 +11,9 @@ interface AudioState {
 /**
  * Verse-level audio player. Reuses a single HTMLAudioElement to avoid iOS
  * autoplay restrictions and support lock-screen / background playback.
+ *
+ * A silent Web Audio oscillator runs during playback to keep the iOS audio
+ * session alive between verse transitions (prevents PWA lockscreen pause).
  */
 export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void) {
   const [state, setState] = useState<AudioState>({ status: 'idle', activeVerseKey: null });
@@ -23,6 +26,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   const isActiveRef = useRef(false);
   const playFnRef = useRef<(idx: number) => void>(() => {});
   const playbackRateRef = useRef(1);
+  const keepAliveCtxRef = useRef<AudioContext | null>(null);
   const [playbackRate, setPlaybackRateState] = useState(() => {
     try { const s = localStorage.getItem('audioPlaybackRate'); if (s) return Number(s) || 1; } catch { /* ignore */ }
     return 1;
@@ -50,6 +54,26 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
   const setPlaybackRate = useCallback((rate: number) => {
     setPlaybackRateState(rate);
+  }, []);
+
+  // Silent oscillator keeps iOS audio session alive between verse transitions
+  const startKeepAlive = useCallback(() => {
+    if (keepAliveCtxRef.current) return;
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.001; // near-silent
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      keepAliveCtxRef.current = ctx;
+    } catch { /* AudioContext not supported */ }
+  }, []);
+
+  const stopKeepAlive = useCallback(() => {
+    try { keepAliveCtxRef.current?.close(); } catch { /* ignore */ }
+    keepAliveCtxRef.current = null;
   }, []);
 
   // When verses change and we're waiting for next page data, auto-play
@@ -124,8 +148,8 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
       artist: 'Al-Qari',
       album: 'The Noble Quran',
       artwork: [
-        { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml' },
-        { src: '/icon-512.svg', sizes: '512x512', type: 'image/svg+xml' },
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
       ],
     });
 
@@ -164,6 +188,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
     isActiveRef.current = true;
     currentIdxRef.current = idx;
+    startKeepAlive();
     const token = ++loadTokenRef.current;
     const audio = getOrCreateAudio();
 
@@ -241,13 +266,14 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     waitingForNextPage.current = false;
     loadTokenRef.current++;
     currentIdxRef.current = -1;
+    stopKeepAlive();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
       audioRef.current.load();
     }
     setState({ status: 'idle', activeVerseKey: null });
-  }, []);
+  }, [stopKeepAlive]);
 
   useEffect(() => {
     return () => {
@@ -255,8 +281,9 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
         audioRef.current.pause();
         audioRef.current.removeAttribute('src');
       }
+      stopKeepAlive();
     };
-  }, []);
+  }, [stopKeepAlive]);
 
   return {
     status: state.status,
