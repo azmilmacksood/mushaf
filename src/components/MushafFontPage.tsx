@@ -1,4 +1,4 @@
-import { useMemo, useRef, useCallback, useState, useEffect } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
@@ -146,17 +146,7 @@ export function MushafFontPage({
     return { headers, bismillahLines, combinedHeaders };
   }, [lines]);
 
-  const fontLoaded = words.length > 0 && pageNumbers.every(isPageFontLoaded);
-
-  // Timeout fallback: show page after 3s even if font hasn't loaded
-  const [fontTimedOut, setFontTimedOut] = useState(false);
-  useEffect(() => {
-    setFontTimedOut(false);
-    const timer = setTimeout(() => setFontTimedOut(true), 3000);
-    return () => clearTimeout(timer);
-  }, [pageNumber]);
-
-  const fontReady = fontLoaded || fontTimedOut;
+  const fontReady = words.length > 0 && pageNumbers.every(isPageFontLoaded);
 
   return (
     <div
@@ -167,8 +157,8 @@ export function MushafFontPage({
       data-page={pageNumber}
       style={{ visibility: fontReady ? 'visible' : 'hidden' }}
     >
-      {!fontLoaded && fontTimedOut && (
-        <div className="absolute inset-0 flex items-center justify-center z-10">
+      {!fontReady && (
+        <div className="absolute inset-0 flex items-center justify-center z-10" style={{ visibility: 'visible' }}>
           <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
         </div>
       )}

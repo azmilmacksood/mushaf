@@ -97,8 +97,8 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </label>
             <div className="flex gap-2">
               {([
-                { value: 'horizontal' as SwipeDirection, label: 'Sideways', icon: '↔' },
-                { value: 'vertical' as SwipeDirection, label: 'Up / Down', icon: '↕' },
+                { value: 'horizontal' as SwipeDirection, label: 'Sideways' },
+                { value: 'vertical' as SwipeDirection, label: 'Up / Down' },
               ]).map(opt => {
                 const selected = settings.swipeDirection === opt.value;
                 return (
@@ -106,13 +106,12 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     key={opt.value}
                     onClick={() => onUpdate({ swipeDirection: opt.value })}
                     className={[
-                      'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                      'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
                       selected
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                         : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
                     ].join(' ')}
                   >
-                    <span className="text-lg">{opt.icon}</span>
                     {opt.label}
                   </button>
                 );
