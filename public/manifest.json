@@ -3,7 +3,7 @@
   "short_name": "Al-Qari",
   "description": "Read and listen to the Noble Quran",
   "start_url": "/",
-  "display": "standalone",
+  "display": "minimal-ui",
   "background_color": "#ffffff",
   "theme_color": "#0f172a",
   "icons": [

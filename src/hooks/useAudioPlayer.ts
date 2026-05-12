@@ -12,12 +12,34 @@ interface AudioState {
  * Verse-level audio player. Reuses a single HTMLAudioElement to avoid iOS
  * autoplay restrictions and support lock-screen / background playback.
  *
- * A silent Web Audio oscillator runs during playback to keep the iOS audio
- * session alive between verse transitions (prevents PWA lockscreen pause).
+ * A silent looping audio element ("bridge") keeps the iOS audio session alive
+ * during verse transitions, preventing PWA lockscreen suspension.
  */
+
+// Tiny 0.5s silent WAV — keeps iOS audio session alive between verses
+const SILENT_WAV = (() => {
+  const sr = 8000, dur = 0.5, ch = 1, bps = 16;
+  const samples = sr * dur;
+  const dataSize = samples * ch * (bps / 8);
+  const buf = new ArrayBuffer(44 + dataSize);
+  const v = new DataView(buf);
+  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); w(8, 'WAVE');
+  w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, ch, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * ch * (bps / 8), true); v.setUint16(32, ch * (bps / 8), true);
+  v.setUint16(34, bps, true); w(36, 'data'); v.setUint32(40, dataSize, true);
+  // samples are all zero = silence
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return 'data:audio/wav;base64,' + btoa(binary);
+})();
+
 export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void) {
   const [state, setState] = useState<AudioState>({ status: 'idle', activeVerseKey: null });
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const bridgeRef = useRef<HTMLAudioElement | null>(null);
   const playlistRef = useRef<PageVerse[]>([]);
   const currentIdxRef = useRef(-1);
   const loadTokenRef = useRef(0);
@@ -26,7 +48,6 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
   const isActiveRef = useRef(false);
   const playFnRef = useRef<(idx: number) => void>(() => {});
   const playbackRateRef = useRef(1);
-  const keepAliveCtxRef = useRef<AudioContext | null>(null);
   const [playbackRate, setPlaybackRateState] = useState(() => {
     try { const s = localStorage.getItem('audioPlaybackRate'); if (s) return Number(s) || 1; } catch { /* ignore */ }
     return 1;
@@ -56,24 +77,24 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     setPlaybackRateState(rate);
   }, []);
 
-  // Silent oscillator keeps iOS audio session alive between verse transitions
-  const startKeepAlive = useCallback(() => {
-    if (keepAliveCtxRef.current) return;
+  // Silent looping audio keeps iOS audio session alive during verse transitions
+  const startBridge = useCallback(() => {
+    if (bridgeRef.current) return;
     try {
-      const ctx = new AudioContext();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      gain.gain.value = 0.001; // near-silent
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      keepAliveCtxRef.current = ctx;
-    } catch { /* AudioContext not supported */ }
+      const el = new Audio(SILENT_WAV);
+      el.loop = true;
+      el.volume = 0.01;
+      el.play().catch(() => {});
+      bridgeRef.current = el;
+    } catch { /* ignore */ }
   }, []);
 
-  const stopKeepAlive = useCallback(() => {
-    try { keepAliveCtxRef.current?.close(); } catch { /* ignore */ }
-    keepAliveCtxRef.current = null;
+  const stopBridge = useCallback(() => {
+    if (bridgeRef.current) {
+      bridgeRef.current.pause();
+      bridgeRef.current.removeAttribute('src');
+      bridgeRef.current = null;
+    }
   }, []);
 
   // When verses change and we're waiting for next page data, auto-play
@@ -188,7 +209,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
 
     isActiveRef.current = true;
     currentIdxRef.current = idx;
-    startKeepAlive();
+    startBridge();
     const token = ++loadTokenRef.current;
     const audio = getOrCreateAudio();
 
@@ -266,14 +287,14 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
     waitingForNextPage.current = false;
     loadTokenRef.current++;
     currentIdxRef.current = -1;
-    stopKeepAlive();
+    stopBridge();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
       audioRef.current.load();
     }
     setState({ status: 'idle', activeVerseKey: null });
-  }, [stopKeepAlive]);
+  }, [stopBridge]);
 
   useEffect(() => {
     return () => {
@@ -281,9 +302,9 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void)
         audioRef.current.pause();
         audioRef.current.removeAttribute('src');
       }
-      stopKeepAlive();
+      stopBridge();
     };
-  }, [stopKeepAlive]);
+  }, [stopBridge]);
 
   return {
     status: state.status,
