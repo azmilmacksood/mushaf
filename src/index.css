@@ -20,12 +20,11 @@
 body {
   font-family: system-ui, sans-serif;
   overscroll-behavior-y: none;
+  background-color: #e7e5e4; /* stone-200 — matches app bg */
 }
 
-/* ── Dark mode overrides ────────────────────────────────────── */
-
 .dark body {
-  color: #e7e5e4;
+  background-color: #1c1917; /* stone-900 — matches dark app bg */
 }
 
 .dark aside {
