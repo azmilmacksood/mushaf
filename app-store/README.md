@@ -1,60 +1,68 @@
-# App Store Submission Guide
+# Store Submission Guide — Mushaf Al-Qari
 
-## Required Assets Checklist
+## Directory Structure
 
-### ✅ Generated (in this directory)
-- [x] **metadata.md** — App name, subtitle, description, keywords, what's new
-- [x] **privacy.html** — Privacy policy (also deployed at `/privacy.html`)
-
-### 📸 Screenshots (need to capture)
-Apple requires screenshots at these sizes (portrait):
-
-| Device | Resolution | Required |
-|--------|-----------|----------|
-| iPhone 6.7" (16 Pro Max) | 1290 × 2796 | ✅ Yes |
-| iPhone 6.5" (11 Pro Max) | 1242 × 2688 | ✅ Yes |
-| iPad Pro 12.9" | 2048 × 2732 | Only if iPad supported |
-
-**Recommended screenshots (5-8):**
-1. Main Mushaf reading view (page 1 — Al-Fatiha)
-2. Mushaf page with verse highlighted
-3. Surah navigation sidebar
-4. Translation panel showing Arabic + translation
-5. Dark mode reading view
-6. Audio player active with lock screen controls
-7. Bookmarks / favorites view
-
-**To capture automatically:**
-```bash
-cd quran-app
-npm install playwright
-npx playwright install chromium
-npm run preview &
-node scripts/capture-screenshots.mjs http://localhost:4173
+```
+app-store/
+├── README.md              ← This file
+├── screenshots/           ← Shared screenshots (1290×2796, iPhone 6.7")
+│   ├── screenshot-1.png   ← Mushaf page
+│   ├── screenshot-2.png   ← Surah navigation
+│   ├── screenshot-3.png   ← Settings
+│   ├── screenshot-4.png   ← Word-by-word translation
+│   ├── screenshot-5.png   ← Bookmarks
+│   └── screenshot-6.png   ← AI verse explorer
+├── apple/
+│   └── metadata.md        ← App Store Connect listing
+└── google-play/
+    ├── metadata.md        ← Google Play Console listing
+    └── feature-graphic.png ← 1024×500 banner (required by Play Store)
 ```
 
-**To capture manually (best quality):**
-1. Open the live app on an iPhone
-2. Navigate to each screen
-3. Take native screenshots (Power + Volume Up)
-4. These are at native device resolution — perfect for App Store
+## Shared Assets
+- **Screenshots** — 6 PNGs at 1290×2796 (works for both stores)
+- **App icon** — `public/icon-512.png` (ق calligraphy)
+- **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
+- **Contact** — info@alqari.no
 
-### 🔧 Before Submission
-1. [ ] Apple Developer account confirmed
+---
+
+## Apple App Store
+
+See [`apple/metadata.md`](apple/metadata.md) for the full listing.
+
+### Submission Checklist
+1. [ ] Apple Developer account confirmed ($99/year)
 2. [ ] Create App ID in Apple Developer portal
 3. [ ] Set up signing certificate + provisioning profile
 4. [ ] Add signing secrets to GitHub Actions
 5. [ ] Create app in App Store Connect
-6. [ ] Upload screenshots
-7. [ ] Fill in metadata from `metadata.md`
-8. [ ] Set Privacy Policy URL to your deployed `/privacy.html`
-9. [ ] Set Support URL to GitHub Issues
+6. [ ] Upload screenshots from `screenshots/`
+7. [ ] Fill in metadata from `apple/metadata.md`
+8. [ ] Set Privacy Policy URL: `https://quran.alqari.no/privacy.html`
+9. [ ] Set Support URL: `mailto:info@alqari.no`
 10. [ ] Build and upload IPA via CI
 11. [ ] Submit for review
-
-### Privacy Policy URL
-After deployment: `https://<your-domain>/privacy.html`
 
 ### Age Rating
 - No objectionable content → 4+
 - Category: Reference (primary), Education (secondary)
+
+---
+
+## Google Play Store
+
+See [`google-play/metadata.md`](google-play/metadata.md) for the full listing.
+
+### Submission Checklist
+1. [ ] Google Play Developer account ($25 one-time)
+2. [ ] Create app in Google Play Console
+3. [ ] Upload screenshots from `screenshots/`
+4. [ ] Upload feature graphic from `google-play/feature-graphic.png`
+5. [ ] Upload hi-res icon: `public/icon-512.png`
+6. [ ] Fill in listing from `google-play/metadata.md`
+7. [ ] Set Privacy Policy URL: `https://quran.alqari.no/privacy.html`
+8. [ ] Complete Data Safety form (no data collected)
+9. [ ] Content rating questionnaire → Everyone
+10. [ ] Build and upload signed AAB via CI
+11. [ ] Submit for review
