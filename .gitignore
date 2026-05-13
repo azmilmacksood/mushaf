@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# QCF4 assets (copied from node_modules at build time)
+public/fonts/qcf4/
+public/data/qcf4/

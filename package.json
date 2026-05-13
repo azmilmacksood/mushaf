@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-qcf4.js",
+    "prebuild": "node scripts/copy-qcf4.js",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -18,6 +20,7 @@
     "@capacitor/core": "^8.3.3",
     "@capacitor/ios": "^8.3.3",
     "@tailwindcss/typography": "^0.5.19",
+    "quran-qcf4": "^1.0.3",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-markdown": "^10.1.0"

@@ -1,0 +1,221 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+
+interface Qcf4Word {
+  code: number;
+  char: string;
+  font: string;
+  text: string;
+  type: 'word' | 'end' | 'surah_header' | 'bismillah' | 'quarter';
+  verse_key?: string;
+  position?: number;
+  sura?: number;
+}
+
+interface Qcf4Line {
+  line: number;
+  words: Qcf4Word[];
+}
+
+interface Qcf4Page {
+  page: number;
+  font: string;
+  lines: Qcf4Line[];
+}
+
+type FontMap = Record<string, string>;
+
+let fontMapData: FontMap | null = null;
+let fontMapPromise: Promise<FontMap> | null = null;
+const loadedFonts = new Set<string>();
+
+async function loadFontMap(): Promise<FontMap> {
+  if (fontMapData) return fontMapData;
+  if (fontMapPromise) return fontMapPromise;
+  fontMapPromise = fetch('/data/qcf4/font-map.json')
+    .then(r => r.json())
+    .then((data: FontMap) => { fontMapData = data; return data; });
+  return fontMapPromise;
+}
+
+async function ensureFontLoaded(fontName: string): Promise<void> {
+  if (loadedFonts.has(fontName)) return;
+  const fileName = `${fontName}_W.woff2`;
+  const url = `/fonts/qcf4/${fileName}`;
+  const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
+  await face.load();
+  document.fonts.add(face);
+  loadedFonts.add(fontName);
+}
+
+const pageCache = new Map<number, Qcf4Page>();
+
+async function loadPageData(pageNumber: number): Promise<Qcf4Page> {
+  if (pageCache.has(pageNumber)) return pageCache.get(pageNumber)!;
+  const padded = String(pageNumber).padStart(3, '0');
+  const res = await fetch(`/data/qcf4/pages/${padded}.json`);
+  if (!res.ok) throw new Error(`Failed to load page ${pageNumber}`);
+  const data: Qcf4Page = await res.json();
+  pageCache.set(pageNumber, data);
+  return data;
+}
+
+interface MushafQcf4PageProps {
+  pageNumber: number;
+  activeVerseKey: string | null;
+  selectedVerseKey: string | null;
+  onVerseSelect?: (verseKey: string) => void;
+}
+
+export function MushafQcf4Page({
+  pageNumber,
+  activeVerseKey,
+  selectedVerseKey,
+  onVerseSelect,
+}: MushafQcf4PageProps) {
+  const [pageData, setPageData] = useState<Qcf4Page | null>(null);
+  const [fontsReady, setFontsReady] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFontsReady(false);
+
+    (async () => {
+      const [page] = await Promise.all([loadPageData(pageNumber), loadFontMap()]);
+      if (cancelled) return;
+
+      // Load the page's main font and the BSML header font
+      const fontsToLoad = new Set<string>();
+      fontsToLoad.add(page.font);
+      for (const line of page.lines) {
+        for (const word of line.words) {
+          fontsToLoad.add(word.font);
+        }
+      }
+      await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+      if (cancelled) return;
+
+      setPageData(page);
+      setFontsReady(true);
+    })();
+
+    return () => { cancelled = true; };
+  }, [pageNumber]);
+
+  const highlightKey = activeVerseKey || selectedVerseKey;
+
+  const handleWordClick = useCallback((verseKey: string | undefined) => {
+    if (verseKey && onVerseSelect) {
+      onVerseSelect(verseKey);
+    }
+  }, [onVerseSelect]);
+
+  // Preload adjacent page fonts
+  useEffect(() => {
+    const preload = async (pn: number) => {
+      if (pn < 1 || pn > 604) return;
+      const page = await loadPageData(pn);
+      await ensureFontLoaded(page.font);
+    };
+    preload(pageNumber + 1);
+    preload(pageNumber - 1);
+  }, [pageNumber]);
+
+  if (!pageData || !fontsReady) {
+    return (
+      <div className="flex items-center justify-center w-full h-full">
+        <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="mushaf-qcf4-page"
+      dir="rtl"
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        padding: '4% 5%',
+        boxSizing: 'border-box',
+      }}
+    >
+      {pageData.lines.map((line) => (
+        <MushafLine
+          key={line.line}
+          line={line}
+          highlightKey={highlightKey}
+          onWordClick={handleWordClick}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface MushafLineProps {
+  line: Qcf4Line;
+  highlightKey: string | null;
+  onWordClick: (verseKey: string | undefined) => void;
+}
+
+function MushafLine({ line, highlightKey, onWordClick }: MushafLineProps) {
+  const isSingleSpecial = line.words.length === 1 &&
+    (line.words[0].type === 'surah_header' || line.words[0].type === 'bismillah');
+
+  return (
+    <div
+      className="mushaf-qcf4-line"
+      style={{
+        display: 'flex',
+        justifyContent: isSingleSpecial ? 'center' : 'space-between',
+        alignItems: 'center',
+        direction: 'rtl',
+        lineHeight: 1,
+        minHeight: 0,
+        flex: '1 1 0',
+      }}
+    >
+      {line.words.map((word, idx) => (
+        <MushafWord
+          key={idx}
+          word={word}
+          isHighlighted={!!highlightKey && word.verse_key === highlightKey}
+          onClick={onWordClick}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface MushafWordProps {
+  word: Qcf4Word;
+  isHighlighted: boolean;
+  onClick: (verseKey: string | undefined) => void;
+}
+
+function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
+  const isClickable = word.type === 'word' || word.type === 'end';
+
+  return (
+    <span
+      className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
+      style={{
+        fontFamily: `"${word.font}"`,
+        fontSize: '100%',
+        cursor: isClickable ? 'pointer' : 'default',
+        backgroundColor: isHighlighted ? 'rgba(16, 185, 129, 0.2)' : undefined,
+        borderRadius: isHighlighted ? '4px' : undefined,
+        padding: isHighlighted ? '2px 0' : undefined,
+        transition: 'background-color 0.2s',
+      }}
+      onClick={isClickable ? () => onClick(word.verse_key) : undefined}
+      title={word.text}
+    >
+      {word.char}
+    </span>
+  );
+}

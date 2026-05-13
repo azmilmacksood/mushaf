@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { MushafImagePage } from './MushafImagePage';
+import { MushafQcf4Page } from './MushafQcf4Page';
 import type { QcfWordData, SurahMeta } from '../api/quran';
 import type { SwipeDirection } from '../hooks/useSettings';
 
@@ -229,7 +229,7 @@ export function MushafViewer({
             transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
           }}
         >
-          <MushafImagePage
+          <MushafQcf4Page
             pageNumber={currentPage}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}

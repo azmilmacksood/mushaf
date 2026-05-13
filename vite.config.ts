@@ -21,7 +21,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globIgnores: ['**/fonts/qcf4/**', '**/data/qcf4/**', '**/data/ayahinfo.json', '**/data/mushaf-layout.json'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/raw\.githubusercontent\.com\/QuranHub/,
@@ -65,27 +66,19 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/data\/mushaf-layout\.json$/,
+            urlPattern: /\/fonts\/qcf4\/.+\.woff2$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'mushaf-layout-data',
-              expiration: { maxEntries: 5, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheName: 'qcf4-fonts',
+              expiration: { maxEntries: 50, maxAgeSeconds: 365 * 24 * 60 * 60 },
             },
           },
           {
-            urlPattern: /\/data\/ayahinfo\.json$/,
+            urlPattern: /\/data\/qcf4\//,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'ayahinfo-data',
-              expiration: { maxEntries: 5, maxAgeSeconds: 365 * 24 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/files\.quran\.app\/hafs\/madani\//,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'mushaf-page-images',
-              expiration: { maxEntries: 650, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheName: 'qcf4-data',
+              expiration: { maxEntries: 700, maxAgeSeconds: 365 * 24 * 60 * 60 },
             },
           },
         ],

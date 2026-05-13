@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
-import { usePageQcfData } from './hooks/usePageQcfData';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
@@ -65,9 +64,6 @@ function App() {
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
   const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
   const verseNotes = useVerseNotes();
-
-  // QCF font-based rendering data
-  const { words: pageWords } = usePageQcfData(currentPage);
 
   // Chapter-level audio with word timing
   const chapterNumber = activeSurah?.number ?? null;
@@ -169,7 +165,7 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={true}
-            pageWords={pageWords}
+            pageWords={[]}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
@@ -217,7 +213,7 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={false}
-            pageWords={pageWords}
+            pageWords={[]}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
