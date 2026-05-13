@@ -1,4 +1,4 @@
-import { useMemo, useRef, useCallback } from 'react';
+import { useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import { groupWordsByLine } from '../api/quran';
 import { useQcfFont } from '../hooks/useQcfFont';
 import { QcfWord } from './QcfWord';
@@ -147,6 +147,26 @@ export function MushafFontPage({
   }, [lines]);
 
   const fontReady = words.length > 0 && pageNumbers.every(isPageFontLoaded);
+  const linesContainerRef = useRef<HTMLDivElement>(null);
+
+  // Scale lines that overflow their container width
+  useLayoutEffect(() => {
+    if (!fontReady || !linesContainerRef.current) return;
+    const container = linesContainerRef.current;
+    const lineEls = container.querySelectorAll<HTMLElement>('.mushaf-font-page__line');
+    for (const el of lineEls) {
+      // Reset any previous scale
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+      const containerWidth = el.clientWidth;
+      const contentWidth = el.scrollWidth;
+      if (contentWidth > containerWidth && containerWidth > 0) {
+        const scale = containerWidth / contentWidth;
+        el.style.transform = `scaleX(${scale})`;
+        el.style.transformOrigin = 'right center';
+      }
+    }
+  }, [fontReady, lines]);
 
   return (
     <div
@@ -162,7 +182,7 @@ export function MushafFontPage({
           <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
         </div>
       )}
-      <div className="mushaf-font-page__lines">
+      <div className="mushaf-font-page__lines" ref={linesContainerRef}>
         {lineNumbers.map((lineNum) => {
           const lineWords = lines.get(lineNum);
 

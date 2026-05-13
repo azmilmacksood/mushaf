@@ -124,6 +124,7 @@ body {
   height: var(--mushaf-line-height);
   line-height: var(--mushaf-line-height);
   padding: 0;
+  overflow: hidden;
 }
 
 /* Center-aligned lines: partial/last ayah lines that should not be justified */
