@@ -62,7 +62,7 @@ function App() {
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
-  const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
+  const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked } = useBookmarks();
   const verseNotes = useVerseNotes();
 
   // Chapter-level audio with word timing
@@ -98,10 +98,6 @@ function App() {
     if (!verseKey) setRightPanelOpen(false);
   }, [audio, chapterAudio]);
 
-  const handleVerseLongPress = useCallback((verseKey: string) => {
-    setSelectedVerseKey(verseKey);
-    setRightPanelOpen(true);
-  }, []);
 
 
   // Persist right panel width
@@ -165,17 +161,12 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={true}
-            pageWords={[]}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
-            surahs={surahs}
             swipeDirection={settings.swipeDirection}
-            isBookmarked={isBookmarked}
-            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
           />
         </main>
@@ -213,17 +204,12 @@ function App() {
           <MushafViewer
             currentPage={currentPage}
             fullscreen={false}
-            pageWords={[]}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
-            surahs={surahs}
             swipeDirection={settings.swipeDirection}
-            isBookmarked={isBookmarked}
-            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
-            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
             onToggleSettings={() => setSettingsOpen(true)}

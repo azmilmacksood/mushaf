@@ -1,6 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { MushafQcf4Page } from './MushafQcf4Page';
-import type { QcfWordData, SurahMeta } from '../api/quran';
 import type { SwipeDirection } from '../hooks/useSettings';
 
 const TOTAL_PAGES = 604;
@@ -10,17 +9,12 @@ const MAX_ZOOM = 3;
 interface MushafViewerProps {
   currentPage: number;
   fullscreen: boolean;
-  pageWords: QcfWordData[];
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   activeSurahName?: string;
-  surahs: SurahMeta[];
   swipeDirection?: SwipeDirection;
-  isBookmarked?: (verseKey: string) => boolean;
-  getBookmarkColor?: (verseKey: string) => string | undefined;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
-  onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onToggleSidebar?: () => void;
   onToggleSettings?: () => void;
@@ -29,17 +23,12 @@ interface MushafViewerProps {
 export function MushafViewer({
   currentPage,
   fullscreen,
-  pageWords: _pageWords,
   activeVerseKey,
   selectedVerseKey,
   activeSurahName,
-  surahs: _surahs,
   swipeDirection = 'horizontal',
-  isBookmarked: _isBookmarked,
-  getBookmarkColor: _getBookmarkColor,
   onPageChange,
   onVerseSelect,
-  onVerseLongPress: _onVerseLongPress,
   onToggleFullscreen,
   onToggleSidebar,
   onToggleSettings,

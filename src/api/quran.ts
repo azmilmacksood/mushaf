@@ -21,20 +21,6 @@ export interface WordInfo {
   charType: 'word' | 'end';
 }
 
-/** Word data for QCF font-based rendering */
-export interface QcfWordData {
-  position: number;
-  verseKey: string;
-  lineNumber: number;
-  pageNumber: number;
-  codeV2: string;
-  textUthmani: string;
-  charType: 'word' | 'end' | 'pause' | 'sajdah' | 'rub-el-hizb';
-  translation?: string;
-  transliteration?: string;
-  audioUrl?: string;
-}
-
 /** Word-level audio timing segment: [wordPosition, startMs, endMs] */
 export type AudioSegment = [number, number, number];
 
@@ -368,122 +354,6 @@ export async function searchQuran(query: string, page = 1): Promise<{
 
 // ── QCF Font-Based Mushaf ────────────────────────────────────────────────────
 
-const QCF_FONT_CDN = 'https://static.qurancdn.com/fonts/quran/hafs/v2/woff2';
-
-/** Get the QCF v2 font URL for a specific page */
-export function getQcfFontUrl(pageNumber: number): string {
-  return `${QCF_FONT_CDN}/p${pageNumber}.woff2`;
-}
-
-/** Get the font-face name for a specific page */
-export function getQcfFontFaceName(pageNumber: number): string {
-  return `QCF2_P${String(pageNumber).padStart(3, '0')}`;
-}
-
-/**
- * Fetch word-level data for a Mushaf page with QCF v2 code and line positions.
- *
- * The API groups verses by "starting page", but spillover occurs both ways:
- * - Forward: a verse starting on page N-1 may have words on page N
- * - Reverse: a verse starting on page N+1 may have words on page N
- * We fetch pages N-1, N, and N+1, then filter by page_number === N.
- * Spillover words are only included on lines that are empty in the main response.
- *
- * Also extracts and caches words for adjacent pages (N-1, N+1) from the
- * same API responses, eliminating redundant fetches when navigating.
- */
-export async function fetchPageQcfWords(
-  pageNumber: number,
-  signal?: AbortSignal,
-  adjacentCache?: Map<number, QcfWordData[]>,
-): Promise<QcfWordData[]> {
-  const buildUrl = (p: number) =>
-    `${BASE_URL}/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,text_uthmani,position,char_type_name,page_number,audio_url&translation_fields=text&translations=20&language=en&per_page=50`;
-
-  const pagesToFetch = [pageNumber];
-  if (pageNumber > 1) pagesToFetch.push(pageNumber - 1);
-  if (pageNumber < 604) pagesToFetch.push(pageNumber + 1);
-
-  const responses = await Promise.all(
-    pagesToFetch.map((p) => fetch(buildUrl(p), { signal })),
-  );
-  for (const res of responses) {
-    if (!res.ok) throw new Error(`Failed to fetch QCF words for page ${pageNumber}`);
-  }
-
-  const jsons = await Promise.all(responses.map((r) => r.json()));
-
-  // Extract all words with page_number matching the target page from all responses
-  // Use a Set to deduplicate words that appear in multiple responses
-  const seen = new Set<string>();
-  const words: QcfWordData[] = [];
-
-  // Also collect words for adjacent pages to cache
-  const adjacentWords = new Map<number, Map<string, QcfWordData>>();
-  if (adjacentCache) {
-    for (const p of pagesToFetch) {
-      if (p !== pageNumber && !adjacentCache.has(p)) {
-        adjacentWords.set(p, new Map());
-      }
-    }
-  }
-
-  for (const json of jsons) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const v of (json.verses as any[])) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      for (const w of v.words as any[]) {
-        const wordPage = w.page_number ?? pageNumber;
-        const key = `${v.verse_key}:${w.position}`;
-
-        if (wordPage === pageNumber) {
-          if (seen.has(key)) continue;
-          seen.add(key);
-          words.push({
-            position: w.position,
-            verseKey: v.verse_key,
-            lineNumber: w.line_number,
-            pageNumber: pageNumber,
-            codeV2: w.code_v2 ?? '',
-            textUthmani: w.text_uthmani ?? w.text ?? '',
-            charType: w.char_type_name,
-            translation: w.translation?.text,
-            transliteration: w.transliteration?.text,
-            audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-          });
-        } else if (adjacentWords.has(wordPage)) {
-          const pageMap = adjacentWords.get(wordPage)!;
-          if (!pageMap.has(key)) {
-            pageMap.set(key, {
-              position: w.position,
-              verseKey: v.verse_key,
-              lineNumber: w.line_number,
-              pageNumber: wordPage,
-              codeV2: w.code_v2 ?? '',
-              textUthmani: w.text_uthmani ?? w.text ?? '',
-              charType: w.char_type_name,
-              translation: w.translation?.text,
-              transliteration: w.transliteration?.text,
-              audioUrl: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : undefined,
-            });
-          }
-        }
-      }
-    }
-  }
-
-  // Store adjacent page words in the provided cache (partial — may not have spillover)
-  if (adjacentCache) {
-    for (const [p, wordMap] of adjacentWords) {
-      if (wordMap.size > 0 && !adjacentCache.has(p)) {
-        adjacentCache.set(p, Array.from(wordMap.values()));
-      }
-    }
-  }
-
-  return words;
-}
-
 const AUDIO_CDN_BASE = 'https://api.qurancdn.com/api/qdc/audio/reciters';
 
 /**
@@ -517,28 +387,4 @@ export async function fetchChapterAudioWithSegments(
       segments: (vt.segments ?? []) as AudioSegment[],
     })),
   };
-}
-
-/** Group QCF words by line number for page layout */
-export function groupWordsByLine(words: QcfWordData[]): Map<number, QcfWordData[]> {
-  const lines = new Map<number, QcfWordData[]>();
-  for (const word of words) {
-    const line = lines.get(word.lineNumber);
-    if (line) {
-      line.push(word);
-    } else {
-      lines.set(word.lineNumber, [word]);
-    }
-  }
-  // Sort words within each line by verse order then position
-  for (const [, lineWords] of lines) {
-    lineWords.sort((a, b) => {
-      const [aSurah, aAyah] = a.verseKey.split(':').map(Number);
-      const [bSurah, bAyah] = b.verseKey.split(':').map(Number);
-      if (aSurah !== bSurah) return aSurah - bSurah;
-      if (aAyah !== bAyah) return aAyah - bAyah;
-      return a.position - b.position;
-    });
-  }
-  return lines;
 }
