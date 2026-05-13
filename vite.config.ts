@@ -67,8 +67,8 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'Al-Qari — Quran Mushaf',
-        short_name: 'Al-Qari',
+        name: 'Mushaf Al-Qari',
+        short_name: 'Mushaf Al-Qari',
         description: 'Read, listen to, and study the Noble Quran',
         theme_color: '#0f172a',
         background_color: '#ffffff',

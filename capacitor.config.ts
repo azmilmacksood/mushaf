@@ -2,12 +2,12 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.alqari.quran',
-  appName: 'Al-Qari',
+  appName: 'Mushaf Al-Qari',
   webDir: 'dist',
   ios: {
     contentInset: 'automatic',
     preferredContentMode: 'mobile',
-    scheme: 'Al-Qari',
+    scheme: 'Mushaf Al-Qari',
   },
   server: {
     iosScheme: 'https',

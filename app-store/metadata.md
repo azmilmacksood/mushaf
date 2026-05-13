@@ -1,7 +1,7 @@
-# App Store Metadata — Al-Qari
+# App Store Metadata — Mushaf Al-Qari
 
 ## App Name
-Al-Qari — Quran Mushaf
+Mushaf Al-Qari
 
 ## Subtitle (max 30 chars)
 Read, Listen & Reflect
@@ -15,7 +15,7 @@ quran,mushaf,islam,arabic,recitation,tafsir,translation,surah,juz,tilawah
 
 ## Description
 
-Al-Qari brings the beauty of the printed Mushaf to your screen with pixel-perfect Arabic typography using the official King Fahd Quran Complex fonts.
+Mushaf Al-Qari brings the beauty of the printed Mushaf to your screen with pixel-perfect Arabic typography using the official King Fahd Quran Complex fonts.
 
 AUTHENTIC MUSHAF EXPERIENCE
 • Full 604-page Mushaf with the same layout as the printed King Fahd Quran Complex edition
@@ -49,7 +49,7 @@ BEAUTIFUL DESIGN
 • Dark mode support for comfortable night reading
 • Responsive layout adapts to any screen size
 
-Al-Qari is free, open-source, and contains no ads. Built with love for the Muslim community.
+Mushaf Al-Qari is free, open-source, and contains no ads. Built with love for the Muslim community.
 
 ## Promotional Text (max 170 chars)
 The authentic Mushaf experience on your device. Beautiful Arabic typography, verse-by-verse audio, translations, and tafsir — all offline-capable.

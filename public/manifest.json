@@ -1,6 +1,6 @@
 {
-  "name": "Al-Qari — Quran Mushaf",
-  "short_name": "Al-Qari",
+  "name": "Mushaf Al-Qari",
+  "short_name": "Mushaf Al-Qari",
   "description": "Read and listen to the Noble Quran",
   "start_url": "/",
   "display": "minimal-ui",
