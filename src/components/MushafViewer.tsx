@@ -74,21 +74,22 @@ export function MushafViewer({
     return () => el.removeEventListener('wheel', handler);
   }, []);
 
-  // Mouse drag to pan when zoomed
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+  // Pointer drag to pan when zoomed (works for both mouse and touch)
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
     if (zoom <= 1) return;
     isPanning.current = true;
     panStart.current = { x: e.clientX, y: e.clientY, offsetX: panOffset.x, offsetY: panOffset.y };
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
   }, [zoom, panOffset]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+  const handlePointerMove = useCallback((e: React.PointerEvent) => {
     if (!isPanning.current) return;
     const dx = e.clientX - panStart.current.x;
     const dy = e.clientY - panStart.current.y;
     setPanOffset({ x: panStart.current.offsetX + dx, y: panStart.current.offsetY + dy });
   }, []);
 
-  const handleMouseUp = useCallback(() => {
+  const handlePointerUp = useCallback(() => {
     isPanning.current = false;
   }, []);
 
@@ -157,51 +158,33 @@ export function MushafViewer({
   }, [goPrev, goNext, fullscreen, onToggleFullscreen, zoom]);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
-    // When zoomed, allow single-finger touch pan on any device (including desktop touchscreen)
-    if (zoom > 1 && e.touches.length === 1) {
-      isPanning.current = true;
-      panStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, offsetX: panOffset.x, offsetY: panOffset.y };
-      return;
-    }
+    // When zoomed, panning is handled by pointer events — skip swipe logic
+    if (zoom > 1) return;
     // Only handle swipe on touch-primary devices (mobile/tablet), not desktop trackpads
     if (!window.matchMedia('(pointer: coarse)').matches) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }, [zoom, panOffset]);
-
-  const onTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!isPanning.current || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - panStart.current.x;
-    const dy = e.touches[0].clientY - panStart.current.y;
-    setPanOffset({ x: panStart.current.offsetX + dx, y: panStart.current.offsetY + dy });
-  }, []);
+  }, [zoom]);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
-    // If we were panning while zoomed, stop panning
-    if (isPanning.current && zoom > 1) {
-      isPanning.current = false;
-      return;
-    }
     if (!touchStartRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
     if (swipeDirection === 'vertical') {
-      // Vertical swipe — swipe up = next page, swipe down = prev page
       if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         if (dy < 0) goNext();
         else goPrev();
         return;
       }
     } else {
-      // Horizontal swipe — swipe right = next (RTL), swipe left = prev
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (dx > 0) goNext();
         else goPrev();
         return;
       }
     }
-  }, [goPrev, goNext, swipeDirection, zoom]);
+  }, [goPrev, goNext, swipeDirection]);
 
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -226,13 +209,12 @@ export function MushafViewer({
       ref={containerRef}
       className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : 'touch-pinch-zoom'}`}
       onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
