@@ -72,6 +72,22 @@ export default defineConfig({
               expiration: { maxEntries: 5, maxAgeSeconds: 365 * 24 * 60 * 60 },
             },
           },
+          {
+            urlPattern: /\/data\/ayahinfo\.json$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ayahinfo-data',
+              expiration: { maxEntries: 5, maxAgeSeconds: 365 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/files\.quran\.app\/hafs\/madani\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mushaf-page-images',
+              expiration: { maxEntries: 650, maxAgeSeconds: 365 * 24 * 60 * 60 },
+            },
+          },
         ],
       },
       manifest: {

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useCallback, useMemo, useState } from 'react';
-import { MushafFontPage } from './MushafFontPage';
+import { useEffect, useRef, useCallback, useState } from 'react';
+import { MushafImagePage } from './MushafImagePage';
 import type { QcfWordData, SurahMeta } from '../api/quran';
 import type { SwipeDirection } from '../hooks/useSettings';
 
@@ -29,17 +29,17 @@ interface MushafViewerProps {
 export function MushafViewer({
   currentPage,
   fullscreen,
-  pageWords,
+  pageWords: _pageWords,
   activeVerseKey,
   selectedVerseKey,
   activeSurahName,
-  surahs,
+  surahs: _surahs,
   swipeDirection = 'horizontal',
-  isBookmarked,
-  getBookmarkColor,
+  isBookmarked: _isBookmarked,
+  getBookmarkColor: _getBookmarkColor,
   onPageChange,
   onVerseSelect,
-  onVerseLongPress,
+  onVerseLongPress: _onVerseLongPress,
   onToggleFullscreen,
   onToggleSidebar,
   onToggleSettings,
@@ -92,20 +92,6 @@ export function MushafViewer({
   const handlePointerUp = useCallback(() => {
     isPanning.current = false;
   }, []);
-
-  // Detect if the next page starts a surah with a combined header
-  // (surah name on this page's last line, bismillah on next page's first line)
-  const nextPageSurahStart = useMemo(() => {
-    // Pages 1-2 are special (Al-Fatiha, Al-Baqarah opener) — no trailing surah name
-    if (currentPage <= 2) return undefined;
-    if (surahs.length === 0 || currentPage >= TOTAL_PAGES) return undefined;
-    const nextPage = currentPage + 1;
-    const surah = surahs.find(s => s.pages[0] === nextPage);
-    if (!surah) return undefined;
-    const hasLine15Content = pageWords.some(w => w.lineNumber === 15);
-    if (!hasLine15Content) return surah.number;
-    return undefined;
-  }, [surahs, currentPage, pageWords]);
 
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
@@ -243,16 +229,11 @@ export function MushafViewer({
             transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
           }}
         >
-          <MushafFontPage
+          <MushafImagePage
             pageNumber={currentPage}
-            words={pageWords}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
-            isBookmarked={isBookmarked}
-            getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
-            onVerseLongPress={onVerseLongPress}
-            nextPageSurahStart={nextPageSurahStart}
           />
         </div>
       </div>
