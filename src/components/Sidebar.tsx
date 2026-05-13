@@ -396,10 +396,18 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
   onSelect: (s: SurahMeta) => void;
   onToggleFavorite: (surahNumber: number) => void;
 }) {
+  const activeRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    if (activeRef.current) {
+      activeRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [activeSurah?.number]);
+
   return (
     <ul className="py-1">
       {surahs.map((s) => (
-        <li key={s.number}>
+        <li key={s.number} ref={activeSurah?.number === s.number ? activeRef : undefined}>
           <SurahListItem
             surah={s}
             isActive={activeSurah?.number === s.number}

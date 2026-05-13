@@ -62,22 +62,18 @@ export function MushafViewer({
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
 
-  // Mouse wheel page navigation (desktop)
-  const wheelCooldown = useRef(false);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const handler = (e: WheelEvent) => {
-      if (wheelCooldown.current) return;
-      if (Math.abs(e.deltaY) < 30) return;
-      e.preventDefault();
-      wheelCooldown.current = true;
-      if (e.deltaY > 0) goNext();
-      else goPrev();
-      setTimeout(() => { wheelCooldown.current = false; }, 300);
-    };
-    el.addEventListener('wheel', handler, { passive: false });
-    return () => el.removeEventListener('wheel', handler);
+  // Click-zone navigation (desktop): click left 20% = prev, right 20% = next
+  const handleClickNav = useCallback((e: React.MouseEvent) => {
+    // Only on desktop (non-touch), ignore if clicking on interactive elements
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, [role="button"]')) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const zone = x / rect.width;
+    // RTL: right side = prev page, left side = next page
+    if (zone > 0.8) goPrev();
+    else if (zone < 0.2) goNext();
   }, [goPrev, goNext]);
 
   useEffect(() => {
@@ -148,8 +144,24 @@ export function MushafViewer({
       className="flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 touch-none"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      onClick={handleClickNav}
     >
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden">
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
+        {/* Desktop click-zone navigation arrows (hidden on mobile) */}
+        {currentPage < TOTAL_PAGES && (
+          <div className="hidden xl:flex absolute left-0 top-0 bottom-0 w-[20%] items-center justify-start pl-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </div>
+        )}
+        {currentPage > 1 && (
+          <div className="hidden xl:flex absolute right-0 top-0 bottom-0 w-[20%] items-center justify-end pr-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        )}
         {/* Mushaf page */}
         <div className="mushaf-font-page__container flex-1 min-w-0" dir="rtl">
           <MushafFontPage
