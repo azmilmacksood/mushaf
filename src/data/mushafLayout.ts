@@ -1,11 +1,10 @@
 /**
- * Static mushaf layout — combines fai9al7dad's QCF v2 glyph data
- * with ayahinfo_1920's physical Medina mushaf line assignments.
+ * Static mushaf layout — uses fai9al7dad's QCF v2 glyph data
+ * for fully offline page rendering without API dependency.
  *
- * This eliminates the quran.com API dependency for page rendering.
+ * Line assignments use QCF v2's original layout (matching the glyph design).
  * The API is only needed for translations/tafsir.
  */
-import { getAyahinfoLine } from '../utils/ayahinfoLayout';
 import type { QcfWordData } from '../api/quran';
 
 interface LayoutWord {
@@ -59,11 +58,8 @@ export async function loadMushafLayout(): Promise<LayoutData> {
 }
 
 /**
- * Get QCF word data for a page from the static layout,
- * with line numbers overridden by ayahinfo (physical mushaf).
- *
- * Word positions are computed per-verse (not per-line) to correctly
- * map to ayahinfo's position field.
+ * Get QCF word data for a page from the static layout.
+ * Uses fai9al7dad's original line assignments (matched to v2 glyph design).
  */
 export function getStaticPageWords(pageNumber: number): QcfWordData[] | null {
   if (!layoutData) return null;
@@ -71,49 +67,26 @@ export function getStaticPageWords(pageNumber: number): QcfWordData[] | null {
   const page = layoutData[String(pageNumber)];
   if (!page) return null;
 
-  // First pass: collect all words in reading order, compute position within verse
-  const allWords: { glyph: string; verseKey: string; charType: 'word' | 'end'; versePos: number }[] = [];
-  const versePosCounter = new Map<string, number>();
-
-  // Iterate lines in order (fai9al7dad's original line order = reading order)
+  const words: QcfWordData[] = [];
   const lineNums = Object.keys(page).map(Number).sort((a, b) => a - b);
-  for (const lineNum of lineNums) {
-    const lineWords = page[String(lineNum)];
-    for (const w of lineWords) {
+
+  for (const lineNumber of lineNums) {
+    const lineWords = page[String(lineNumber)];
+    for (let i = 0; i < lineWords.length; i++) {
+      const w = lineWords[i];
       // Skip bismillah/surah-header words (verse X:0)
       if (w.v.endsWith(':0')) continue;
 
-      const count = (versePosCounter.get(w.v) ?? 0) + 1;
-      versePosCounter.set(w.v, count);
-
-      allWords.push({
-        glyph: w.t,
+      words.push({
+        position: i + 1,
         verseKey: w.v,
+        lineNumber,
+        pageNumber,
+        codeV2: w.t,
+        textUthmani: '',
         charType: w.c === 'e' ? 'end' : 'word',
-        versePos: count,
       });
     }
-  }
-
-  // Second pass: assign line numbers from ayahinfo
-  const words: QcfWordData[] = [];
-  for (const w of allWords) {
-    const [sura, ayah] = w.verseKey.split(':').map(Number);
-    const ayahinfoLine = getAyahinfoLine(pageNumber, sura, ayah, w.versePos);
-
-    // Fall back to a reasonable default if ayahinfo doesn't have this word
-    // (e.g., end markers that ayahinfo counts differently)
-    if (ayahinfoLine === undefined) continue;
-
-    words.push({
-      position: w.versePos,
-      verseKey: w.verseKey,
-      lineNumber: ayahinfoLine,
-      pageNumber,
-      codeV2: w.glyph,
-      textUthmani: '',
-      charType: w.charType,
-    });
   }
 
   return words;
