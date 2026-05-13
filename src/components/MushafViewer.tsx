@@ -157,6 +157,8 @@ export function MushafViewer({
   }, [goPrev, goNext, fullscreen, onToggleFullscreen, zoom]);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
+    // Only handle swipe on touch-primary devices (mobile/tablet), not desktop trackpads
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }, []);
 
