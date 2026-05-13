@@ -1,3 +1,5 @@
+import { getAyahinfoLine } from '../utils/ayahinfoLayout';
+
 const BASE_URL = 'https://api.quran.com/api/v4';
 const VERSE_AUDIO_CDN = 'https://verses.quran.com/';
 
@@ -439,10 +441,12 @@ export async function fetchPageQcfWords(
         if (wordPage === pageNumber) {
           if (seen.has(key)) continue;
           seen.add(key);
+          const [sura, ayah] = v.verse_key.split(':').map(Number);
+          const ayahinfoLine = getAyahinfoLine(pageNumber, sura, ayah, w.position);
           words.push({
             position: w.position,
             verseKey: v.verse_key,
-            lineNumber: w.line_number,
+            lineNumber: ayahinfoLine ?? w.line_number,
             pageNumber: pageNumber,
             codeV2: w.code_v2 ?? '',
             textUthmani: w.text_uthmani ?? w.text ?? '',
@@ -454,10 +458,12 @@ export async function fetchPageQcfWords(
         } else if (adjacentWords.has(wordPage)) {
           const pageMap = adjacentWords.get(wordPage)!;
           if (!pageMap.has(key)) {
+            const [sura, ayah] = v.verse_key.split(':').map(Number);
+            const ayahinfoLine = getAyahinfoLine(wordPage, sura, ayah, w.position);
             pageMap.set(key, {
               position: w.position,
               verseKey: v.verse_key,
-              lineNumber: w.line_number,
+              lineNumber: ayahinfoLine ?? w.line_number,
               pageNumber: wordPage,
               codeV2: w.code_v2 ?? '',
               textUthmani: w.text_uthmani ?? w.text ?? '',
