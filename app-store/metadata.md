@@ -64,10 +64,10 @@ The authentic Mushaf experience on your device. Beautiful Arabic typography, ver
 • Bookmarks and favorites
 
 ## Support URL
-https://github.com/azmilmacksood/rise/issues
+mailto:info@alqari.no
 
 ## Marketing URL (optional)
-https://github.com/azmilmacksood/rise
+https://alqari.no
 
 ## Copyright
 © 2025 Azmil Macksood
