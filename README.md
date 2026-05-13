@@ -1,73 +1,56 @@
-# React + TypeScript + Vite
+# Mushaf Al-Qari
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A beautiful, pixel-perfect Quran Mushaf web application with authentic Arabic typography, verse-by-verse audio recitation, translations, tafsir, and AI-powered verse exploration.
 
-Currently, two official plugins are available:
+🌐 **Live:** [quran.alqari.no](https://quran.alqari.no)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Screenshots
 
-## React Compiler
+<p align="center">
+  <img src="app-store/screenshots/screenshot-1.png" width="200" alt="Mushaf Page" />
+  <img src="app-store/screenshots/screenshot-2.png" width="200" alt="Surah Navigation" />
+  <img src="app-store/screenshots/screenshot-3.png" width="200" alt="Settings" />
+</p>
+<p align="center">
+  <img src="app-store/screenshots/screenshot-4.png" width="200" alt="Word-by-Word Translation" />
+  <img src="app-store/screenshots/screenshot-5.png" width="200" alt="Bookmarks" />
+  <img src="app-store/screenshots/screenshot-6.png" width="200" alt="AI Verse Explorer" />
+</p>
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- **Authentic Mushaf Layout** — Pixel-perfect rendering using QCF v2 fonts from the King Fahd Quran Complex
+- **Verse-by-Verse Audio** — Listen with word highlighting and auto page-advance
+- **Word-by-Word Breakdown** — Arabic text with transliteration and English meaning
+- **Translations & Tafsir** — Multiple translations with tafsir panel
+- **AI Verse Explorer** — Ask questions about any verse with AI-powered context
+- **Bookmarks & Favorites** — Save and organize your reading progress
+- **Offline PWA** — Install on your phone, works without internet after first load
+- **Dark Mode** — Comfortable reading in any lighting
+- **Swipe Navigation** — Horizontal or vertical page navigation
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Tech Stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- React 19 + TypeScript
+- Tailwind CSS 4
+- Vite + VitePWA (Service Worker with offline caching)
+- Capacitor (iOS & Android native wrappers)
+- [quran.com API v4](https://api-docs.quran.com/)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Development
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # Start dev server
+npm run build    # Production build
+npm run preview  # Preview production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Privacy
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Mushaf Al-Qari collects no personal data. See [Privacy Policy](https://quran.alqari.no/privacy.html).
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Contact
+
+📧 [info@alqari.no](mailto:info@alqari.no)
+
