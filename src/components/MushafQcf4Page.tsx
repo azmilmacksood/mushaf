@@ -208,12 +208,12 @@ function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: isHeader ? 'clamp(1.4em, 6vw, 2.4em)' : 'clamp(1.2em, 5.5vw, 2.1em)',
-        lineHeight: 1.8,
+        fontSize: isHeader ? 'clamp(1.4em, 6vw, 2.4em)' : 'clamp(1.2em, min(5.5vw, 5vh), 2.1em)',
+        lineHeight: 1.6,
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,
         width: (isHeader || isBismillah) ? '100%' : undefined,
-        margin: isHeader ? '8px 0' : isBismillah ? '6px 0' : undefined,
+        margin: isHeader ? '2px 0' : isBismillah ? '2px 0' : undefined,
         padding: '0 1px',
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',

@@ -221,12 +221,13 @@ export function MushafViewer({
         )}
         {/* Mushaf page with zoom transform */}
         <div
-          className="mushaf-font-page__container flex-1 min-w-0"
+          className="mushaf-font-page__container flex-1 min-w-0 h-full"
           dir="rtl"
           style={{
             transform: zoom > 1 ? `scale(${zoom}) translate(${panOffset.x / zoom}px, ${panOffset.y / zoom}px)` : undefined,
             transformOrigin: 'center center',
             transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
+            maxHeight: '100%',
           }}
         >
           <MushafQcf4Page
