@@ -1,114 +1,181 @@
-# iOS App Build & Distribution Guide
+# iOS App Build & Distribution Guide (No Mac Required)
 
 ## Overview
 
-The Al-Qari app uses **Capacitor** to wrap the web app into a native iOS application for App Store distribution.
+The Mushaf Al-Qari app uses **Capacitor** to wrap the web app into a native iOS application. All building, signing, and uploading is handled by **GitHub Actions** on a macOS runner — no Mac hardware needed.
 
 ---
 
 ## Prerequisites
 
-- **Mac with Xcode 16+** (required for iOS builds)
 - **Apple Developer Account** ($99/year) — [developer.apple.com](https://developer.apple.com)
-- **Node.js 20+**
+- **OpenSSL** (pre-installed on Windows via Git Bash, or install via `winget install ShiningLight.OpenSSL`)
+- **GitHub repository** with Actions enabled
 
 ---
 
-## Local Development
+## Step 1: Generate a Certificate Signing Request (CSR)
 
-### Build & open in Xcode
+Open PowerShell or Git Bash and run:
 
 ```bash
-cd quran-app
-npm install
-npm run ios:sync    # Build web app + sync to iOS project
-npm run ios:open    # Opens Xcode
+openssl req -nodes -newkey rsa:2048 -keyout ios_distribution.key -out ios_distribution.csr -subj "/CN=Mushaf Al-Qari/emailAddress=info@alqari.no"
 ```
 
-### In Xcode
+This creates two files:
+- `ios_distribution.key` — your private key (keep this safe, never share it)
+- `ios_distribution.csr` — the signing request to upload to Apple
 
-1. Select your **Apple Developer Team** in *Signing & Capabilities*
-2. Replace the default **App Icon** in `Assets.xcassets/AppIcon` with your 1024×1024 icon
-3. Select a simulator or connected device
-4. **Product → Run** (⌘R)
+---
 
-### After web code changes
+## Step 2: Create an Apple Distribution Certificate
+
+1. Go to [developer.apple.com/account/resources/certificates](https://developer.apple.com/account/resources/certificates)
+2. Click **+** → select **Apple Distribution**
+3. Upload your `ios_distribution.csr` file
+4. Download the resulting `.cer` file (e.g., `distribution.cer`)
+
+---
+
+## Step 3: Convert to .p12 Format
+
+Convert the Apple certificate + your private key into a `.p12` bundle:
 
 ```bash
-npm run ios:sync    # Rebuilds web + syncs to iOS
+# First convert .cer (DER) to .pem
+openssl x509 -inform DER -in distribution.cer -out distribution.pem
+
+# Then create .p12 (you'll be asked to set a password — remember it!)
+openssl pkcs12 -export -inkey ios_distribution.key -in distribution.pem -out distribution.p12
 ```
 
-Then rebuild in Xcode.
+---
+
+## Step 4: Create an App ID
+
+1. Go to [developer.apple.com/account/resources/identifiers](https://developer.apple.com/account/resources/identifiers)
+2. Click **+** → **App IDs** → **App**
+3. Set:
+   - **Description**: Mushaf Al-Qari
+   - **Bundle ID** (Explicit): `com.alqari.quran`
+4. Under **Capabilities**, enable **Background Modes** (for audio)
+5. Click **Register**
 
 ---
 
-## GitHub Actions CI/CD
+## Step 5: Create a Provisioning Profile
 
-The workflow `.github/workflows/build-ios-app.yml` provides two build modes:
-
-### 1. Development Build (automatic)
-
-Runs on every push to `main` that touches `quran-app/`. Builds for iOS Simulator (no signing needed) to validate compilation.
-
-### 2. Release Build (manual)
-
-Trigger via **Actions tab → "Build Quran iOS App" → Run workflow → select "release"**.
-
-Builds a signed `.ipa` archive and uploads it as a GitHub artifact (retained 14 days).
-
-### Required GitHub Secrets for Release Builds
-
-| Secret | Description | How to get it |
-|--------|-------------|---------------|
-| `IOS_BUILD_CERTIFICATE_BASE64` | Apple Distribution certificate (.p12) encoded as base64 | Export from Keychain Access, then `base64 -i cert.p12` |
-| `IOS_P12_PASSWORD` | Password used when exporting the .p12 file | The password you set during export |
-| `IOS_PROVISION_PROFILE_BASE64` | App Store provisioning profile encoded as base64 | Download from [Apple Developer Portal](https://developer.apple.com/account/resources/profiles/list), then `base64 -i profile.mobileprovision` |
-| `IOS_KEYCHAIN_PASSWORD` | Temporary keychain password (any random string) | Generate any password, e.g. `openssl rand -base64 24` |
-| `IOS_TEAM_ID` | Your Apple Developer Team ID (10-char alphanumeric) | Found at [developer.apple.com/account](https://developer.apple.com/account) under Membership |
-
-### Setting up secrets
-
-1. Go to your GitHub repo → **Settings → Secrets and variables → Actions**
-2. Click **New repository secret** for each secret listed above
-
-### Step-by-step: Generating the certificate & profile
-
-1. **Apple Distribution Certificate**
-   - Open Keychain Access on your Mac
-   - Keychain Access → Certificate Assistant → Request a Certificate from a Certificate Authority
-   - Upload the CSR at [developer.apple.com/account/resources/certificates](https://developer.apple.com/account/resources/certificates)
-   - Download the certificate, double-click to install in Keychain
-   - Right-click the certificate in Keychain → Export → save as `.p12` with a password
-   - Encode: `base64 -i Certificates.p12 | pbcopy` (copies to clipboard)
-
-2. **Provisioning Profile**
-   - Go to [developer.apple.com/account/resources/profiles](https://developer.apple.com/account/resources/profiles)
-   - Create a new **App Store** profile for bundle ID `com.alqari.quran`
-   - Download the `.mobileprovision` file
-   - Encode: `base64 -i profile.mobileprovision | pbcopy`
+1. Go to [developer.apple.com/account/resources/profiles](https://developer.apple.com/account/resources/profiles)
+2. Click **+** → **App Store Connect** (under Distribution)
+3. Select your App ID: `com.alqari.quran`
+4. Select your Distribution certificate
+5. Name it: `Mushaf Al-Qari App Store`
+6. Download the `.mobileprovision` file
 
 ---
 
-## App Store Submission
+## Step 6: Encode Secrets as Base64
 
-### From GitHub Actions
+In PowerShell:
 
-1. Download the `.ipa` artifact from the workflow run
-2. Open **Transporter** app on your Mac (free from the Mac App Store)
-3. Drag the `.ipa` into Transporter → Deliver
+```powershell
+# Encode the .p12 certificate
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("distribution.p12")) | Set-Clipboard
+# Paste this as IOS_BUILD_CERTIFICATE_BASE64
 
-### From Xcode
+# Encode the provisioning profile
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("Mushaf_Al_Qari_App_Store.mobileprovision")) | Set-Clipboard
+# Paste this as IOS_PROVISION_PROFILE_BASE64
+```
 
-1. **Product → Archive**
-2. In the Organizer, select the archive → **Distribute App**
-3. Choose **App Store Connect** → follow the prompts
+Or in Git Bash:
 
-### App Store Connect Setup
+```bash
+base64 -w 0 distribution.p12 | clip          # → IOS_BUILD_CERTIFICATE_BASE64
+base64 -w 0 *.mobileprovision | clip          # → IOS_PROVISION_PROFILE_BASE64
+```
+
+---
+
+## Step 7: Add GitHub Secrets
+
+Go to your repo → **Settings → Secrets and variables → Actions** → **New repository secret**:
+
+| Secret | Value |
+|--------|-------|
+| `IOS_BUILD_CERTIFICATE_BASE64` | Base64-encoded `.p12` file |
+| `IOS_P12_PASSWORD` | Password you set when creating the `.p12` |
+| `IOS_PROVISION_PROFILE_BASE64` | Base64-encoded `.mobileprovision` file |
+| `IOS_KEYCHAIN_PASSWORD` | Any random string (e.g., `openssl rand -base64 24`) |
+| `IOS_TEAM_ID` | Your 10-char Team ID from [developer.apple.com/account](https://developer.apple.com/account) → Membership |
+
+---
+
+## Step 8: Build via GitHub Actions
+
+### Development Build (automatic)
+Runs on every push to `main` that touches `quran-app/`. Builds for iOS Simulator (no signing) to validate compilation.
+
+### Release Build (manual)
+1. Go to **Actions** tab → **"Build Quran iOS App"**
+2. Click **Run workflow** → select **"release"**
+3. The workflow builds a signed `.ipa` and uploads it as a GitHub artifact
+
+---
+
+## Step 9: Upload to App Store Connect
+
+### Option A: Automated via CI (recommended)
+
+Add an App Store Connect API key for automated uploads:
+
+1. Go to [appstoreconnect.apple.com/access/integrations/api](https://appstoreconnect.apple.com/access/integrations/api)
+2. Click **+** to generate a new key with **App Manager** role
+3. Download the `.p8` key file and note the **Key ID** and **Issuer ID**
+4. Add these GitHub secrets:
+
+| Secret | Value |
+|--------|-------|
+| `ASC_KEY_ID` | API Key ID |
+| `ASC_ISSUER_ID` | Issuer ID |
+| `ASC_API_KEY_BASE64` | Base64-encoded `.p8` file |
+
+The CI workflow will automatically upload the `.ipa` to App Store Connect using `xcrun notarytool` / `altool`.
+
+### Option B: Manual upload via web
+
+1. Download the `.ipa` artifact from the GitHub Actions workflow run
+2. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
+3. Use **Transporter for Web** (if available) or ask someone with a Mac to upload via Transporter app
+
+---
+
+## Step 10: Submit for Review
 
 1. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
-2. Create a new app with bundle ID `com.alqari.quran`
-3. Fill in app metadata: name, description, screenshots, category (Reference or Education)
-4. Submit for review
+2. Create a new app:
+   - **Name**: Mushaf Al-Qari
+   - **Bundle ID**: `com.alqari.quran`
+   - **SKU**: `mushaf-al-qari`
+3. Fill in metadata from `app-store/apple/metadata.md`
+4. Upload screenshots from `app-store/screenshots/`
+5. Set **Privacy Policy URL**: `https://quran.alqari.no/privacy.html`
+6. Set **Support URL**: `mailto:info@alqari.no`
+7. Select the uploaded build
+8. **Submit for Review**
+
+---
+
+## Secure Your Files
+
+After adding secrets to GitHub, **securely store** these files and **delete local copies**:
+
+- `ios_distribution.key` — your private key (most sensitive)
+- `distribution.p12` — your signing certificate
+- `*.mobileprovision` — your provisioning profile
+- `*.p8` — App Store Connect API key
+
+> ⚠️ Never commit these files to your repository.
 
 ---
 
@@ -130,14 +197,12 @@ quran-app/
 └── dist/                     # Built web assets (synced to iOS)
 ```
 
----
-
 ## Configuration
 
 ### `capacitor.config.ts`
 
 - **App ID**: `com.alqari.quran`
-- **App Name**: `Al-Qari`
+- **App Name**: `Mushaf Al-Qari`
 - **Web Dir**: `dist` (Vite build output)
 
 ### `Info.plist` — Background Audio
