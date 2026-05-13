@@ -67,7 +67,7 @@ The authentic Mushaf experience on your device. Beautiful Arabic typography, ver
 mailto:info@alqari.no
 
 ## Marketing URL (optional)
-https://alqari.no
+https://quran.alqari.no
 
 ## Copyright
 © 2025 Azmil Macksood
