@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { MushafQcf4Page } from './MushafQcf4Page';
 import type { SwipeDirection } from '../hooks/useSettings';
+import type { BookmarkColor } from '../hooks/useBookmarks';
 
 const TOTAL_PAGES = 604;
 const MIN_ZOOM = 1;
@@ -13,6 +14,7 @@ interface MushafViewerProps {
   selectedVerseKey: string | null;
   activeSurahName?: string;
   swipeDirection?: SwipeDirection;
+  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -28,6 +30,7 @@ export function MushafViewer({
   selectedVerseKey,
   activeSurahName,
   swipeDirection = 'horizontal',
+  getBookmarkColor,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -229,6 +232,7 @@ export function MushafViewer({
             pageNumber={currentPage}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
           />

@@ -62,7 +62,7 @@ function App() {
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd);
-  const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked } = useBookmarks();
+  const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
   const verseNotes = useVerseNotes();
 
   // Chapter-level audio with word timing
@@ -167,6 +167,7 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
+            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
@@ -211,6 +212,7 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
+            getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}

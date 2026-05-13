@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import type { BookmarkColor } from '../hooks/useBookmarks';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 
 interface Qcf4Word {
   code: number;
@@ -64,6 +66,7 @@ interface MushafQcf4PageProps {
   pageNumber: number;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
 }
@@ -72,6 +75,7 @@ export function MushafQcf4Page({
   pageNumber,
   activeVerseKey,
   selectedVerseKey,
+  getBookmarkColor,
   onVerseSelect,
   onVerseLongPress,
 }: MushafQcf4PageProps) {
@@ -160,6 +164,7 @@ export function MushafQcf4Page({
           key={line.line}
           line={line}
           highlightKey={highlightKey}
+          getBookmarkColor={getBookmarkColor}
           onWordClick={handleWordClick}
           onWordLongPress={handleWordLongPress}
         />
@@ -171,11 +176,12 @@ export function MushafQcf4Page({
 interface MushafLineProps {
   line: Qcf4Line;
   highlightKey: string | null;
+  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, highlightKey, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, highlightKey, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -195,6 +201,7 @@ function MushafLine({ line, highlightKey, onWordClick, onWordLongPress }: Mushaf
           key={idx}
           word={word}
           isHighlighted={!!highlightKey && word.verse_key === highlightKey}
+          bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
         />
@@ -206,11 +213,12 @@ function MushafLine({ line, highlightKey, onWordClick, onWordLongPress }: Mushaf
 interface MushafWordProps {
   word: Qcf4Word;
   isHighlighted: boolean;
+  bookmarkColor?: BookmarkColor;
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -255,7 +263,7 @@ function MushafWord({ word, isHighlighted, onClick, onLongPress }: MushafWordPro
         padding: '0 1px',
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: isHighlighted ? '#10b981' : undefined,
+        color: isHighlighted ? '#10b981' : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : undefined,
         transition: 'color 0.15s',
         WebkitUserSelect: 'none',
         userSelect: 'none',
