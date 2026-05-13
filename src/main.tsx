@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { preloadPageFont } from './hooks/usePageQcfData'
+import { precacheAllFonts } from './utils/fontPrecache'
 
 // Determine the user's starting page
 const startPage = (() => {
@@ -34,6 +35,16 @@ function Root() {
     const timer = setTimeout(() => setReady(true), 8000);
     return () => clearTimeout(timer);
   }, []);
+
+  // Start background font download once app is ready
+  useEffect(() => {
+    if (!ready) return;
+    // Delay to avoid competing with initial page load
+    const delay = setTimeout(() => {
+      precacheAllFonts().catch(() => {});
+    }, 3000);
+    return () => clearTimeout(delay);
+  }, [ready]);
 
   if (!ready) {
     return (

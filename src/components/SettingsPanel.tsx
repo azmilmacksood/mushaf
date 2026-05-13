@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
 import type { AppSettings, AiTier, SwipeDirection } from '../hooks/useSettings';
+import { getFontCacheProgress, precacheAllFonts, type FontCacheProgress } from '../utils/fontPrecache';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -13,6 +14,20 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   const dragRef = useRef<{ startY: number; startH: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // Font cache progress
+  const [fontProgress, setFontProgress] = useState<FontCacheProgress>(getFontCacheProgress);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    setFontProgress(getFontCacheProgress());
+  }, []);
+
+  const handleDownloadFonts = useCallback(() => {
+    setDownloading(true);
+    precacheAllFonts((p) => setFontProgress(p))
+      .finally(() => setDownloading(false));
+  }, []);
 
   const onDragStart = useCallback((e: React.TouchEvent) => {
     const h = panelRef.current?.getBoundingClientRect().height ?? window.innerHeight * 0.85;
@@ -161,6 +176,37 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   </button>
                 );
               })}
+            </div>
+          </section>
+        </div>
+
+        {/* Offline Fonts */}
+        <div className="px-5 py-4 border-t border-gray-200 dark:border-stone-700">
+          <section>
+            <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Offline Fonts</h3>
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <div className="w-full h-2 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.round((fontProgress.cached / fontProgress.total) * 100)}%` }}
+                  />
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {fontProgress.done
+                    ? '✓ All 604 pages cached for offline use'
+                    : `${fontProgress.cached} / ${fontProgress.total} pages cached`}
+                </p>
+              </div>
+              {!fontProgress.done && (
+                <button
+                  onClick={handleDownloadFonts}
+                  disabled={downloading}
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 disabled:opacity-50"
+                >
+                  {downloading ? 'Downloading…' : 'Download All'}
+                </button>
+              )}
             </div>
           </section>
         </div>
