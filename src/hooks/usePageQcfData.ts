@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { fetchPageQcfWords, getQcfFontUrl, getQcfFontFaceName } from '../api/quran';
+import { getQcfFontUrl, getQcfFontFaceName } from '../api/quran';
+import { loadMushafLayout, getStaticPageWords } from '../data/mushafLayout';
 import type { QcfWordData } from '../api/quran';
 
 const TOTAL_PAGES = 604;
 
 // Module-level cache shared across renders
 const pageCache = new Map<number, QcfWordData[]>();
-const prefetchingPages = new Set<number>();
 
 /** Eagerly preload QCF font for a given page. Returns a promise that resolves when loaded. */
 export function preloadPageFont(page: number): Promise<void> {
@@ -21,71 +21,55 @@ export function preloadPageFont(page: number): Promise<void> {
 
 /**
  * Fetches QCF word data for a given Mushaf page.
- * Caches results and preloads adjacent pages (+1, -1) data and fonts.
- * Passes module cache to fetchPageQcfWords so adjacent page data
- * extracted from the same API responses is cached automatically.
+ * Uses static layout (fai9al7dad + ayahinfo) as primary source — no API dependency.
+ * Preloads adjacent page fonts.
  */
 export function usePageQcfData(pageNumber: number) {
   const [words, setWords] = useState<QcfWordData[]>(() => pageCache.get(pageNumber) ?? []);
   const [loading, setLoading] = useState(!pageCache.has(pageNumber));
-  const abortRef = useRef<AbortController | null>(null);
+  const layoutLoadedRef = useRef(false);
 
-  const prefetchPage = useCallback((page: number) => {
-    if (page < 1 || page > TOTAL_PAGES) return;
-    if (pageCache.has(page) || prefetchingPages.has(page)) return;
-    prefetchingPages.add(page);
-
-    // Prefetch data (pass cache so adjacent data is auto-stored)
-    fetchPageQcfWords(page, undefined, pageCache)
-      .then((data) => {
-        pageCache.set(page, data);
-        prefetchingPages.delete(page);
-      })
-      .catch(() => {
-        prefetchingPages.delete(page);
-      });
-
-    // Prefetch font
-    preloadPageFont(page);
+  const getPageWords = useCallback((page: number): QcfWordData[] | null => {
+    if (pageCache.has(page)) return pageCache.get(page)!;
+    const staticWords = getStaticPageWords(page);
+    if (staticWords) {
+      pageCache.set(page, staticWords);
+      return staticWords;
+    }
+    return null;
   }, []);
 
   useEffect(() => {
     // If cached, use immediately
-    if (pageCache.has(pageNumber)) {
-      setWords(pageCache.get(pageNumber)!);
+    const cached = getPageWords(pageNumber);
+    if (cached) {
+      setWords(cached);
       setLoading(false);
-      // Still prefetch adjacent
-      prefetchPage(pageNumber - 1);
-      prefetchPage(pageNumber + 1);
+      // Prefetch adjacent fonts
+      preloadPageFont(pageNumber - 1);
+      preloadPageFont(pageNumber + 1);
       return;
     }
 
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
+    // Need to load the static layout first
     setLoading(true);
     setWords([]);
-    fetchPageQcfWords(pageNumber, ctrl.signal, pageCache)
-      .then((data) => {
-        if (!ctrl.signal.aborted) {
-          pageCache.set(pageNumber, data);
-          setWords(data);
-          // Prefetch adjacent pages
-          prefetchPage(pageNumber - 1);
-          prefetchPage(pageNumber + 1);
-        }
-      })
-      .catch((e) => {
-        if (e instanceof DOMException && e.name === 'AbortError') return;
-        console.error('usePageQcfData error:', e);
-      })
-      .finally(() => {
-        if (!ctrl.signal.aborted) setLoading(false);
-      });
 
-    return () => ctrl.abort();
-  }, [pageNumber, prefetchPage]);
+    loadMushafLayout().then(() => {
+      layoutLoadedRef.current = true;
+      const data = getPageWords(pageNumber);
+      if (data) {
+        setWords(data);
+        // Prefetch adjacent fonts
+        preloadPageFont(pageNumber - 1);
+        preloadPageFont(pageNumber + 1);
+      }
+      setLoading(false);
+    }).catch((e) => {
+      console.error('Failed to load mushaf layout:', e);
+      setLoading(false);
+    });
+  }, [pageNumber, getPageWords]);
 
   return { words, loading };
 }

@@ -64,6 +64,14 @@ export default defineConfig({
               expiration: { maxEntries: 1000, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
+          {
+            urlPattern: /\/data\/mushaf-layout\.json$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mushaf-layout-data',
+              expiration: { maxEntries: 5, maxAgeSeconds: 365 * 24 * 60 * 60 },
+            },
+          },
         ],
       },
       manifest: {
