@@ -141,9 +141,9 @@ export function MushafQcf4Page({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        padding: '40px 32px',
+        padding: '16px 8px',
         boxSizing: 'border-box',
-        gap: '2px',
+        gap: '0px',
       }}
     >
       {pageData.lines.map((line) => (
@@ -207,8 +207,8 @@ function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: isHeader ? 'clamp(1.2em, 5vw, 2em)' : 'clamp(1em, 5vw, 1.75em)',
-        lineHeight: 1.9,
+        fontSize: isHeader ? 'clamp(1.4em, 6vw, 2.4em)' : 'clamp(1.2em, 5.5vw, 2.1em)',
+        lineHeight: 1.8,
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,
         width: (isHeader || isBismillah) ? '100%' : undefined,
