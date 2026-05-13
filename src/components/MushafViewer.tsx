@@ -157,12 +157,30 @@ export function MushafViewer({
   }, [goPrev, goNext, fullscreen, onToggleFullscreen, zoom]);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
+    // When zoomed, allow single-finger touch pan on any device (including desktop touchscreen)
+    if (zoom > 1 && e.touches.length === 1) {
+      isPanning.current = true;
+      panStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, offsetX: panOffset.x, offsetY: panOffset.y };
+      return;
+    }
     // Only handle swipe on touch-primary devices (mobile/tablet), not desktop trackpads
     if (!window.matchMedia('(pointer: coarse)').matches) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, [zoom, panOffset]);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isPanning.current || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - panStart.current.x;
+    const dy = e.touches[0].clientY - panStart.current.y;
+    setPanOffset({ x: panStart.current.offsetX + dx, y: panStart.current.offsetY + dy });
   }, []);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
+    // If we were panning while zoomed, stop panning
+    if (isPanning.current && zoom > 1) {
+      isPanning.current = false;
+      return;
+    }
     if (!touchStartRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
@@ -183,7 +201,7 @@ export function MushafViewer({
         return;
       }
     }
-  }, [goPrev, goNext, swipeDirection]);
+  }, [goPrev, goNext, swipeDirection, zoom]);
 
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -206,8 +224,9 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 touch-pinch-zoom"
+      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : 'touch-pinch-zoom'}`}
       onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
       onMouseDown={handleMouseDown}
