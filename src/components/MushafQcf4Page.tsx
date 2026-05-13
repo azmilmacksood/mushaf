@@ -224,6 +224,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
   const isBismillah = word.type === 'bismillah';
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
+  const lastTapTime = useRef(0);
 
   const handleTouchStart = useCallback(() => {
     if (!isClickable) return;
@@ -246,8 +247,18 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
       didLongPress.current = false;
       return;
     }
-    if (isClickable) onClick(word.verse_key);
-  }, [isClickable, word.verse_key, onClick]);
+    if (!isClickable) return;
+
+    const now = Date.now();
+    if (now - lastTapTime.current < 350) {
+      // Double-tap/double-click → open bookmark panel
+      lastTapTime.current = 0;
+      onLongPress(word.verse_key);
+    } else {
+      lastTapTime.current = now;
+      onClick(word.verse_key);
+    }
+  }, [isClickable, word.verse_key, onClick, onLongPress]);
 
   return (
     <span
@@ -263,7 +274,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
         padding: '0 1px',
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: isHighlighted ? '#10b981' : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : undefined,
+        color: bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : isHighlighted ? '#10b981' : undefined,
         transition: 'color 0.15s',
         WebkitUserSelect: 'none',
         userSelect: 'none',
