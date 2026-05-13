@@ -167,7 +167,7 @@ export function MushafViewer({
       </div>
 
       {/* Mobile bottom toolbar — surah info (left), settings (right) */}
-      <div className="xl:hidden flex items-center justify-between w-full px-3 shrink-0 h-11 pb-[env(safe-area-inset-bottom,0px)]">
+      <div className="xl:hidden flex items-center justify-between w-full px-3 shrink-0 bg-stone-200/80 dark:bg-stone-800/80 border-t border-gray-200 dark:border-stone-700" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)', minHeight: '44px' }}>
         {/* Surah info — left, tappable to open sidebar */}
         <button
           onClick={onToggleSidebar}
