@@ -65,6 +65,7 @@ interface MushafQcf4PageProps {
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
   onVerseSelect?: (verseKey: string) => void;
+  onVerseLongPress?: (verseKey: string) => void;
 }
 
 export function MushafQcf4Page({
@@ -72,6 +73,7 @@ export function MushafQcf4Page({
   activeVerseKey,
   selectedVerseKey,
   onVerseSelect,
+  onVerseLongPress,
 }: MushafQcf4PageProps) {
   const [pageData, setPageData] = useState<Qcf4Page | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
@@ -110,6 +112,12 @@ export function MushafQcf4Page({
       onVerseSelect(verseKey);
     }
   }, [onVerseSelect]);
+
+  const handleWordLongPress = useCallback((verseKey: string | undefined) => {
+    if (verseKey && onVerseLongPress) {
+      onVerseLongPress(verseKey);
+    }
+  }, [onVerseLongPress]);
 
   // Preload adjacent page fonts
   useEffect(() => {
@@ -153,6 +161,7 @@ export function MushafQcf4Page({
           line={line}
           highlightKey={highlightKey}
           onWordClick={handleWordClick}
+          onWordLongPress={handleWordLongPress}
         />
       ))}
     </div>
@@ -163,9 +172,10 @@ interface MushafLineProps {
   line: Qcf4Line;
   highlightKey: string | null;
   onWordClick: (verseKey: string | undefined) => void;
+  onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, highlightKey, onWordClick }: MushafLineProps) {
+function MushafLine({ line, highlightKey, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -186,6 +196,7 @@ function MushafLine({ line, highlightKey, onWordClick }: MushafLineProps) {
           word={word}
           isHighlighted={!!highlightKey && word.verse_key === highlightKey}
           onClick={onWordClick}
+          onLongPress={onWordLongPress}
         />
       ))}
     </div>
@@ -196,12 +207,39 @@ interface MushafWordProps {
   word: Qcf4Word;
   isHighlighted: boolean;
   onClick: (verseKey: string | undefined) => void;
+  onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didLongPress = useRef(false);
+
+  const handleTouchStart = useCallback(() => {
+    if (!isClickable) return;
+    didLongPress.current = false;
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      onLongPress(word.verse_key);
+    }, 500);
+  }, [isClickable, word.verse_key, onLongPress]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }, []);
+
+  const handleClick = useCallback(() => {
+    if (didLongPress.current) {
+      didLongPress.current = false;
+      return;
+    }
+    if (isClickable) onClick(word.verse_key);
+  }, [isClickable, word.verse_key, onClick]);
 
   return (
     <span
@@ -219,8 +257,14 @@ function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
         cursor: isClickable ? 'pointer' : 'default',
         color: isHighlighted ? '#10b981' : undefined,
         transition: 'color 0.15s',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
       }}
-      onClick={isClickable ? () => onClick(word.verse_key) : undefined}
+      onClick={handleClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
       title={word.text}
     >
       {word.char}

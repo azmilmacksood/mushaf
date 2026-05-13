@@ -15,6 +15,7 @@ interface MushafViewerProps {
   swipeDirection?: SwipeDirection;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
+  onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onToggleSidebar?: () => void;
   onToggleSettings?: () => void;
@@ -29,6 +30,7 @@ export function MushafViewer({
   swipeDirection = 'horizontal',
   onPageChange,
   onVerseSelect,
+  onVerseLongPress,
   onToggleFullscreen,
   onToggleSidebar,
   onToggleSettings,
@@ -85,20 +87,18 @@ export function MushafViewer({
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
 
-  // Click-zone navigation (desktop): click left 20% = prev, right 20% = next
+  // Click-zone navigation: only on desktop (fine pointer), outside mushaf content
   const handleClickNav = useCallback((e: React.MouseEvent) => {
-    // Disable click-nav when zoomed (user is panning)
     if (zoom > 1) return;
-    // Only on desktop (non-touch), ignore if clicking on interactive elements
+    // Only fire on desktop (mouse) devices
+    if (!window.matchMedia('(pointer: fine)').matches) return;
     const target = e.target as HTMLElement;
     if (target.closest('button, a, [role="button"]')) return;
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = e.clientX - rect.left;
-    const zone = x / rect.width;
-    // RTL: right side = prev page, left side = next page
-    if (zone > 0.8) goPrev();
-    else if (zone < 0.2) goNext();
+    // Only respond to clicks on the nav zone elements themselves
+    if (!target.closest('[data-nav-zone]')) return;
+    const zone = target.closest('[data-nav-zone]')?.getAttribute('data-nav-zone');
+    if (zone === 'prev') goPrev();
+    else if (zone === 'next') goNext();
   }, [goPrev, goNext, zoom]);
 
   useEffect(() => {
@@ -193,17 +193,23 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Desktop click-zone navigation arrows (hidden on mobile, hidden when zoomed) */}
+        {/* Desktop navigation zones — outside mushaf content, only visible on xl+ */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
-          <div className="hidden xl:flex absolute left-0 top-0 bottom-0 w-[20%] items-center justify-start pl-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <div
+            data-nav-zone="next"
+            className="hidden xl:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 to-transparent"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </div>
         )}
         {zoom <= 1 && currentPage > 1 && (
-          <div className="hidden xl:flex absolute right-0 top-0 bottom-0 w-[20%] items-center justify-end pr-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <div
+            data-nav-zone="prev"
+            className="hidden xl:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 to-transparent"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </div>
@@ -224,6 +230,7 @@ export function MushafViewer({
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             onVerseSelect={onVerseSelect}
+            onVerseLongPress={onVerseLongPress}
           />
         </div>
       </div>

@@ -98,8 +98,10 @@ function App() {
     if (!verseKey) setRightPanelOpen(false);
   }, [audio, chapterAudio]);
 
-
-
+  const handleVerseLongPress = useCallback((verseKey: string) => {
+    setSelectedVerseKey(verseKey);
+    setRightPanelOpen(true);
+  }, []);
   // Persist right panel width
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
@@ -167,6 +169,7 @@ function App() {
             swipeDirection={settings.swipeDirection}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
+            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
           />
         </main>
@@ -210,6 +213,7 @@ function App() {
             swipeDirection={settings.swipeDirection}
             onPageChange={handleSelectPage}
             onVerseSelect={setSelectedVerseKey}
+            onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
             onToggleSettings={() => setSettingsOpen(true)}
