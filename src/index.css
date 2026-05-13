@@ -21,6 +21,15 @@ body {
   font-family: system-ui, sans-serif;
   overscroll-behavior-y: none;
   background-color: #e7e5e4; /* stone-200 — matches app bg */
+  min-height: 100dvh;
+}
+
+/* Fix iOS PWA standalone viewport height on initial load */
+@media all and (display-mode: standalone) {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+  }
 }
 
 .dark body {

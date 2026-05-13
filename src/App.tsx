@@ -164,7 +164,7 @@ function App() {
   // Mushaf fullscreen: just the viewer, no chrome
   if (mushafFullscreen) {
     return (
-      <div className="h-dvh overflow-auto bg-stone-900 flex flex-col pt-[env(safe-area-inset-top,0px)]">
+      <div className="h-dvh overflow-auto bg-stone-900 flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
         <main className="flex-1 min-h-0">
           <MushafViewer
             currentPage={currentPage}
@@ -188,7 +188,7 @@ function App() {
   }
 
   return (
-    <div className="h-dvh bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden max-xl:overflow-hidden pt-[env(safe-area-inset-top,0px)]">
+    <div className="h-dvh bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden max-xl:overflow-hidden pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-dvh max-xl:min-h-0 max-xl:h-dvh">
       {/* Main content grid */}
       <div
