@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
 import { AI_TIER_INFO } from '../hooks/useSettings';
 import type { AiTier } from '../hooks/useSettings';
+import { getCachedResponse, setCachedResponse } from '../utils/aiCache';
 
 const Markdown = lazy(() => import('react-markdown'));
 
@@ -76,6 +77,20 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     setFollowUps([]);
 
     try {
+      // Check cache first
+      const cached = getCachedResponse(question, verseKey, tierRef.current);
+      if (cached) {
+        if (cached.actualTier) setActualTier(cached.actualTier);
+        fullTextRef.current = cached.answer;
+        setTypingText('');
+        setIsTyping(true);
+        if (cached.followUps && cached.followUps.length > 0) {
+          setFollowUps(cached.followUps);
+        }
+        setLoading(false);
+        return;
+      }
+
       const res = await fetch(AI_FUNCTION_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -98,6 +113,8 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       }
 
       const data = await res.json();
+      // Cache the response
+      setCachedResponse(question, verseKey, tierRef.current, data.answer, data.followUps, data.actualTier);
       // Track tier info from response
       if (data.actualTier) setActualTier(data.actualTier);
       if (data.remainingScholar != null) setRemainingScholar(data.remainingScholar);
