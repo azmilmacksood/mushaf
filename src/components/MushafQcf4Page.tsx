@@ -141,9 +141,10 @@ export function MushafQcf4Page({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        padding: '16px 8px',
+        justifyContent: 'space-evenly',
+        padding: '8px 8px',
         boxSizing: 'border-box',
-        gap: '0px',
+        overflow: 'hidden',
       }}
     >
       {pageData.lines.map((line) => (
