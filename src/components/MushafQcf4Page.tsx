@@ -39,7 +39,8 @@ async function loadFontMap(): Promise<FontMap> {
 
 async function ensureFontLoaded(fontName: string): Promise<void> {
   if (loadedFonts.has(fontName)) return;
-  const fileName = `${fontName}_W.woff2`;
+  // BSML font has no _W suffix; Hafs fonts do
+  const fileName = fontName === 'QCF4_QBSML' ? `${fontName}.woff2` : `${fontName}_W.woff2`;
   const url = `/fonts/qcf4/${fileName}`;
   const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
   await face.load();
@@ -139,9 +140,10 @@ export function MushafQcf4Page({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '4% 5%',
+        alignItems: 'center',
+        padding: '40px 32px',
         boxSizing: 'border-box',
+        gap: '2px',
       }}
     >
       {pageData.lines.map((line) => (
@@ -163,20 +165,18 @@ interface MushafLineProps {
 }
 
 function MushafLine({ line, highlightKey, onWordClick }: MushafLineProps) {
-  const isSingleSpecial = line.words.length === 1 &&
-    (line.words[0].type === 'surah_header' || line.words[0].type === 'bismillah');
-
   return (
     <div
       className="mushaf-qcf4-line"
       style={{
         display: 'flex',
-        justifyContent: isSingleSpecial ? 'center' : 'space-between',
+        flexDirection: 'row',
+        justifyContent: 'center',
         alignItems: 'center',
         direction: 'rtl',
-        lineHeight: 1,
-        minHeight: 0,
-        flex: '1 1 0',
+        width: '100%',
+        flexWrap: 'nowrap',
+        gap: 0,
       }}
     >
       {line.words.map((word, idx) => (
@@ -199,18 +199,25 @@ interface MushafWordProps {
 
 function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
+  const isHeader = word.type === 'surah_header';
+  const isBismillah = word.type === 'bismillah';
 
   return (
     <span
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: '100%',
+        fontSize: isHeader ? 'clamp(1.2em, 5vw, 2em)' : 'clamp(1em, 5vw, 1.75em)',
+        lineHeight: 1.9,
+        display: (isHeader || isBismillah) ? 'block' : 'inline-block',
+        textAlign: (isHeader || isBismillah) ? 'center' : undefined,
+        width: (isHeader || isBismillah) ? '100%' : undefined,
+        margin: isHeader ? '8px 0' : isBismillah ? '6px 0' : undefined,
+        padding: '0 1px',
+        borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
         backgroundColor: isHighlighted ? 'rgba(16, 185, 129, 0.2)' : undefined,
-        borderRadius: isHighlighted ? '4px' : undefined,
-        padding: isHighlighted ? '2px 0' : undefined,
-        transition: 'background-color 0.2s',
+        transition: 'background-color 0.15s',
       }}
       onClick={isClickable ? () => onClick(word.verse_key) : undefined}
       title={word.text}
