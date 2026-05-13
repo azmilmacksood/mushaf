@@ -1,9 +1,11 @@
-import { useEffect, useRef, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useCallback, useMemo, useState } from 'react';
 import { MushafFontPage } from './MushafFontPage';
 import type { QcfWordData, SurahMeta } from '../api/quran';
 import type { SwipeDirection } from '../hooks/useSettings';
 
 const TOTAL_PAGES = 604;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
 
 interface MushafViewerProps {
   currentPage: number;
@@ -44,6 +46,51 @@ export function MushafViewer({
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const isPanning = useRef(false);
+  const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
+
+  // Reset zoom when page changes
+  useEffect(() => {
+    setZoom(1);
+    setPanOffset({ x: 0, y: 0 });
+  }, [currentPage]);
+
+  // Ctrl+Wheel zoom on desktop
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom(z => {
+        const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.005));
+        if (newZ === 1) setPanOffset({ x: 0, y: 0 });
+        return newZ;
+      });
+    };
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, []);
+
+  // Mouse drag to pan when zoomed
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (zoom <= 1) return;
+    isPanning.current = true;
+    panStart.current = { x: e.clientX, y: e.clientY, offsetX: panOffset.x, offsetY: panOffset.y };
+  }, [zoom, panOffset]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isPanning.current) return;
+    const dx = e.clientX - panStart.current.x;
+    const dy = e.clientY - panStart.current.y;
+    setPanOffset({ x: panStart.current.offsetX + dx, y: panStart.current.offsetY + dy });
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    isPanning.current = false;
+  }, []);
 
   // Detect if the next page starts a surah with a combined header
   // (surah name on this page's last line, bismillah on next page's first line)
@@ -64,6 +111,8 @@ export function MushafViewer({
 
   // Click-zone navigation (desktop): click left 20% = prev, right 20% = next
   const handleClickNav = useCallback((e: React.MouseEvent) => {
+    // Disable click-nav when zoomed (user is panning)
+    if (zoom > 1) return;
     // Only on desktop (non-touch), ignore if clicking on interactive elements
     const target = e.target as HTMLElement;
     if (target.closest('button, a, [role="button"]')) return;
@@ -74,16 +123,30 @@ export function MushafViewer({
     // RTL: right side = prev page, left side = next page
     if (zone > 0.8) goPrev();
     else if (zone < 0.2) goNext();
-  }, [goPrev, goNext]);
+  }, [goPrev, goNext, zoom]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
-      if (e.key === 'Escape' && fullscreen) {
-        onToggleFullscreen();
-        return;
+      if (e.key === 'Escape') {
+        if (zoom > 1) {
+          setZoom(1);
+          setPanOffset({ x: 0, y: 0 });
+          return;
+        }
+        if (fullscreen) {
+          onToggleFullscreen();
+          return;
+        }
+      }
+
+      // Arrow up/down pan when zoomed
+      if (zoom > 1) {
+        const PAN_STEP = 60;
+        if (e.key === 'ArrowUp') { setPanOffset(p => ({ ...p, y: p.y + PAN_STEP })); return; }
+        if (e.key === 'ArrowDown') { setPanOffset(p => ({ ...p, y: p.y - PAN_STEP })); return; }
       }
 
       if (e.key === 'ArrowRight') goPrev();
@@ -91,7 +154,7 @@ export function MushafViewer({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [goPrev, goNext, fullscreen, onToggleFullscreen]);
+  }, [goPrev, goNext, fullscreen, onToggleFullscreen, zoom]);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -141,29 +204,42 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 touch-none"
+      className="flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 touch-pinch-zoom"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
+      style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Desktop click-zone navigation arrows (hidden on mobile) */}
-        {currentPage < TOTAL_PAGES && (
+        {/* Desktop click-zone navigation arrows (hidden on mobile, hidden when zoomed) */}
+        {zoom <= 1 && currentPage < TOTAL_PAGES && (
           <div className="hidden xl:flex absolute left-0 top-0 bottom-0 w-[20%] items-center justify-start pl-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </div>
         )}
-        {currentPage > 1 && (
+        {zoom <= 1 && currentPage > 1 && (
           <div className="hidden xl:flex absolute right-0 top-0 bottom-0 w-[20%] items-center justify-end pr-4 z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer pointer-events-none">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </div>
         )}
-        {/* Mushaf page */}
-        <div className="mushaf-font-page__container flex-1 min-w-0" dir="rtl">
+        {/* Mushaf page with zoom transform */}
+        <div
+          className="mushaf-font-page__container flex-1 min-w-0"
+          dir="rtl"
+          style={{
+            transform: zoom > 1 ? `scale(${zoom}) translate(${panOffset.x / zoom}px, ${panOffset.y / zoom}px)` : undefined,
+            transformOrigin: 'center center',
+            transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
+          }}
+        >
           <MushafFontPage
             pageNumber={currentPage}
             words={pageWords}
