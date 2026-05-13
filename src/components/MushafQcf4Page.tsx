@@ -216,8 +216,8 @@ function MushafWord({ word, isHighlighted, onClick }: MushafWordProps) {
         padding: '0 1px',
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        backgroundColor: isHighlighted ? 'rgba(16, 185, 129, 0.2)' : undefined,
-        transition: 'background-color 0.15s',
+        color: isHighlighted ? '#10b981' : undefined,
+        transition: 'color 0.15s',
       }}
       onClick={isClickable ? () => onClick(word.verse_key) : undefined}
       title={word.text}
