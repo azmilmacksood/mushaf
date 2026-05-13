@@ -49,7 +49,6 @@ export function MushafViewer({
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const isPanning = useRef(false);
-  const wasPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
 
   // Reset zoom when page changes
@@ -65,9 +64,6 @@ export function MushafViewer({
     const handler = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      wasPanning.current = true;
-      // Clear after a short delay so normal clicks work again
-      setTimeout(() => { wasPanning.current = false; }, 300);
       setZoom(z => {
         const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.005));
         if (newZ === 1) setPanOffset({ x: 0, y: 0 });
@@ -82,7 +78,6 @@ export function MushafViewer({
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     if (zoom <= 1) return;
     isPanning.current = true;
-    wasPanning.current = false;
     panStart.current = { x: e.clientX, y: e.clientY, offsetX: panOffset.x, offsetY: panOffset.y };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   }, [zoom, panOffset]);
@@ -91,10 +86,6 @@ export function MushafViewer({
     if (!isPanning.current) return;
     const dx = e.clientX - panStart.current.x;
     const dy = e.clientY - panStart.current.y;
-    // Only count as panning if moved more than 3px (avoids false positives from jitter)
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-      wasPanning.current = true;
-    }
     setPanOffset({ x: panStart.current.offsetX + dx, y: panStart.current.offsetY + dy });
   }, []);
 
@@ -121,12 +112,6 @@ export function MushafViewer({
 
   // Click-zone navigation (desktop): click left 20% = prev, right 20% = next
   const handleClickNav = useCallback((e: React.MouseEvent) => {
-    // Suppress click if user was just panning/zooming
-    if (wasPanning.current) {
-      wasPanning.current = false;
-      e.stopPropagation();
-      return;
-    }
     // Disable click-nav when zoomed (user is panning)
     if (zoom > 1) return;
     // Only on desktop (non-touch), ignore if clicking on interactive elements
@@ -226,14 +211,6 @@ export function MushafViewer({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
-      onClickCapture={(e) => {
-        // Suppress all clicks during/after pan or zoom gesture
-        if (wasPanning.current) {
-          e.stopPropagation();
-          e.preventDefault();
-          wasPanning.current = false;
-        }
-      }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
