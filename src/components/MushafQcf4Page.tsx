@@ -142,6 +142,11 @@ export function MushafQcf4Page({
     );
   }
 
+  // Pages with fewer lines (e.g. Al-Fatiha = 7 lines) get stretched on tall screens
+  // Use 'center' for short pages, 'space-evenly' for full 15-line pages
+  const lineCount = pageData.lines.length;
+  const isShortPage = lineCount < 12;
+
   return (
     <div
       ref={containerRef}
@@ -153,7 +158,8 @@ export function MushafQcf4Page({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'space-evenly',
+        justifyContent: isShortPage ? 'center' : 'space-evenly',
+        gap: isShortPage ? '4px' : undefined,
         padding: '8px 8px',
         boxSizing: 'border-box',
         overflow: 'hidden',
