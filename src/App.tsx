@@ -182,7 +182,7 @@ function App() {
 
   return (
     <div className="h-full bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden pt-[env(safe-area-inset-top,0px)]">
-      <div className="max-w-[1600px]w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
+      <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
       {/* Main content grid */}
       <div
         className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-lg)]"
