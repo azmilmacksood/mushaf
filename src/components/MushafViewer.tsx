@@ -226,15 +226,21 @@ export function MushafViewer({
         {/* Page info corners */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 left-3 z-10 text-sm md:text-xs text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer font-medium"
+          className="absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
         >
-          Surah {activeSurahName ?? ''}
+          <span>Surah {activeSurahName ?? ''}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 right-3 z-10 text-sm md:text-xs text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer font-medium"
+          className="absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
         >
-          Juz {juzNumber}
+          <span>Juz {juzNumber}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
         <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           {juzFraction}/8
