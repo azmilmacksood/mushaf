@@ -27,6 +27,13 @@ body {
   background-color: #1c1917; /* stone-900 — matches dark app bg */
 }
 
+.dark select,
+.dark select option {
+  color-scheme: dark;
+  background-color: #44403c;
+  color: #e7e5e4;
+}
+
 .dark aside {
   background-color: #292524;
   border-color: #44403c;
