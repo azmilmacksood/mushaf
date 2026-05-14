@@ -160,6 +160,19 @@ export function MushafViewer({
         return;
       }
     }
+
+    // Simple tap (no swipe) — toggle label active state on mobile
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        setLabelsActive(v => {
+          if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+          if (!v) {
+            labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+          }
+          return !v;
+        });
+      }
+    }
   }, [goPrev, goNext, swipeDirection]);
 
   // Mouse drag swipe for desktop (when not zoomed)
@@ -229,15 +242,7 @@ export function MushafViewer({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) {
-              onToggleSidebar?.();
-              setLabelsActive(false);
-              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-            } else {
-              setLabelsActive(true);
-              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-              labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
-            }
+            if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
             'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
@@ -256,15 +261,7 @@ export function MushafViewer({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) {
-              onToggleSidebar?.();
-              setLabelsActive(false);
-              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-            } else {
-              setLabelsActive(true);
-              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-              labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
-            }
+            if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
             'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
