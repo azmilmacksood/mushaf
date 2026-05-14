@@ -120,7 +120,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
       >
         {/* Close button (mobile full-screen) */}
         <div className="xl:hidden flex justify-end px-3 pt-2 shrink-0">
-          <button onClick={onClose} className="p-2 text-gray-500 dark:text-gray-400" aria-label="Close">
+          <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 rounded-full hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -136,7 +136,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder={speech.status === 'listening' ? 'Listening…' : 'Search Quran…'}
               readOnly={speech.status === 'listening'}
-              className="w-full text-sm rounded-xl pl-9 pr-8 py-2 bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
+              className="w-full text-sm rounded-xl pl-9 pr-8 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
@@ -155,12 +155,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
               <button
                 onClick={toggleVoiceSearch}
                 className={[
-                  'absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full transition-colors',
+                  'absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
                   speech.status === 'listening'
                     ? 'text-red-500 animate-pulse'
                     : 'text-gray-400 hover:text-emerald-600',
                 ].join(' ')}
                 title={speech.status === 'listening' ? 'Stop listening' : 'Voice search (Arabic)'}
+                aria-label={speech.status === 'listening' ? 'Stop listening' : 'Voice search'}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                   <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
@@ -176,7 +177,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           <button
             onClick={() => setTab('surah')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'surah'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -187,7 +188,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           <button
             onClick={() => setTab('juz')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'juz'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -198,7 +199,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           <button
             onClick={() => setTab('favorites')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'favorites'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -272,7 +273,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
           <div className="shrink-0 px-4 py-3 border-t border-gray-200 dark:border-stone-700">
             <button
               onClick={() => { onToggleSettings(); onClose(); }}
-              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 min-h-[44px] px-2 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
               aria-label="Settings"
             >
               Settings

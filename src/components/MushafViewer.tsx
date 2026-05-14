@@ -238,12 +238,12 @@ export function MushafViewer({
       <div
         data-top-bar
         className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', height: '40px' }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', minHeight: 'calc(44px + env(safe-area-inset-top, 0px))' }}
       >
         <button
           onClick={onToggleSidebar}
           className={[
-            'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 transition-all duration-200',
+            'flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-all duration-200',
             topBarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
           ].join(' ')}
         >
@@ -256,17 +256,17 @@ export function MushafViewer({
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
         {/* Page info — bottom only */}
-        <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           Surah {activeSurahName ?? ''}
         </div>
-        <div className="absolute bottom-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="absolute bottom-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           Juz {juzNumber} · {juzFraction}/8
         </div>
         {/* Desktop navigation zones — visible on md+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
-            className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 to-transparent"
+            className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -276,7 +276,7 @@ export function MushafViewer({
         {zoom <= 1 && currentPage > 1 && (
           <div
             data-nav-zone="prev"
-            className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 to-transparent"
+            className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -303,6 +303,12 @@ export function MushafViewer({
             onVerseLongPress={onVerseLongPress}
           />
         </div>
+        {/* Zoom level indicator */}
+        {zoom > 1 && (
+          <div className="absolute top-3 right-3 z-20 px-2 py-1 rounded-md bg-black/60 text-white text-xs font-medium pointer-events-none">
+            {zoom.toFixed(1)}×
+          </div>
+        )}
       </div>
 
     </div>

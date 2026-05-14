@@ -283,9 +283,9 @@ export function RightPanel({
       <aside
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          // Mobile: fixed fullscreen overlay
-          open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
-          'xl:flex xl:h-full',
+          // Mobile (<lg): fixed fullscreen overlay
+          open ? 'max-lg:flex max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:border-0' : 'max-lg:hidden',
+          'lg:flex lg:h-full',
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -293,7 +293,7 @@ export function RightPanel({
         {/* Resize handle (desktop only, not when fullscreen) */}
         {!fullscreen && (
           <div
-            className="hidden xl:block absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-50 hover:bg-emerald-300/50 active:bg-emerald-400/60 transition-colors"
+            className="hidden xl:block absolute left-0 top-0 bottom-0 w-3 cursor-col-resize z-50 hover:bg-emerald-400/30 active:bg-emerald-500/40 transition-colors"
             onPointerDown={(e) => {
               e.preventDefault();
               const startX = e.clientX;
@@ -324,7 +324,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden xl:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors"
+              className="hidden lg:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -337,7 +337,7 @@ export function RightPanel({
                 </svg>
               )}
             </button>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
               </svg>
@@ -350,7 +350,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('verses')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'verses'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -361,7 +361,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('bookmarks')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'bookmarks'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -377,7 +377,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('ai')}
             className={[
-              'flex-1 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1',
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'ai'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
