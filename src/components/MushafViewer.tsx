@@ -246,7 +246,7 @@ export function MushafViewer({
       >
         <button
           onClick={onToggleSidebar}
-          className="text-sm font-semibold font-arabic text-gray-700 dark:text-gray-200 active:text-emerald-700 dark:active:text-emerald-400 truncate text-left transition-colors py-3"
+          className="text-xs font-medium text-gray-500 dark:text-gray-400 active:text-emerald-700 dark:active:text-emerald-400 truncate text-left transition-colors py-3"
         >
           Surah {activeSurahName ?? ''}
         </button>
