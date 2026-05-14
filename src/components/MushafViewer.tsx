@@ -158,17 +158,6 @@ export function MushafViewer({
         return;
       }
     }
-
-    // If no swipe detected and it was a simple tap, toggle top bar (mobile only)
-    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      if (window.matchMedia('(pointer: coarse)').matches) {
-        // Tap on coarse pointer — toggle sidebar
-        const target = e.target as HTMLElement;
-        if (!target.closest('[data-top-bar]')) {
-          onToggleSidebar?.();
-        }
-      }
-    }
   }, [goPrev, goNext, swipeDirection]);
 
   // Mouse drag swipe for desktop (when not zoomed)
