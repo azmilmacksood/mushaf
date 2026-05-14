@@ -265,18 +265,30 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
     touchStartPos.current = null;
   }, [cancelLongPress]);
 
-  // Desktop only: click selects verse; on mobile, only long press works
+  const lastClickTime = useRef(0);
+
+  // Desktop: single-click selects verse, double-click opens tafsir panel
+  // Mobile: only long-press works (handled above)
   const handleClick = useCallback(() => {
     if (didLongPress.current) {
       didLongPress.current = false;
       return;
     }
     if (!isClickable) return;
-    // Only select verse on desktop (fine pointer)
-    if (window.matchMedia('(pointer: fine)').matches) {
-      onClick(word.verse_key);
+
+    const now = Date.now();
+    if (now - lastClickTime.current < 350) {
+      // Double-click → open tafsir/bookmark panel
+      lastClickTime.current = 0;
+      onLongPress(word.verse_key);
+    } else {
+      lastClickTime.current = now;
+      // Single click selects verse on desktop only
+      if (window.matchMedia('(pointer: fine)').matches) {
+        onClick(word.verse_key);
+      }
     }
-  }, [isClickable, word.verse_key, onClick]);
+  }, [isClickable, word.verse_key, onClick, onLongPress]);
 
   return (
     <span
