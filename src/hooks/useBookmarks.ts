@@ -45,7 +45,7 @@ export function useBookmarks() {
       const exists = prev.some((b) => b.verseKey === verse.verseKey);
       const next = exists
         ? prev.filter((b) => b.verseKey !== verse.verseKey)
-        : [...prev, { ...verse, color: verse.color ?? 'green' }];
+        : [{ ...verse, color: verse.color ?? 'green' }, ...prev];
       saveToStorage(next);
       return next;
     });
