@@ -235,23 +235,23 @@ export function MushafViewer({
       {/* Mobile top toolbar — appears/disappears on tap */}
       <div
         className={[
-          'xl:hidden absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-3 bg-stone-200/90 dark:bg-stone-800/90 backdrop-blur-sm border-b border-gray-200 dark:border-stone-700 transition-all duration-200',
+          'xl:hidden absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 bg-stone-200/90 dark:bg-stone-800/90 backdrop-blur-sm border-b border-gray-200 dark:border-stone-700 transition-all duration-200',
           topBarVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none',
         ].join(' ')}
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', minHeight: '44px' }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', minHeight: '52px' }}
       >
         <button
           onClick={onToggleSidebar}
-          className="text-xs font-medium text-gray-600 dark:text-gray-300 active:text-emerald-700 dark:active:text-emerald-400 truncate text-left transition-colors py-2"
+          className="text-sm font-semibold text-gray-700 dark:text-gray-200 active:text-emerald-700 dark:active:text-emerald-400 truncate text-left transition-colors py-3"
         >
-          Surah {activeSurahName ?? ''} · Juz {juzNumber} · {juzFraction}/8
+          Surah {activeSurahName ?? ''}
         </button>
         <button
           onClick={onToggleSettings}
-          className="p-2 -mr-1 text-gray-500 dark:text-gray-400 active:text-emerald-700 transition-colors"
+          className="p-3 -mr-2 text-gray-600 dark:text-gray-300 active:text-emerald-700 transition-colors"
           aria-label="Settings"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
@@ -259,6 +259,13 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
+        {/* Juz/quarter indicators at bottom of mushaf area */}
+        <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+          {juzFraction}/8
+        </div>
+        <div className="absolute bottom-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+          Juz {juzNumber}
+        </div>
         {/* Desktop navigation zones — visible on md+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
           <div
