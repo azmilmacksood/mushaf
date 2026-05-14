@@ -43,7 +43,6 @@ export function MushafViewer({
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [labelsActive, setLabelsActive] = useState(false);
-  const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reset zoom when page changes
   useEffect(() => {
@@ -164,13 +163,7 @@ export function MushafViewer({
     // Simple tap (no swipe) — toggle label active state on mobile
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       if (window.matchMedia('(pointer: coarse)').matches) {
-        setLabelsActive(v => {
-          if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-          if (!v) {
-            labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 4000);
-          }
-          return !v;
-        });
+        setLabelsActive(v => !v);
       }
     }
   }, [goPrev, goNext, swipeDirection]);
