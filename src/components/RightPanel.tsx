@@ -282,7 +282,7 @@ export function RightPanel({
 
       <aside
         className={[
-          'z-40 bg-white dark:bg-stone-800 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
+          'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
           // Mobile: fixed fullscreen overlay
           open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
           'xl:flex xl:h-full',

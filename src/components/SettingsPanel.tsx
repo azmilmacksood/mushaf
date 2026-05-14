@@ -12,10 +12,10 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
   const panelRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center max-xl:bg-white max-xl:dark:bg-stone-800 xl:bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center max-xl:bg-stone-100 max-xl:dark:bg-stone-900 xl:bg-black/40" onClick={onClose}>
       <div
         ref={panelRef}
-        className="bg-white dark:bg-stone-800 xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md overflow-y-auto max-xl:h-full"
+        className="bg-stone-100 dark:bg-stone-900 xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md overflow-y-auto max-xl:h-full"
         onClick={e => e.stopPropagation()}
         style={{ maxHeight: window.matchMedia('(min-width: 1280px)').matches ? '85dvh' : undefined }}
       >
