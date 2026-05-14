@@ -228,11 +228,11 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Desktop navigation zones — outside mushaf content, only visible on xl+ */}
+        {/* Desktop navigation zones — visible on md+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
-            className="hidden xl:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 to-transparent"
+            className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -242,7 +242,7 @@ export function MushafViewer({
         {zoom <= 1 && currentPage > 1 && (
           <div
             data-nav-zone="prev"
-            className="hidden xl:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 to-transparent"
+            className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-0 hover:opacity-100 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
