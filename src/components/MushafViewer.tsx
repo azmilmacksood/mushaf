@@ -234,7 +234,7 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       {/* Top labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-2 py-0.5 shrink-0 w-full">
+      <div className="flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
         <button
           data-corner-btn
           onClick={(e) => {
@@ -242,7 +242,7 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.('surah'); setLabelsActive(false); }
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
@@ -260,7 +260,7 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.('juz'); setLabelsActive(false); }
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
@@ -324,7 +324,7 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-2 py-1 shrink-0 w-full" style={{ paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
+      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full" style={{ paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
