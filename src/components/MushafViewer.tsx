@@ -339,7 +339,7 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full" style={{ paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
+      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full">
         <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
