@@ -42,7 +42,6 @@ export function MushafViewer({
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
-  const [topBarVisible, setTopBarVisible] = useState(false);
 
   // Reset zoom when page changes
   useEffect(() => {
@@ -163,10 +162,10 @@ export function MushafViewer({
     // If no swipe detected and it was a simple tap, toggle top bar (mobile only)
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       if (window.matchMedia('(pointer: coarse)').matches) {
-        // Don't dismiss if tapping inside the top bar
+        // Tap on coarse pointer — toggle sidebar
         const target = e.target as HTMLElement;
         if (!target.closest('[data-top-bar]')) {
-          setTopBarVisible(v => !v);
+          onToggleSidebar?.();
         }
       }
     }
@@ -234,25 +233,6 @@ export function MushafViewer({
       onPointerLeave={handlePointerUp}
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
-      {/* Permanent top strip — Surah button only visible on tap */}
-      <div
-        data-top-bar
-        className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900 min-h-[36px]"
-      >
-        <button
-          onClick={onToggleSidebar}
-          className={[
-            'flex items-center gap-1.5 px-4 py-1.5 min-h-[36px] rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-all duration-200',
-            topBarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-          ].join(' ')}
-        >
-          {`Surah ${activeSurahName ?? ''}`}
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-      </div>
-
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
         {/* Page info corners */}
         <div className="absolute top-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
