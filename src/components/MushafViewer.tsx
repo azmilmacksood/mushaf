@@ -165,7 +165,11 @@ export function MushafViewer({
     // If no swipe detected and it was a simple tap, toggle top bar (mobile only)
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       if (window.matchMedia('(pointer: coarse)').matches) {
-        setTopBarVisible(v => !v);
+        // Don't dismiss if tapping inside the top bar
+        const target = e.target as HTMLElement;
+        if (!target.closest('[data-top-bar]')) {
+          setTopBarVisible(v => !v);
+        }
       }
     }
   }, [goPrev, goNext, swipeDirection]);
@@ -232,8 +236,8 @@ export function MushafViewer({
       onPointerLeave={handlePointerUp}
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
-      {/* Mobile top toolbar — appears/disappears on tap */}
       <div
+        data-top-bar
         className={[
           'xl:hidden absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 bg-stone-200/90 dark:bg-stone-800/90 backdrop-blur-sm border-b border-gray-200 dark:border-stone-700 transition-all duration-200',
           topBarVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none',
@@ -259,12 +263,12 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Juz/quarter indicators at bottom of mushaf area */}
+        {/* Page info at bottom of mushaf area */}
         <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
-          {juzFraction}/8
+          {activeSurahName ?? ''}
         </div>
         <div className="absolute bottom-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
-          Juz {juzNumber}
+          Juz {juzNumber} · {juzFraction}/8
         </div>
         {/* Desktop navigation zones — visible on md+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
