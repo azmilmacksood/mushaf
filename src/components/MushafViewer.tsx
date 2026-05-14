@@ -239,7 +239,7 @@ export function MushafViewer({
       {/* Permanent top strip — buttons only visible on tap */}
       <div
         data-top-bar
-        className="xl:hidden flex items-center justify-between px-3 shrink-0 bg-white dark:bg-stone-900 border-b border-gray-100 dark:border-stone-800"
+        className="xl:hidden flex items-center justify-between px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)', height: '40px' }}
       >
         <button
