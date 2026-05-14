@@ -561,73 +561,17 @@ export function RightPanel({
               );
             })()
           ) : tab === 'bookmarks' ? (
-            <>
-              {/* Current verse bookmark picker - only show if not already bookmarked */}
-              {selectedVerseKey && !isBookmarked(selectedVerseKey) && (() => {
-                const selectedVerse = verses.find((v) => v.verseKey === selectedVerseKey);
-                const [surahNum, ayahNum] = selectedVerseKey.split(':').map(Number);
-                const surah = surahs.find((s) => s.number === surahNum);
-                const surahName = surah?.englishName ?? `Surah ${surahNum}`;
-                return (
-                  <div className="px-3 py-3 border-b border-gray-200 dark:border-stone-600">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="text-xs font-semibold px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30"
-                      >
-                        {surahName} · Ayah {ayahNum}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {(Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
-                          const { hex, label } = BOOKMARK_COLORS[color];
-                          return (
-                            <button
-                              key={color}
-                              onClick={() => {
-                                if (selectedVerse) {
-                                  onToggleBookmark({
-                                    verseKey: selectedVerseKey,
-                                    textUthmani: selectedVerse.textUthmani,
-                                    translation: selectedVerse.translation || '',
-                                    pageNumber: currentPage,
-                                    color,
-                                  });
-                                }
-                              }}
-                              className="p-1 rounded hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
-                              style={{ color: hex }}
-                              title={label}
-                            >
-                              <BookmarkIcon filled={false} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    {selectedVerse && (
-                      <>
-                        <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words mt-1.5" dir="rtl">
-                          {selectedVerse.textUthmani}
-                        </p>
-                        {selectedVerse.translation && (
-                          <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
-                            {stripHtml(selectedVerse.translation)}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
               <BookmarksList
                 bookmarks={bookmarks}
                 surahs={surahs}
+                verses={verses}
+                currentPage={currentPage}
+                selectedVerseKey={selectedVerseKey ?? undefined}
                 onNavigateToPage={(page, verseKey) => { onNavigateToPage(page, verseKey); onClose(); }}
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
-                selectedVerseKey={selectedVerseKey ?? undefined}
                 onVerseSelect={onVerseSelect}
               />
-            </>
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
@@ -1071,97 +1015,138 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
 function BookmarksList({
   bookmarks,
   surahs,
+  verses,
+  currentPage,
+  selectedVerseKey,
   onNavigateToPage,
   onToggleBookmark,
   onSetBookmarkColor,
-  selectedVerseKey,
   onVerseSelect,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
+  verses: PageVerse[];
+  currentPage: number;
+  selectedVerseKey?: string;
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
-  selectedVerseKey?: string;
   onVerseSelect?: (verseKey: string) => void;
 }) {
-  if (bookmarks.length === 0) {
+  // Build the unified list: selected verse at top (if not already bookmarked), then bookmarked verses
+  const isSelectedBookmarked = selectedVerseKey ? bookmarks.some(b => b.verseKey === selectedVerseKey) : false;
+  const selectedVerse = selectedVerseKey ? verses.find(v => v.verseKey === selectedVerseKey) : undefined;
+
+  const showSelectedAtTop = selectedVerseKey && !isSelectedBookmarked && selectedVerse;
+
+  if (!showSelectedAtTop && bookmarks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center gap-3">
         <BookmarkIcon filled={false} />
         <p className="text-sm text-gray-500">No bookmarks yet.</p>
-        <p className="text-xs text-gray-400">Tap the bookmark icon next to any verse to save it here.</p>
+        <p className="text-xs text-gray-400">Tap a verse to select it, then choose a color to bookmark.</p>
       </div>
     );
   }
 
+  const renderVerseCard = (
+    verseKey: string,
+    textUthmani: string,
+    translation: string | undefined,
+    pageNumber: number,
+    bmColor: BookmarkColor | undefined,
+    isTemporary: boolean,
+  ) => {
+    const [surahNum, ayahNum] = verseKey.split(':').map(Number);
+    const surah = surahs.find((s) => s.number === surahNum);
+    const surahName = surah?.englishName ?? `Surah ${surahNum}`;
+    const isSelected = verseKey === selectedVerseKey;
+    const displayColor = bmColor ?? 'green';
+
+    return (
+      <div key={verseKey} className="rounded-xl p-3 bg-gray-50 dark:bg-stone-800/50">
+        <div className="flex items-center justify-between mb-2">
+          <button
+            onClick={() => onNavigateToPage(pageNumber, verseKey)}
+            className="text-[11px] font-semibold px-2 py-0.5 rounded-md hover:opacity-80 transition-colors"
+            style={{
+              color: bmColor ? BOOKMARK_COLORS[displayColor].hex : '#059669',
+              backgroundColor: bmColor ? `${BOOKMARK_COLORS[displayColor].hex}15` : '#05966915',
+            }}
+            title={`Go to ${surahName}, Ayah ${ayahNum}`}
+          >
+            {surahName} · Ayah {ayahNum}
+          </button>
+          <div className="flex items-center gap-0.5">
+            {isSelected && (Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
+              const { hex, label } = BOOKMARK_COLORS[color];
+              const isActive = bmColor === color;
+              return (
+                <button
+                  key={color}
+                  onClick={() => {
+                    if (isActive) {
+                      onToggleBookmark({ verseKey, textUthmani, translation: translation || '', pageNumber, color });
+                    } else if (isTemporary) {
+                      onToggleBookmark({ verseKey, textUthmani, translation: translation || '', pageNumber, color });
+                    } else {
+                      onSetBookmarkColor?.(verseKey, color);
+                    }
+                  }}
+                  className="p-1 rounded-lg hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
+                  style={{ color: hex }}
+                  title={label}
+                >
+                  <BookmarkIcon filled={isActive} />
+                </button>
+              );
+            })}
+            {!isSelected && bmColor && (
+              <button
+                onClick={() => onToggleBookmark({ verseKey, textUthmani, translation: translation || '', pageNumber, color: bmColor })}
+                title="Remove bookmark"
+                className="p-1 rounded-lg hover:opacity-70 transition-colors"
+                style={{ color: BOOKMARK_COLORS[displayColor].hex }}
+              >
+                <BookmarkIcon filled={true} />
+              </button>
+            )}
+          </div>
+        </div>
+        <div onClick={() => onVerseSelect?.(verseKey)} className="cursor-pointer hover:opacity-80 transition-opacity">
+          <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
+            {textUthmani}
+          </p>
+          {translation && (
+            <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
+              {stripHtml(translation)}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="px-3 py-2 space-y-2">
-      {bookmarks.map((b) => {
-        const [surahNum, ayahNum] = b.verseKey.split(':').map(Number);
-        const surah = surahs.find((s) => s.number === surahNum);
-        const surahName = surah?.englishName ?? `Surah ${surahNum}`;
-        const bmColor = b.color ?? 'green';
-        const isSelected = b.verseKey === selectedVerseKey;
-
-        return (
-          <div key={b.verseKey} className="rounded-xl p-3 bg-gray-50 dark:bg-stone-800/50">
-            <div className="flex items-center justify-between mb-2">
-              <button
-                onClick={() => onNavigateToPage(b.pageNumber, b.verseKey)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-md hover:opacity-80 transition-colors"
-                style={{ color: BOOKMARK_COLORS[bmColor].hex, backgroundColor: `${BOOKMARK_COLORS[bmColor].hex}15` }}
-                title={`Go to ${surahName}, Ayah ${ayahNum}`}
-              >
-                {surahName} · Ayah {ayahNum}
-              </button>
-              <div className="flex items-center gap-0.5">
-                {isSelected && (Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
-                  const { hex, label } = BOOKMARK_COLORS[color];
-                  const isActive = bmColor === color;
-                  return (
-                    <button
-                      key={color}
-                      onClick={() => {
-                        if (isActive) {
-                          onToggleBookmark(b);
-                        } else {
-                          onSetBookmarkColor?.(b.verseKey, color);
-                        }
-                      }}
-                      className="p-1 rounded-lg hover:opacity-70 transition-transform hover:scale-110 active:scale-95"
-                      style={{ color: hex }}
-                      title={label}
-                    >
-                      <BookmarkIcon filled={isActive} />
-                    </button>
-                  );
-                })}
-                {!isSelected && (
-                  <button
-                    onClick={() => onToggleBookmark(b)}
-                    title="Remove bookmark"
-                    className="p-1 rounded-lg hover:opacity-70 transition-colors"
-                    style={{ color: BOOKMARK_COLORS[bmColor].hex }}
-                  >
-                    <BookmarkIcon filled={true} />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div onClick={() => onVerseSelect?.(b.verseKey)} className="cursor-pointer hover:opacity-80 transition-opacity">
-              <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
-                {b.textUthmani}
-              </p>
-              {b.translation && (
-                <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
-                  {stripHtml(b.translation)}
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      })}
+      {/* Selected verse at top (temporary, not yet bookmarked) */}
+      {showSelectedAtTop && renderVerseCard(
+        selectedVerseKey,
+        selectedVerse.textUthmani,
+        selectedVerse.translation,
+        currentPage,
+        undefined,
+        true,
+      )}
+      {/* Bookmarked verses */}
+      {bookmarks.map((b) => renderVerseCard(
+        b.verseKey,
+        b.textUthmani,
+        b.translation,
+        b.pageNumber,
+        b.color ?? 'green',
+        false,
+      ))}
     </div>
   );
 }
