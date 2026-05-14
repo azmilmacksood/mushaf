@@ -430,7 +430,7 @@ export function RightPanel({
               </svg>
             </button>
             {resourceSelectorOpen && (
-              <div className="absolute left-4 right-4 top-full mt-1 z-50 max-h-60 overflow-y-auto rounded-xl bg-white dark:bg-stone-700 p-2 space-y-0.5 shadow-xl border border-gray-100 dark:border-stone-600">
+              <div className="absolute left-4 right-4 top-full mt-1 z-50 max-h-60 overflow-y-auto rounded-xl bg-stone-100 dark:bg-stone-700 p-2 space-y-0.5 shadow-xl border border-gray-200 dark:border-stone-600">
                 <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-1">Translations</p>
                 {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
                   const key = `translation:${t.id}`;
