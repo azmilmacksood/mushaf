@@ -283,9 +283,9 @@ export function RightPanel({
       <aside
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          // Mobile (<lg): fixed fullscreen overlay
-          open ? 'max-lg:flex max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:border-0' : 'max-lg:hidden',
-          'lg:flex lg:h-full',
+          // Mobile: fixed fullscreen overlay
+          open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
+          'xl:flex xl:h-full',
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -324,7 +324,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden lg:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
+              className="hidden xl:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -337,7 +337,7 @@ export function RightPanel({
                 </svg>
               )}
             </button>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="lg:hidden p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="xl:hidden p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
               </svg>

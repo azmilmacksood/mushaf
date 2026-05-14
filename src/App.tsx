@@ -150,11 +150,6 @@ function App() {
     ? `280px 1fr`
     : `280px minmax(0,1fr) ${rightPanelWidth}px`;
 
-  // Tablet grid (lg: 1024-1279px): mushaf + right panel (sidebar stays overlay)
-  const gridColsTab = rightPanelOpen && !rightPanelFullscreen
-    ? `minmax(0,1fr) ${rightPanelWidth}px`
-    : '1fr';
-
   // Mobile grid: panel always takes full screen on mobile
   const mobileGridCols = !rightPanelOpen
     ? '1fr'
@@ -188,8 +183,8 @@ function App() {
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-dvh max-xl:min-h-0 max-xl:h-dvh">
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-tab)] xl:grid-cols-[var(--grid-cols-lg)]"
-        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-tab': gridColsTab, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
+        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-lg)]"
+        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -204,11 +199,11 @@ function App() {
           onToggleSettings={() => setSettingsOpen(true)}
         />
 
-        {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on small mobile) */}
+        {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
           'min-h-0 min-w-0 h-full overflow-visible',
           rightPanelFullscreen ? 'xl:hidden' : '',
-          rightPanelOpen ? 'max-lg:hidden' : '',
+          rightPanelOpen ? 'max-xl:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
