@@ -7,14 +7,14 @@ A beautiful, pixel-perfect Quran Mushaf web application with authentic Arabic ty
 ## Screenshots
 
 <p align="center">
-  <img src="app-store/screenshots/screenshot-1.png" width="200" alt="Mushaf Page" />
-  <img src="app-store/screenshots/screenshot-2.png" width="200" alt="Surah Navigation" />
-  <img src="app-store/screenshots/screenshot-3.png" width="200" alt="Settings" />
+  <img src="app-store/screenshots/screenshot-6.png" width="200" alt="Mushaf Page" />
+  <img src="app-store/screenshots/screenshot-5.png" width="200" alt="Surah Navigation" />
+  <img src="app-store/screenshots/screenshot-3.png" width="200" alt="Word-by-Word Translation" />
 </p>
 <p align="center">
-  <img src="app-store/screenshots/screenshot-4.png" width="200" alt="Word-by-Word Translation" />
-  <img src="app-store/screenshots/screenshot-5.png" width="200" alt="Bookmarks" />
-  <img src="app-store/screenshots/screenshot-6.png" width="200" alt="AI Verse Explorer" />
+  <img src="app-store/screenshots/screenshot-4.png" width="200" alt="Settings" />
+  <img src="app-store/screenshots/screenshot-2.png" width="200" alt="Bookmarks" />
+  <img src="app-store/screenshots/screenshot-1.png" width="200" alt="AI Verse Explorer" />
 </p>
 
 ## Features
