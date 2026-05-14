@@ -255,12 +255,18 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info — bottom only */}
-        <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
+        {/* Page info corners */}
+        <div className="absolute top-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           Surah {activeSurahName ?? ''}
         </div>
+        <div className="absolute top-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
+          Juz {juzNumber}
+        </div>
+        <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
+          {juzFraction}/8
+        </div>
         <div className="absolute bottom-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
-          Juz {juzNumber} · {juzFraction}/8
+          {currentPage}
         </div>
         {/* Desktop navigation zones — visible on md+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
