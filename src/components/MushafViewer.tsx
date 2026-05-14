@@ -237,12 +237,12 @@ export function MushafViewer({
       {/* Permanent top strip — Surah button only visible on tap */}
       <div
         data-top-bar
-        className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900 min-h-[44px]"
+        className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900 min-h-[36px]"
       >
         <button
           onClick={onToggleSidebar}
           className={[
-            'flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-all duration-200',
+            'flex items-center gap-1.5 px-4 py-1.5 min-h-[36px] rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-all duration-200',
             topBarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
           ].join(' ')}
         >
