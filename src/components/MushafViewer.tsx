@@ -237,8 +237,7 @@ export function MushafViewer({
       {/* Permanent top strip — Surah button only visible on tap */}
       <div
         data-top-bar
-        className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900"
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', minHeight: 'calc(44px + env(safe-area-inset-top, 0px))' }}
+        className="xl:hidden flex items-center justify-center px-3 w-full shrink-0 bg-stone-100 dark:bg-stone-900 min-h-[44px]"
       >
         <button
           onClick={onToggleSidebar}
