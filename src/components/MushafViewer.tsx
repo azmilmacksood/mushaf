@@ -236,17 +236,18 @@ export function MushafViewer({
       onPointerLeave={handlePointerUp}
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
+      {/* Permanent top strip — buttons only visible on tap */}
       <div
         data-top-bar
-        className={[
-          'xl:hidden absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-3 py-2 transition-all duration-200',
-          topBarVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none',
-        ].join(' ')}
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        className="xl:hidden flex items-center justify-between px-3 shrink-0 bg-white dark:bg-stone-900 border-b border-gray-100 dark:border-stone-800"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', height: '40px' }}
       >
         <button
           onClick={onToggleSidebar}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-stone-800/80 backdrop-blur-sm shadow-sm text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-white dark:active:bg-stone-700 transition-colors"
+          className={[
+            'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 transition-all duration-200',
+            topBarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+          ].join(' ')}
         >
           {`Surah ${activeSurahName ?? ''}`}
           <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -255,7 +256,10 @@ export function MushafViewer({
         </button>
         <button
           onClick={onToggleSettings}
-          className="p-2 rounded-full bg-white/80 dark:bg-stone-800/80 backdrop-blur-sm shadow-sm text-gray-700 dark:text-gray-200 active:bg-white dark:active:bg-stone-700 transition-colors"
+          className={[
+            'p-2 rounded-full text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-stone-700 transition-all duration-200',
+            topBarVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+          ].join(' ')}
           aria-label="Settings"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -266,11 +270,11 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info corners — top labels hidden on mobile (floating bar shows surah) */}
-        <div className="hidden xl:block absolute top-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        {/* Page info corners */}
+        <div className="absolute top-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
           Surah {activeSurahName ?? ''}
         </div>
-        <div className="hidden xl:block absolute top-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="absolute top-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
           Juz {juzNumber}
         </div>
         <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
