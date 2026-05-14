@@ -181,6 +181,9 @@ function App() {
 
   return (
     <div className="h-full bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden pt-[env(safe-area-inset-top,0px)]">
+      {/* DEBUG: absolute bottom line — remove after testing */}
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, height: '3px', background: 'red', zIndex: 99999 }} />
+      <div style={{ position: 'fixed', bottom: 'env(safe-area-inset-bottom, 0px)', left: 0, right: 0, height: '3px', background: 'lime', zIndex: 99999 }} />
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
       {/* Main content grid */}
       <div
