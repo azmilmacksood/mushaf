@@ -160,7 +160,7 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '4px 0',
+        padding: '4px 4px 4px 0',
         boxSizing: 'border-box',
         overflow: 'hidden',
         containerType: 'size' as unknown as string,
@@ -216,7 +216,7 @@ function MushafLine({ line, centered, highlightKey, getBookmarkColor, onWordClic
         direction: 'rtl',
         width: '100%',
         flexWrap: 'nowrap',
-        gap: centered ? '1px' : 0,
+        gap: 0,
       }}
     >
       {line.words.map((word, idx) => (
