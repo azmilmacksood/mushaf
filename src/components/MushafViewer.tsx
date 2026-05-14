@@ -237,13 +237,13 @@ export function MushafViewer({
         {/* Page info corners */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          className="absolute top-2 left-3 z-10 text-sm md:text-xs text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer font-medium"
         >
           Surah {activeSurahName ?? ''}
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          className="absolute top-2 right-3 z-10 text-sm md:text-xs text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer font-medium"
         >
           Juz {juzNumber}
         </button>
