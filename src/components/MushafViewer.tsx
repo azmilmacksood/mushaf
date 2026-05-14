@@ -42,6 +42,8 @@ export function MushafViewer({
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
+  const [labelsActive, setLabelsActive] = useState(false);
+  const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reset zoom when page changes
   useEffect(() => {
@@ -223,24 +225,60 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info corners */}
+        {/* Page info corners — tap to activate, tap again or timeout to deactivate */}
         <button
-          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (labelsActive) {
+              onToggleSidebar?.();
+              setLabelsActive(false);
+              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+            } else {
+              setLabelsActive(true);
+              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+              labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+            }
+          }}
+          className={[
+            'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
+            labelsActive
+              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
+          ].join(' ')}
         >
           <span>Surah {activeSurahName ?? ''}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          {labelsActive && (
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          )}
         </button>
         <button
-          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
-          className="absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (labelsActive) {
+              onToggleSidebar?.();
+              setLabelsActive(false);
+              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+            } else {
+              setLabelsActive(true);
+              if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+              labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+            }
+          }}
+          className={[
+            'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
+            labelsActive
+              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
+          ].join(' ')}
         >
           <span>Juz {juzNumber}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          {labelsActive && (
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          )}
         </button>
         <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           {juzFraction}/8
