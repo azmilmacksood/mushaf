@@ -53,7 +53,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 const reciter = POPULAR_RECITERS.find(r => r.id === id);
                 onUpdate({ reciterId: id, reciterName: reciter?.name ?? '' });
               }}
-              className="w-full rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 py-2.5 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 py-2.5 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               {POPULAR_RECITERS.map(r => (
                 <option key={r.id} value={r.id}>{r.name}</option>
