@@ -136,9 +136,9 @@ export function MushafViewer({
     return () => window.removeEventListener('keydown', handler);
   }, [goPrev, goNext, fullscreen, onToggleFullscreen, zoom]);
 
+  // Touch swipe for page navigation
   const onTouchStart = useCallback((e: React.TouchEvent) => {
     if (zoom > 1) return;
-    if (!window.matchMedia('(pointer: coarse)').matches) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }, [zoom]);
 
@@ -170,6 +170,35 @@ export function MushafViewer({
     }
   }, [goPrev, goNext, swipeDirection]);
 
+  // Mouse drag swipe for desktop (when not zoomed)
+  const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (zoom > 1) return;
+    // Don't start swipe on nav zones or buttons
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-nav-zone], button, a, [role="button"]')) return;
+    mouseSwipeStart.current = { x: e.clientX, y: e.clientY };
+  }, [zoom]);
+
+  const handleMouseUp = useCallback((e: React.MouseEvent) => {
+    if (!mouseSwipeStart.current) return;
+    const dx = e.clientX - mouseSwipeStart.current.x;
+    const dy = e.clientY - mouseSwipeStart.current.y;
+    mouseSwipeStart.current = null;
+
+    if (swipeDirection === 'vertical') {
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+        if (dy < 0) goNext();
+        else goPrev();
+      }
+    } else {
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (dx > 0) goNext();
+        else goPrev();
+      }
+    }
+  }, [goPrev, goNext, swipeDirection]);
+
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
   const juzNumber = (() => {
@@ -195,6 +224,8 @@ export function MushafViewer({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
