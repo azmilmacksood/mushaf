@@ -27,6 +27,7 @@ interface SidebarProps {
   currentPage: number;
   activeSurah: SurahMeta | null;
   open: boolean;
+  activeTab?: Tab;
   onClose: () => void;
   onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
@@ -34,9 +35,14 @@ interface SidebarProps {
   onToggleSettings?: () => void;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSelectPage, favorites, onToggleFavorite, onToggleSettings }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, onToggleSettings }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
+
+  // Sync tab when sidebar opens with a specific tab request
+  useEffect(() => {
+    if (open && activeTab) setTab(activeTab);
+  }, [open, activeTab]);
 
   const asideRef = useRef<HTMLDivElement>(null);
 

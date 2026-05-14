@@ -19,7 +19,7 @@ interface MushafViewerProps {
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
-  onToggleSidebar?: () => void;
+  onToggleSidebar?: (tab?: 'surah' | 'juz') => void;
 }
 
 export function MushafViewer({
@@ -239,7 +239,7 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
+            if (labelsActive) { onToggleSidebar?.('surah'); setLabelsActive(false); }
           }}
           className={[
             'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
@@ -257,7 +257,7 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
+            if (labelsActive) { onToggleSidebar?.('juz'); setLabelsActive(false); }
           }}
           className={[
             'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
@@ -324,9 +324,9 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-2 py-0.5 shrink-0 w-full">
+      <div className="flex items-center justify-between px-2 py-1 shrink-0 w-full" style={{ paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
-        <span className="text-xs text-gray-500 dark:text-gray-400">{currentPage}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
 
     </div>

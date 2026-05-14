@@ -26,6 +26,7 @@ function App() {
     return 1;
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'favorites'>('surah');
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
@@ -192,6 +193,7 @@ function App() {
           currentPage={currentPage}
           activeSurah={activeSurah}
           open={sidebarOpen}
+          activeTab={sidebarTab}
           onClose={() => setSidebarOpen(false)}
           onSelectPage={handleSelectPage}
           favorites={favorites}
@@ -217,7 +219,7 @@ function App() {
             onVerseSelect={setSelectedVerseKey}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
-            onToggleSidebar={() => { setRightPanelOpen(false); setSidebarOpen((o) => !o); }}
+            onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
           />
         </main>
 
