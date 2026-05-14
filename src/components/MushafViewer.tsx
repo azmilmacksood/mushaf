@@ -141,6 +141,7 @@ export function MushafViewer({
   }, [zoom]);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
+    lastTouchTime.current = Date.now();
     if (!touchStartRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
@@ -160,21 +161,24 @@ export function MushafViewer({
       }
     }
 
-    // Simple tap (no swipe) — toggle label active state on mobile
+    // Simple tap (no swipe) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      if (window.matchMedia('(pointer: coarse)').matches) {
-        const target = e.target as HTMLElement;
-        if (!target.closest('[data-corner-btn]')) {
-          setLabelsActive(v => !v);
-        }
+      const target = e.target as HTMLElement;
+      if (!target.closest('[data-corner-btn]')) {
+        setLabelsActive(v => !v);
       }
     }
   }, [goPrev, goNext, swipeDirection]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
+  // Track touch activity to suppress synthetic mouse events from touch
+  const lastTouchTime = useRef(0);
+
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (zoom > 1) return;
+    // Skip synthetic mouse events fired after touch (within 500ms)
+    if (Date.now() - lastTouchTime.current < 500) return;
     // Don't start swipe on nav zones or buttons
     const target = e.target as HTMLElement;
     if (target.closest('[data-nav-zone], button, a, [role="button"]')) return;
@@ -191,11 +195,21 @@ export function MushafViewer({
       if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         if (dy < 0) goNext();
         else goPrev();
+        return;
       }
     } else {
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (dx > 0) goNext();
         else goPrev();
+        return;
+      }
+    }
+
+    // Simple click (no drag) — toggle label active state
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      const target = e.target as HTMLElement;
+      if (!target.closest('[data-corner-btn]')) {
+        setLabelsActive(v => !v);
       }
     }
   }, [goPrev, goNext, swipeDirection]);
@@ -244,7 +258,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
+              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 active:bg-emerald-500/20 dark:active:bg-emerald-500/25'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
@@ -262,7 +276,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
+              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 active:bg-emerald-500/20 dark:active:bg-emerald-500/25'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
@@ -295,17 +309,17 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {/* Mushaf page with zoom transform */}
-        <div
-          className="mushaf-font-page__container flex-1 min-w-0 h-full"
-          dir="rtl"
-          style={{
-            transform: zoom > 1 ? `scale(${zoom}) translate(${panOffset.x / zoom}px, ${panOffset.y / zoom}px)` : undefined,
-            transformOrigin: 'center center',
-            transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
-            maxHeight: '100%',
-          }}
-        >
+        {/* Mushaf page — aspect ratio constrained on desktop, full width on mobile */}
+        <div className="h-full w-full md:w-auto md:[aspect-ratio:3/5]" style={{ flexShrink: 0, overflow: 'hidden', minWidth: 0 }}>
+          <div
+            className="mushaf-font-page__container w-full h-full"
+            dir="rtl"
+            style={{
+              transform: zoom > 1 ? `scale(${zoom}) translate(${panOffset.x / zoom}px, ${panOffset.y / zoom}px)` : undefined,
+              transformOrigin: 'center center',
+              transition: zoom === 1 ? 'transform 0.2s ease' : undefined,
+            }}
+          >
           <MushafQcf4Page
             pageNumber={currentPage}
             activeVerseKey={activeVerseKey}
@@ -314,6 +328,7 @@ export function MushafViewer({
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
           />
+        </div>
         </div>
         {/* Zoom level indicator */}
         {zoom > 1 && (

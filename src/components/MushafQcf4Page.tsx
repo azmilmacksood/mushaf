@@ -145,7 +145,7 @@ export function MushafQcf4Page({
   // Pages with fewer lines (e.g. Al-Fatiha = 7 lines) get stretched on tall screens
   // Use 'center' for short pages, 'space-evenly' for full 15-line pages
   const lineCount = pageData.lines.length;
-  const isShortPage = lineCount < 12;
+  const isShortPage = lineCount < 12 || pageNumber >= 600;
 
   return (
     <div
@@ -160,46 +160,63 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '0 6px 0 0',
+        padding: '4px 0',
         boxSizing: 'border-box',
         overflow: 'hidden',
-      }}
+        containerType: 'size' as unknown as string,
+      } as React.CSSProperties}
     >
-      {pageData.lines.map((line) => (
-        <MushafLine
-          key={line.line}
-          line={line}
-          highlightKey={highlightKey}
-          getBookmarkColor={getBookmarkColor}
-          onWordClick={handleWordClick}
-          onWordLongPress={handleWordLongPress}
-        />
-      ))}
+      {pageData.lines.map((line, lineIdx) => {
+        const hasSpecial = line.words.some(w => w.type === 'surah_header' || w.type === 'bismillah');
+        const contentWords = line.words.filter(w => w.type === 'word' || w.type === 'end');
+        const isShort = contentWords.length <= 3 && !hasSpecial;
+        // Center the last line of each surah for Juz 30 (pages 582-604)
+        const nextLine = pageData.lines[lineIdx + 1];
+        const nextLineIsHeader = nextLine?.words.some(w => w.type === 'surah_header');
+        const isLastLineOnPage = lineIdx === pageData.lines.length - 1;
+        const lastWord = line.words[line.words.length - 1];
+        const endsWithVerse = lastWord?.type === 'end';
+        const isLastLineOfSurah = pageNumber >= 582 && !hasSpecial &&
+          (nextLineIsHeader || (isLastLineOnPage && endsWithVerse));
+        const centered = isShortPage || hasSpecial || isShort || isLastLineOfSurah;
+        return (
+          <MushafLine
+            key={line.line}
+            line={line}
+            centered={centered}
+            highlightKey={highlightKey}
+            getBookmarkColor={getBookmarkColor}
+            onWordClick={handleWordClick}
+            onWordLongPress={handleWordLongPress}
+          />
+        );
+      })}
     </div>
   );
 }
 
 interface MushafLineProps {
   line: Qcf4Line;
+  centered: boolean;
   highlightKey: string | null;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, highlightKey, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
       style={{
         display: 'flex',
         flexDirection: 'row',
-        justifyContent: 'center',
+        justifyContent: centered ? 'center' : 'space-between',
         alignItems: 'center',
         direction: 'rtl',
         width: '100%',
         flexWrap: 'nowrap',
-        gap: 0,
+        gap: centered ? '1px' : 0,
       }}
     >
       {line.words.map((word, idx) => (
@@ -297,13 +314,13 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: isHeader ? 'clamp(1.4em, 6.2vw, 3em)' : 'clamp(1.2em, min(5.8vw, 5.1vh), 3em)',
+        fontSize: isHeader ? 'clamp(1.4em, 6cqw, 1.8em)' : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 1.8em)',
         lineHeight: 1.6,
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,
         width: (isHeader || isBismillah) ? '100%' : undefined,
         margin: isHeader ? '2px 0' : isBismillah ? '2px 0' : undefined,
-        padding: '0 1px',
+        padding: 0,
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
         color: bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : isHighlighted ? '#10b981' : undefined,
