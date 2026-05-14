@@ -15,6 +15,7 @@ interface MushafViewerProps {
   activeSurahName?: string;
   swipeDirection?: SwipeDirection;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  isPwa?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -30,6 +31,7 @@ export function MushafViewer({
   activeSurahName,
   swipeDirection = 'horizontal',
   getBookmarkColor,
+  isPwa = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -339,7 +341,7 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full">
+      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
