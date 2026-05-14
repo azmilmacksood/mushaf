@@ -252,11 +252,9 @@ export function MushafViewer({
           ].join(' ')}
         >
           <span>Surah {activeSurahName ?? ''}</span>
-          {labelsActive && (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          )}
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
         <button
           onClick={(e) => {
@@ -271,11 +269,9 @@ export function MushafViewer({
           ].join(' ')}
         >
           <span>Juz {juzNumber}</span>
-          {labelsActive && (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          )}
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
         <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           {juzFraction}/8
