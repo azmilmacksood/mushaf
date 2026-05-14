@@ -126,20 +126,8 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
             </svg>
           </button>
         </div>
-        {/* Header */}
-        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] max-xl:pt-1 pb-2 flex items-center justify-between shrink-0">
-          <h1 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">Quran</h1>
-          <div className="flex items-center gap-1 max-xl:hidden">
-            <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="xl:hidden p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
-                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
         {/* Search bar */}
-        <div className="px-4 pb-2.5 shrink-0">
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] max-xl:pt-2 pb-2.5 shrink-0">
           <div className="relative">
             <input
               type="text"
