@@ -160,7 +160,7 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '0',
+        padding: '0 6px 0 0',
         boxSizing: 'border-box',
         overflow: 'hidden',
       }}
