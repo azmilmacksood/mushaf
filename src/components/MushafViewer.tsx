@@ -271,7 +271,7 @@ export function MushafViewer({
           Juz {juzNumber}
         </div>
         <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
-          Hizb {(juzNumber - 1) * 2 + (juzFraction <= 4 ? 1 : 2)} · {juzFraction}/8
+          {juzFraction}/8
         </div>
         <div className="absolute bottom-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
           {currentPage}
