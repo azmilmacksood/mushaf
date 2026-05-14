@@ -38,42 +38,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
-  // Bottom sheet drag-to-resize state (mobile only)
-  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
-  const dragRef = useRef<{ startY: number; startH: number } | null>(null);
   const asideRef = useRef<HTMLDivElement>(null);
-
-  // Reset height when sheet opens/closes
-  useEffect(() => {
-    if (!open) setSheetHeight(null);
-  }, [open]);
-
-  const onDragStart = useCallback((e: React.TouchEvent) => {
-    const h = asideRef.current?.getBoundingClientRect().height ?? window.innerHeight * 0.85;
-    dragRef.current = { startY: e.touches[0].clientY, startH: h };
-    // Disable transition during drag
-    if (asideRef.current) asideRef.current.style.transition = 'none';
-  }, []);
-
-  const onDragMove = useCallback((e: React.TouchEvent) => {
-    if (!dragRef.current) return;
-    const dy = e.touches[0].clientY - dragRef.current.startY;
-    const newH = Math.max(120, Math.min(window.innerHeight * 0.95, dragRef.current.startH - dy));
-    setSheetHeight(newH);
-  }, []);
-
-  const onDragEnd = useCallback((e: React.TouchEvent) => {
-    if (!dragRef.current) return;
-    // Re-enable transition
-    if (asideRef.current) asideRef.current.style.transition = '';
-    const dy = e.changedTouches[0].clientY - dragRef.current.startY;
-    dragRef.current = null;
-    // If dragged down more than 100px, dismiss
-    if (dy > 100) {
-      setSheetHeight(null);
-      onClose();
-    }
-  }, [onClose]);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -137,19 +102,12 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
 
   return (
     <>
-      {/* Backdrop (mobile) */}
-      {open && (
-        <div className="fixed inset-0 bg-black/30 z-30 xl:hidden" onClick={onClose} />
-      )}
-
       <aside
         ref={asideRef}
         className={[
           'z-40 bg-white dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
-          // Mobile: bottom sheet sliding up
-          'max-xl:fixed max-xl:left-0 max-xl:right-0 max-xl:bottom-0 max-xl:transition-[transform,height] max-xl:duration-300 max-xl:ease-out',
-          'max-xl:rounded-t-2xl max-xl:shadow-[0_-4px_20px_rgba(0,0,0,0.15)]',
-          sheetHeight ? '' : 'max-xl:max-h-[85dvh]',
+          // Mobile: full-screen overlay
+          'max-xl:fixed max-xl:inset-0 max-xl:transition-[transform] max-xl:duration-300 max-xl:ease-out',
           // Desktop: left sidebar
           'xl:left-0 xl:top-0 xl:h-full xl:border-r xl:border-gray-200 xl:dark:border-stone-700',
           open ? 'max-xl:translate-y-0' : 'max-xl:translate-y-full',
@@ -157,17 +115,16 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, onClose, onSel
         dir="ltr"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          ...(sheetHeight ? { height: `${sheetHeight}px`, maxHeight: '95dvh' } : {}),
+          paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        {/* Drag handle (mobile bottom sheet — drag to resize or dismiss) */}
-        <div
-          className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-grab active:cursor-grabbing touch-none"
-          onTouchStart={onDragStart}
-          onTouchMove={onDragMove}
-          onTouchEnd={onDragEnd}
-        >
-          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-stone-600" />
+        {/* Close button (mobile full-screen) */}
+        <div className="xl:hidden flex justify-end px-3 pt-2 shrink-0">
+          <button onClick={onClose} className="p-2 text-gray-500 dark:text-gray-400" aria-label="Close">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
         {/* Header */}
         <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] max-xl:pt-1 pb-2 flex items-center justify-between shrink-0">

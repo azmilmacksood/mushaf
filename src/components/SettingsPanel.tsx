@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
 import type { AppSettings, AiTier, SwipeDirection } from '../hooks/useSettings';
 
@@ -9,53 +9,24 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProps) {
-  // Bottom sheet drag-to-resize (mobile)
-  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
-  const dragRef = useRef<{ startY: number; startH: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const onDragStart = useCallback((e: React.TouchEvent) => {
-    const h = panelRef.current?.getBoundingClientRect().height ?? window.innerHeight * 0.85;
-    dragRef.current = { startY: e.touches[0].clientY, startH: h };
-    if (panelRef.current) panelRef.current.style.transition = 'none';
-  }, []);
-
-  const onDragMove = useCallback((e: React.TouchEvent) => {
-    if (!dragRef.current) return;
-    const dy = e.touches[0].clientY - dragRef.current.startY;
-    const newH = Math.max(120, Math.min(window.innerHeight * 0.95, dragRef.current.startH - dy));
-    setSheetHeight(newH);
-  }, []);
-
-  const onDragEnd = useCallback((e: React.TouchEvent) => {
-    if (!dragRef.current) return;
-    if (panelRef.current) panelRef.current.style.transition = '';
-    const dy = e.changedTouches[0].clientY - dragRef.current.startY;
-    dragRef.current = null;
-    if (dy > 100) {
-      setSheetHeight(null);
-      onClose();
-    }
-  }, [onClose]);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center max-xl:bg-white max-xl:dark:bg-stone-800 xl:bg-black/40" onClick={onClose}>
       <div
         ref={panelRef}
-        className="bg-white dark:bg-stone-800 rounded-t-2xl xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md overflow-y-auto"
+        className="bg-white dark:bg-stone-800 xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md overflow-y-auto max-xl:h-full"
         onClick={e => e.stopPropagation()}
-        style={sheetHeight ? { height: `${sheetHeight}px`, maxHeight: '95dvh' } : { maxHeight: '85dvh' }}
+        style={{ maxHeight: window.matchMedia('(min-width: 1280px)').matches ? '85dvh' : undefined }}
       >
-        {/* Drag handle (mobile — drag to resize or dismiss) */}
-        <div
-          className="xl:hidden flex justify-center pt-2 pb-1 shrink-0 cursor-grab active:cursor-grabbing touch-none"
-          onTouchStart={onDragStart}
-          onTouchMove={onDragMove}
-          onTouchEnd={onDragEnd}
-        >
-          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-stone-600" />
+        {/* Close button (mobile full-screen) */}
+        <div className="xl:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
+          <button onClick={onClose} className="p-2 text-gray-500 dark:text-gray-400" aria-label="Close">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 max-xl:pt-1 border-b border-gray-200 dark:border-stone-700">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Settings</h2>
           <button
