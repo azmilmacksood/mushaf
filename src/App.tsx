@@ -183,8 +183,8 @@ function App() {
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl min-h-dvh max-xl:min-h-0 max-xl:h-dvh">
       {/* Main content grid */}
       <div
-        className="flex-1 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-lg)]"
-        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg, minHeight: '500px' } as React.CSSProperties}
+        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-lg)]"
+        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -201,7 +201,7 @@ function App() {
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
-          'min-h-0 min-w-0 overflow-visible',
+          'min-h-0 min-w-0 h-full overflow-visible',
           rightPanelFullscreen ? 'xl:hidden' : '',
           rightPanelOpen ? 'max-xl:hidden' : '',
         ].join(' ')}>
