@@ -266,11 +266,11 @@ export function MushafViewer({
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info corners */}
-        <div className="absolute top-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        {/* Page info corners — top labels hidden on mobile (floating bar shows surah) */}
+        <div className="hidden xl:block absolute top-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
           Surah {activeSurahName ?? ''}
         </div>
-        <div className="absolute top-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
+        <div className="hidden xl:block absolute top-1 right-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
           Juz {juzNumber}
         </div>
         <div className="absolute bottom-1 left-2 z-10 text-[10px] text-gray-400 dark:text-gray-500 pointer-events-none">
