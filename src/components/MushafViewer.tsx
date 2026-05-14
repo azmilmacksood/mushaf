@@ -167,7 +167,7 @@ export function MushafViewer({
         setLabelsActive(v => {
           if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
           if (!v) {
-            labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+            labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 4000);
           }
           return !v;
         });
@@ -245,14 +245,14 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
-            'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
+            'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
           ].join(' ')}
         >
           <span>Surah {activeSurahName ?? ''}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
@@ -262,14 +262,14 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
-            'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer',
+            'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
           ].join(' ')}
         >
           <span>Juz {juzNumber}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
