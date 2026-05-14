@@ -163,7 +163,10 @@ export function MushafViewer({
     // Simple tap (no swipe) — toggle label active state on mobile
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       if (window.matchMedia('(pointer: coarse)').matches) {
-        setLabelsActive(v => !v);
+        const target = e.target as HTMLElement;
+        if (!target.closest('[data-corner-btn]')) {
+          setLabelsActive(v => !v);
+        }
       }
     }
   }, [goPrev, goNext, swipeDirection]);
@@ -231,8 +234,9 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info corners — tap to activate, tap again or timeout to deactivate */}
+        {/* Page info corners — tap mushaf to activate, tap button to open sidebar */}
         <button
+          data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
@@ -241,7 +245,7 @@ export function MushafViewer({
             'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
-              : 'bg-transparent text-gray-500 dark:text-gray-400',
+              : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
           <span>Surah {activeSurahName ?? ''}</span>
@@ -250,6 +254,7 @@ export function MushafViewer({
           </svg>
         </button>
         <button
+          data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
@@ -258,7 +263,7 @@ export function MushafViewer({
             'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
-              : 'bg-transparent text-gray-500 dark:text-gray-400',
+              : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
           <span>Juz {juzNumber}</span>
