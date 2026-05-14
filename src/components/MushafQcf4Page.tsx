@@ -269,12 +269,14 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
 
   // Desktop: single-click selects verse, double-click opens tafsir panel
   // Mobile: only long-press works (handled above)
-  const handleClick = useCallback(() => {
+  const handleClick = useCallback((e: React.MouseEvent) => {
     if (didLongPress.current) {
       didLongPress.current = false;
       return;
     }
     if (!isClickable) return;
+    // Ignore clicks during pinch-zoom (ctrl/meta key held = trackpad pinch)
+    if (e.ctrlKey || e.metaKey) return;
 
     const now = Date.now();
     if (now - lastClickTime.current < 350) {
