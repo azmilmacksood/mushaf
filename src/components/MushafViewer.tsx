@@ -235,12 +235,18 @@ export function MushafViewer({
     >
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
         {/* Page info corners */}
-        <div className="absolute top-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
+          className="absolute top-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+        >
           Surah {activeSurahName ?? ''}
-        </div>
-        <div className="absolute top-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
+        </button>
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.(); }}
+          className="absolute top-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+        >
           Juz {juzNumber}
-        </div>
+        </button>
         <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
           {juzFraction}/8
         </div>
