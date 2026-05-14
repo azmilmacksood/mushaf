@@ -393,7 +393,7 @@ export function RightPanel({
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-sm font-sans rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-700 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="flex-1 min-w-0 text-sm font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -404,7 +404,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-24 text-sm font-sans rounded-lg px-2.5 py-2 bg-gray-100 dark:bg-stone-700 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="w-24 text-sm font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -1210,7 +1210,7 @@ function TafsirTranslation({
         <select
           value={selectedLang}
           onChange={(e) => handleTranslate(e.target.value)}
-          className="text-xs border border-gray-200 dark:border-stone-600 rounded px-2 py-1 bg-gray-50 dark:bg-stone-700 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+          className="text-xs font-sans border border-gray-200 dark:border-stone-600 rounded px-2 py-1 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
         >
           <option value="">Select language…</option>
           {TRANSLATION_LANGUAGES.map((l) => (
