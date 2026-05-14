@@ -150,7 +150,7 @@ export function MushafQcf4Page({
   return (
     <div
       ref={containerRef}
-      className="mushaf-qcf4-page"
+      className="mushaf-qcf4-page text-black dark:text-white"
       dir="rtl"
       style={{
         width: '100%',
@@ -230,41 +230,53 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
   const isBismillah = word.type === 'bismillah';
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
-  const lastTapTime = useRef(0);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
 
-  const handleTouchStart = useCallback(() => {
-    if (!isClickable) return;
-    didLongPress.current = false;
-    longPressTimer.current = setTimeout(() => {
-      didLongPress.current = true;
-      onLongPress(word.verse_key);
-    }, 500);
-  }, [isClickable, word.verse_key, onLongPress]);
-
-  const handleTouchEnd = useCallback(() => {
+  const cancelLongPress = useCallback(() => {
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
     }
   }, []);
 
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (!isClickable) return;
+    didLongPress.current = false;
+    touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      onLongPress(word.verse_key);
+    }, 500);
+  }, [isClickable, word.verse_key, onLongPress]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    // Cancel long press if finger moves more than 10px (user is swiping)
+    if (!touchStartPos.current) return;
+    const dx = e.touches[0].clientX - touchStartPos.current.x;
+    const dy = e.touches[0].clientY - touchStartPos.current.y;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+      cancelLongPress();
+      touchStartPos.current = null;
+    }
+  }, [cancelLongPress]);
+
+  const handleTouchEnd = useCallback(() => {
+    cancelLongPress();
+    touchStartPos.current = null;
+  }, [cancelLongPress]);
+
+  // Desktop only: click selects verse; on mobile, only long press works
   const handleClick = useCallback(() => {
     if (didLongPress.current) {
       didLongPress.current = false;
       return;
     }
     if (!isClickable) return;
-
-    const now = Date.now();
-    if (now - lastTapTime.current < 350) {
-      // Double-tap/double-click → open bookmark panel
-      lastTapTime.current = 0;
-      onLongPress(word.verse_key);
-    } else {
-      lastTapTime.current = now;
+    // Only select verse on desktop (fine pointer)
+    if (window.matchMedia('(pointer: fine)').matches) {
       onClick(word.verse_key);
     }
-  }, [isClickable, word.verse_key, onClick, onLongPress]);
+  }, [isClickable, word.verse_key, onClick]);
 
   return (
     <span
@@ -287,6 +299,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
       }}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
