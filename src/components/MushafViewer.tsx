@@ -233,8 +233,8 @@ export function MushafViewer({
       onPointerLeave={handlePointerUp}
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
-        {/* Page info corners — tap mushaf to activate, tap button to open sidebar */}
+      {/* Top labels — outside mushaf area */}
+      <div className="flex items-center justify-between px-2 py-0.5 shrink-0 w-full">
         <button
           data-corner-btn
           onClick={(e) => {
@@ -242,7 +242,7 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
-            'absolute top-2 left-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
@@ -260,7 +260,7 @@ export function MushafViewer({
             if (labelsActive) { onToggleSidebar?.(); setLabelsActive(false); }
           }}
           className={[
-            'absolute top-2 right-3 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
               ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
@@ -271,17 +271,14 @@ export function MushafViewer({
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </button>
-        <div className="absolute bottom-2 left-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
-          {juzFraction}/8
-        </div>
-        <div className="absolute bottom-2 right-3 z-10 text-xs text-gray-500 dark:text-gray-400 pointer-events-none">
-          {currentPage}
-        </div>
-        {/* Desktop navigation zones — visible on md+ screens */}
+      </div>
+
+      <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
+        {/* Desktop navigation zones — visible on xl+ screens */}
         {zoom <= 1 && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
-            className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
+            className="hidden xl:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -291,7 +288,7 @@ export function MushafViewer({
         {zoom <= 1 && currentPage > 1 && (
           <div
             data-nav-zone="prev"
-            className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
+            className="hidden xl:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -324,6 +321,12 @@ export function MushafViewer({
             {zoom.toFixed(1)}×
           </div>
         )}
+      </div>
+
+      {/* Bottom labels — outside mushaf area */}
+      <div className="flex items-center justify-between px-2 py-0.5 shrink-0 w-full">
+        <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{currentPage}</span>
       </div>
 
     </div>
