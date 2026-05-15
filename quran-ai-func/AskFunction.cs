@@ -19,7 +19,7 @@ public class AskFunction
     private static readonly Dictionary<string, int> TierMaxTokens = new(StringComparer.OrdinalIgnoreCase)
     {
         ["quick"] = 800,
-        ["scholar"] = 2000,
+        ["scholar"] = 4000,
     };
 
     private const string SystemPrompt = """
@@ -27,6 +27,24 @@ public class AskFunction
         If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
         However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
         Keep answers focused and complete. Cite Surah:Ayah references when relevant.
+        End with exactly 3 follow-up suggestions as direct Quran questions (not meta-questions like "Would you like to know...").
+        Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
+        """;
+
+    private const string ScholarSystemPrompt = """
+        You are a deeply knowledgeable Quran scholar assistant. Provide thorough, detailed, and academically rigorous answers about Quranic verses, tafsir, Arabic linguistics, historical context, and Islamic scholarship.
+        
+        When answering:
+        - Reference classical tafsir works (Ibn Kathir, al-Tabari, al-Qurtubi, al-Razi, etc.) when relevant
+        - Explain Arabic root words, morphology, and rhetorical devices (balagha) in the verses
+        - Discuss the asbab al-nuzul (reasons for revelation) when applicable
+        - Mention different scholarly opinions and interpretive traditions
+        - Connect verses to broader Quranic themes and cross-references
+        - Be comprehensive — do not cut answers short
+        
+        If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
+        However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
+        Cite Surah:Ayah references when relevant.
         End with exactly 3 follow-up suggestions as direct Quran questions (not meta-questions like "Would you like to know...").
         Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
         """;
@@ -78,9 +96,17 @@ public class AskFunction
             return badReq;
         }
 
+        // Resolve tier with daily rate limiting and auto-downgrade
+        var requestedTier = string.IsNullOrWhiteSpace(askRequest.Tier) ? "quick" : askRequest.Tier.Trim().ToLowerInvariant();
+        if (!TierMaxTokens.ContainsKey(requestedTier))
+            requestedTier = "quick";
+
+        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingScholar);
+        var chatClient = _clientProvider.GetClient(actualTier);
+
         var messages = new List<ChatMessage>
         {
-            new SystemChatMessage(SystemPrompt)
+            new SystemChatMessage(actualTier == "scholar" ? ScholarSystemPrompt : SystemPrompt)
         };
 
         // Add verse context if provided
@@ -100,9 +126,10 @@ public class AskFunction
         // Add conversation history for multi-turn context
         if (askRequest.History != null)
         {
-            // Limit to last 6 messages to control token usage
-            var recentHistory = askRequest.History.Length > 6
-                ? askRequest.History[^6..]
+            // Limit history to control token usage (more for scholar)
+            var historyLimit = actualTier == "scholar" ? 10 : 6;
+            var recentHistory = askRequest.History.Length > historyLimit
+                ? askRequest.History[^historyLimit..]
                 : askRequest.History;
 
             foreach (var msg in recentHistory)
@@ -116,19 +143,13 @@ public class AskFunction
 
         messages.Add(new UserChatMessage(askRequest.Question));
 
-        // Resolve tier with daily rate limiting and auto-downgrade
-        var requestedTier = string.IsNullOrWhiteSpace(askRequest.Tier) ? "quick" : askRequest.Tier.Trim().ToLowerInvariant();
-        if (!TierMaxTokens.ContainsKey(requestedTier))
-            requestedTier = "quick";
-
-        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingScholar);
-        var chatClient = _clientProvider.GetClient(actualTier);
-
         try
         {
+            var maxTokens = TierMaxTokens[actualTier];
             var options = new ChatCompletionOptions
             {
                 Temperature = 0.7f,
+                MaxOutputTokenCount = maxTokens,
             };
 
             var completion = await chatClient.CompleteChatAsync(messages, options);
