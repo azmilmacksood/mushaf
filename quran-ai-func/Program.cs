@@ -104,7 +104,7 @@ public class RateLimiter
 public class TierRateLimiter
 {
     private readonly ConcurrentDictionary<string, TierUsage> _usage = new();
-    private const int ScholarDailyLimit = 30;
+    private const int ScholarDailyLimit = 10;
 
     /// <summary>
     /// Checks if the requested tier is allowed. If not, downgrades to quick.

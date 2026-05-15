@@ -43,7 +43,7 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; descrip
     label: 'Scholar',
     icon: '📖',
     description: 'Detailed, scholarly responses',
-    limit: '30/day',
+    limit: '10/day',
   },
 };
 
