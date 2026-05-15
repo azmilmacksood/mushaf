@@ -113,7 +113,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           // Mobile: full-screen overlay
-          'max-xl:fixed max-xl:inset-0 max-xl:transition-[transform] max-xl:duration-300 max-xl:ease-out',
+          'max-xl:fixed max-xl:inset-0 max-xl:h-dvh max-xl:transition-[transform] max-xl:duration-300 max-xl:ease-out',
           // Desktop: left sidebar
           'xl:left-0 xl:top-0 xl:h-full xl:border-r xl:border-gray-200 xl:dark:border-stone-700',
           open ? 'max-xl:translate-y-0' : 'max-xl:translate-y-full',
