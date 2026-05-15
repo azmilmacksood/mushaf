@@ -155,9 +155,9 @@ jobs:
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
         run: |
-          # Write API key file
-          API_KEY_PATH=$RUNNER_TEMP/AuthKey_${ASC_API_KEY_ID}.p8
-          echo -n "$ASC_API_KEY_BASE64" | base64 --decode -o "$API_KEY_PATH"
+          # Write API key to a location altool searches
+          mkdir -p ~/private_keys
+          echo -n "$ASC_API_KEY_BASE64" | base64 --decode -o ~/private_keys/AuthKey_${ASC_API_KEY_ID}.p8
 
           # Find the IPA
           IPA_PATH=$(find $RUNNER_TEMP/export -name "*.ipa" | head -1)
@@ -168,8 +168,7 @@ jobs:
             -f "$IPA_PATH" \
             -t ios \
             --apiKey "$ASC_API_KEY_ID" \
-            --apiIssuer "$ASC_API_ISSUER_ID" \
-            --apiKeyPath "$(dirname $API_KEY_PATH)"
+            --apiIssuer "$ASC_API_ISSUER_ID"
 
       - name: Clean up keychain
         if: always() && inputs.build_type == 'release'
