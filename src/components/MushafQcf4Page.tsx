@@ -314,7 +314,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: isHeader ? 'clamp(1.4em, 6cqw, 1.8em)' : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 1.8em)',
+        fontSize: isHeader ? 'clamp(1.4em, 6cqw, 4em)' : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
         lineHeight: 1.6,
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,
