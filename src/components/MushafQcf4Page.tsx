@@ -84,6 +84,19 @@ export function MushafQcf4Page({
   const [pageData, setPageData] = useState<Qcf4Page | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [browserZoomed, setBrowserZoomed] = useState(false);
+
+  // Detect browser/PWA pinch-zoom via visualViewport
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => setBrowserZoomed(vv.scale > 1.05);
+    vv.addEventListener('resize', onResize);
+    onResize();
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
+  const effectiveInteractions = interactionsEnabled && !browserZoomed;
 
   useEffect(() => {
     let cancelled = false;
@@ -187,7 +200,7 @@ export function MushafQcf4Page({
             line={line}
             centered={centered}
             highlightKey={highlightKey}
-            interactionsEnabled={interactionsEnabled}
+            interactionsEnabled={effectiveInteractions}
             getBookmarkColor={getBookmarkColor}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
