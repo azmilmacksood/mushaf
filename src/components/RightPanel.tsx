@@ -654,6 +654,13 @@ function UnifiedVerseList({
     [resource],
   );
 
+  const primaryResourceName = useMemo(() => {
+    if (resource.kind === 'tafsir') {
+      return FAMOUS_TAFSIRS.find((t) => t.id === resource.id)?.name ?? '';
+    }
+    return FAMOUS_TRANSLATORS.find((t) => t.id === resource.id)?.name ?? '';
+  }, [resource]);
+
   // Auto-fetch tafsir for all visible verses when a tafsir source is selected
   useEffect(() => {
     if (resource.kind !== 'tafsir') return;
@@ -894,6 +901,11 @@ function UnifiedVerseList({
               <p className="font-arabic text-[1em] leading-loose text-gray-800 dark:text-gray-200 mb-2 break-words overflow-hidden" dir="rtl">
                 {v.textUthmani}
               </p>
+            )}
+
+            {/* Resource name label */}
+            {primaryResourceName && (
+              <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{primaryResourceName}</p>
             )}
 
             {/* Content: either translation or tafsir */}
