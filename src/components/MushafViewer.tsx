@@ -248,7 +248,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${isZoomed ? 'touch-manipulation' : 'touch-pinch-zoom'}`}
+      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : 'touch-pinch-zoom'}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
@@ -271,7 +271,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 dark:hover:bg-emerald-500/30 active:scale-95'
+              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
@@ -289,7 +289,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 dark:hover:bg-emerald-500/30 active:scale-95'
+              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >

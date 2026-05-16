@@ -147,9 +147,14 @@ function App() {
     );
   }
 
-  // Desktop grid: always show sidebar + panel (no collapsed strips)
+  // Large tablet (lg): mushaf + right panel only (no sidebar)
   const gridColsLg = rightPanelFullscreen
-    ? `280px 1fr`
+    ? '1fr'
+    : `minmax(0,1fr) ${rightPanelWidth}px`;
+
+  // Full desktop (xl): sidebar + mushaf + right panel
+  const gridColsXl = rightPanelFullscreen
+    ? '280px 1fr'
     : `280px minmax(0,1fr) ${rightPanelWidth}px`;
 
   // Mobile grid: panel always takes full screen on mobile
@@ -185,8 +190,8 @@ function App() {
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)]"
-        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg } as React.CSSProperties}
+        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)] xl:grid-cols-[var(--grid-cols-xl)]"
+        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg, '--grid-cols-xl': gridColsXl } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar

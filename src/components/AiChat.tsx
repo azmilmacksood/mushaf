@@ -244,7 +244,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           >
           <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown>{msg.content}</Markdown></Suspense></div>
           {msg.role === 'assistant' && (
-            <div className="flex gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex gap-1 mt-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
               <button
                 onClick={() => { navigator.clipboard.writeText(msg.content); }}
                 className="p-1 rounded text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
