@@ -45,6 +45,19 @@ export function MushafViewer({
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [labelsActive, setLabelsActive] = useState(false);
+  const [browserZoomed, setBrowserZoomed] = useState(false);
+
+  // Detect browser/PWA pinch-zoom
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => setBrowserZoomed(vv.scale > 1.05);
+    vv.addEventListener('resize', onResize);
+    onResize();
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
+  const isZoomed = zoom > 1 || browserZoomed;
 
   // Reset zoom when page changes
   useEffect(() => {
@@ -71,11 +84,11 @@ export function MushafViewer({
 
   // Pointer drag to pan when zoomed (works for both mouse and touch)
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    if (zoom <= 1) return;
+    if (!isZoomed) return;
     isPanning.current = true;
     panStart.current = { x: e.clientX, y: e.clientY, offsetX: panOffset.x, offsetY: panOffset.y };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [zoom, panOffset]);
+  }, [isZoomed, panOffset]);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
     if (!isPanning.current) return;
@@ -91,19 +104,17 @@ export function MushafViewer({
   const goPrev = useCallback(() => onPageChange(Math.max(1, currentPage - 1)), [currentPage, onPageChange]);
   const goNext = useCallback(() => onPageChange(Math.min(TOTAL_PAGES, currentPage + 1)), [currentPage, onPageChange]);
 
-  // Click-zone navigation: only on desktop (fine pointer), outside mushaf content
+  // Click-zone navigation: desktop (fine pointer) or direct tap on nav zone
   const handleClickNav = useCallback((e: React.MouseEvent) => {
-    if (zoom > 1) return;
-    // Only fire on desktop (mouse) devices
-    if (!window.matchMedia('(pointer: fine)').matches) return;
+    if (isZoomed) return;
     const target = e.target as HTMLElement;
     if (target.closest('button, a, [role="button"]')) return;
-    // Only respond to clicks on the nav zone elements themselves
-    if (!target.closest('[data-nav-zone]')) return;
-    const zone = target.closest('[data-nav-zone]')?.getAttribute('data-nav-zone');
+    const navZone = target.closest('[data-nav-zone]');
+    if (!navZone) return;
+    const zone = navZone.getAttribute('data-nav-zone');
     if (zone === 'prev') goPrev();
     else if (zone === 'next') goNext();
-  }, [goPrev, goNext, zoom]);
+  }, [goPrev, goNext, isZoomed]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -138,9 +149,9 @@ export function MushafViewer({
 
   // Touch swipe for page navigation
   const onTouchStart = useCallback((e: React.TouchEvent) => {
-    if (zoom > 1) return;
+    if (isZoomed) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }, [zoom]);
+  }, [isZoomed]);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
     lastTouchTime.current = Date.now();
@@ -178,14 +189,14 @@ export function MushafViewer({
   const lastTouchTime = useRef(0);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (zoom > 1) return;
+    if (isZoomed) return;
     // Skip synthetic mouse events fired after touch (within 500ms)
     if (Date.now() - lastTouchTime.current < 500) return;
     // Don't start swipe on nav zones or buttons
     const target = e.target as HTMLElement;
     if (target.closest('[data-nav-zone], button, a, [role="button"]')) return;
     mouseSwipeStart.current = { x: e.clientX, y: e.clientY };
-  }, [zoom]);
+  }, [isZoomed]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
     if (!mouseSwipeStart.current) return;
@@ -237,7 +248,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : 'touch-pinch-zoom'}`}
+      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${isZoomed ? 'touch-manipulation' : 'touch-pinch-zoom'}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
@@ -260,7 +271,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 active:bg-emerald-500/20 dark:active:bg-emerald-500/25'
+              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 dark:hover:bg-emerald-500/30 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
@@ -278,7 +289,7 @@ export function MushafViewer({
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
             labelsActive
-              ? 'bg-black/5 dark:bg-white/10 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 active:bg-emerald-500/20 dark:active:bg-emerald-500/25'
+              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 dark:hover:bg-emerald-500/30 active:scale-95'
               : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
           ].join(' ')}
         >
@@ -291,7 +302,7 @@ export function MushafViewer({
 
       <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
         {/* Desktop navigation zones — visible on xl+ screens */}
-        {zoom <= 1 && currentPage < TOTAL_PAGES && (
+        {!isZoomed && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
             className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
@@ -301,7 +312,7 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {zoom <= 1 && currentPage > 1 && (
+        {!isZoomed && currentPage > 1 && (
           <div
             data-nav-zone="prev"
             className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
@@ -326,7 +337,7 @@ export function MushafViewer({
             pageNumber={currentPage}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
-            interactionsEnabled={zoom <= 1}
+            interactionsEnabled={!isZoomed}
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}

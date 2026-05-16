@@ -43,8 +43,19 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     setActualTier(null);
   }, [verseKey, surahName]);
 
-  // Keep tier ref in sync
-  useEffect(() => { tierRef.current = tier; }, [tier]);
+  // Keep tier ref in sync; clear chat when tier changes
+  useEffect(() => {
+    if (tierRef.current !== tier) {
+      setMessages([]);
+      setFollowUps([]);
+      setInput('');
+      setTypingText('');
+      setIsTyping(false);
+      setActualTier(null);
+      setRemainingScholar(null);
+    }
+    tierRef.current = tier;
+  }, [tier]);
 
   // Typing animation effect
   useEffect(() => {
@@ -178,9 +189,9 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <span className="text-amber-600 dark:text-amber-400">(downgraded)</span>
           )}
         </span>
-        {remainingScholar != null && (
+        {remainingScholar != null && tier === 'scholar' && (
           <span className="text-[10px] text-gray-400 dark:text-gray-500">
-            📖{remainingScholar} left
+            {remainingScholar} {remainingScholar === 1 ? 'response' : 'responses'} left today
           </span>
         )}
       </div>
@@ -225,13 +236,33 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           <div
             key={i}
             className={[
-              'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed',
+              'max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed group relative',
               msg.role === 'user'
                 ? 'ml-auto bg-emerald-600 text-white'
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
           <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown>{msg.content}</Markdown></Suspense></div>
+          {msg.role === 'assistant' && (
+            <div className="flex gap-1 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                onClick={() => { navigator.clipboard.writeText(msg.content); }}
+                className="p-1 rounded text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
+                title="Copy"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>
+              </button>
+              {typeof navigator.share === 'function' && (
+                <button
+                  onClick={() => { navigator.share({ text: msg.content }).catch(() => {}); }}
+                  className="p-1 rounded text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
+                  title="Share"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" /></svg>
+                </button>
+              )}
+            </div>
+          )}
           </div>
         ))}
         {loading && (

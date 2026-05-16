@@ -12,26 +12,26 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
   const panelRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end xl:items-center justify-center max-xl:bg-stone-100 max-xl:dark:bg-stone-900 xl:bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center max-lg:bg-stone-100 max-lg:dark:bg-stone-900 lg:bg-black/40" onClick={onClose}>
       <div
         ref={panelRef}
-        className="bg-stone-100 dark:bg-stone-900 xl:rounded-2xl shadow-2xl w-full xl:w-[90vw] xl:max-w-md overflow-y-auto max-xl:h-full"
+        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-md overflow-y-auto max-lg:h-full"
         onClick={e => e.stopPropagation()}
-        style={{ maxHeight: window.matchMedia('(min-width: 1280px)').matches ? '85dvh' : undefined }}
+        style={{ maxHeight: window.matchMedia('(min-width: 1024px)').matches ? '85dvh' : undefined }}
       >
         {/* Close button (mobile full-screen) */}
-        <div className="xl:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
+        <div className="lg:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
           <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
-        <div className="flex items-center justify-between px-5 py-4 max-xl:pt-1 border-b border-gray-200 dark:border-stone-700">
+        <div className="flex items-center justify-between px-5 py-4 max-lg:pt-1 border-b border-gray-200 dark:border-stone-700">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Settings</h2>
           <button
             onClick={onClose}
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors max-xl:hidden"
+            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors max-lg:hidden"
             aria-label="Close settings"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
