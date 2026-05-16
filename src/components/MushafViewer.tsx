@@ -326,6 +326,7 @@ export function MushafViewer({
             pageNumber={currentPage}
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
+            interactionsEnabled={zoom <= 1}
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}

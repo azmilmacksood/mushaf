@@ -66,6 +66,7 @@ interface MushafQcf4PageProps {
   pageNumber: number;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  interactionsEnabled?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -75,6 +76,7 @@ export function MushafQcf4Page({
   pageNumber,
   activeVerseKey,
   selectedVerseKey,
+  interactionsEnabled = true,
   getBookmarkColor,
   onVerseSelect,
   onVerseLongPress,
@@ -185,6 +187,7 @@ export function MushafQcf4Page({
             line={line}
             centered={centered}
             highlightKey={highlightKey}
+            interactionsEnabled={interactionsEnabled}
             getBookmarkColor={getBookmarkColor}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
@@ -199,12 +202,13 @@ interface MushafLineProps {
   line: Qcf4Line;
   centered: boolean;
   highlightKey: string | null;
+  interactionsEnabled: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -224,6 +228,7 @@ function MushafLine({ line, centered, highlightKey, getBookmarkColor, onWordClic
           key={idx}
           word={word}
           isHighlighted={!!highlightKey && word.verse_key === highlightKey}
+          interactionsEnabled={interactionsEnabled}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
@@ -236,12 +241,13 @@ function MushafLine({ line, centered, highlightKey, getBookmarkColor, onWordClic
 interface MushafWordProps {
   word: Qcf4Word;
   isHighlighted: boolean;
+  interactionsEnabled: boolean;
   bookmarkColor?: BookmarkColor;
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -257,14 +263,14 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
   }, []);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (!isClickable) return;
+    if (!isClickable || !interactionsEnabled) return;
     didLongPress.current = false;
     touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       onLongPress(word.verse_key);
     }, 500);
-  }, [isClickable, word.verse_key, onLongPress]);
+  }, [isClickable, interactionsEnabled, word.verse_key, onLongPress]);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     // Cancel long press if finger moves more than 10px (user is swiping)
@@ -291,7 +297,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
       didLongPress.current = false;
       return;
     }
-    if (!isClickable) return;
+    if (!isClickable || !interactionsEnabled) return;
     // Ignore clicks during pinch-zoom (ctrl/meta key held = trackpad pinch)
     if (e.ctrlKey || e.metaKey) return;
 
@@ -307,7 +313,7 @@ function MushafWord({ word, isHighlighted, bookmarkColor, onClick, onLongPress }
         onClick(word.verse_key);
       }
     }
-  }, [isClickable, word.verse_key, onClick, onLongPress]);
+  }, [isClickable, interactionsEnabled, word.verse_key, onClick, onLongPress]);
 
   return (
     <span
