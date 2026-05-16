@@ -147,13 +147,13 @@ function App() {
     );
   }
 
-  // Large tablet (lg): mushaf + right panel only (no sidebar)
-  const gridColsLg = rightPanelFullscreen
+  // Tablet landscape (xl 1280px+): mushaf + right panel only (no sidebar)
+  const gridColsXl = rightPanelFullscreen
     ? '1fr'
     : `minmax(0,1fr) ${rightPanelWidth}px`;
 
-  // Full desktop (xl): sidebar + mushaf + right panel
-  const gridColsXl = rightPanelFullscreen
+  // Full desktop (2xl 1536px+): sidebar + mushaf + right panel
+  const gridCols2xl = rightPanelFullscreen
     ? '280px 1fr'
     : `280px minmax(0,1fr) ${rightPanelWidth}px`;
 
@@ -190,8 +190,8 @@ function App() {
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] lg:grid-cols-[var(--grid-cols-lg)] xl:grid-cols-[var(--grid-cols-xl)]"
-        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-lg': gridColsLg, '--grid-cols-xl': gridColsXl } as React.CSSProperties}
+        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-xl)] 2xl:grid-cols-[var(--grid-cols-2xl)]"
+        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-xl': gridColsXl, '--grid-cols-2xl': gridCols2xl } as React.CSSProperties}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -210,8 +210,8 @@ function App() {
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
           'min-h-0 min-w-0 h-full overflow-visible',
-          rightPanelFullscreen ? 'lg:hidden' : '',
-          rightPanelOpen ? 'max-lg:hidden' : '',
+          rightPanelFullscreen ? 'xl:hidden' : '',
+          rightPanelOpen ? 'max-xl:hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
