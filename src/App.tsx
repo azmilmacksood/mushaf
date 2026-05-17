@@ -7,6 +7,7 @@ import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { useSettings } from './hooks/useSettings';
+import { useRecitationMode } from './hooks/useRecitationMode';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -129,6 +130,32 @@ function App() {
 
   // Effective active verse: whichever player is currently active
   const effectiveActiveVerseKey = chapterAudio.activeVerseKey ?? audio.activeVerseKey;
+
+  // Tajweed highlighting toggle
+  const [tajweedEnabled, setTajweedEnabled] = useState(() => {
+    try { return localStorage.getItem('quran-tajweed') === '1'; } catch { return false; }
+  });
+  const handleTajweedToggle = useCallback(() => {
+    setTajweedEnabled(prev => {
+      const next = !prev;
+      try { localStorage.setItem('quran-tajweed', next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  // Recitation mode (live speech recognition → verse navigation)
+  const handleRecitationVerseMatch = useCallback((verseKey: string) => {
+    setSelectedVerseKey(verseKey);
+    // Auto-advance page if needed
+    fetchVersePageNumber(verseKey).then(page => {
+      setCurrentPage(prev => prev !== page ? page : prev);
+    });
+  }, []);
+  const recitation = useRecitationMode({
+    verses,
+    onVerseMatch: handleRecitationVerseMatch,
+    onPageEnd: handlePageEnd,
+  });
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -326,6 +353,13 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
           inline={panelInline}
+          tajweedEnabled={tajweedEnabled}
+          onTajweedToggle={handleTajweedToggle}
+          recitationStatus={recitation.status}
+          recitationMatch={recitation.currentMatch}
+          recitationInterimText={recitation.interimText}
+          onRecitationStart={recitation.start}
+          onRecitationStop={recitation.stop}
         />
       </div>
 
