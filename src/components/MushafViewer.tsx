@@ -177,7 +177,7 @@ export function MushafViewer({
     // Simple tap (no swipe) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const target = e.target as HTMLElement;
-      if (!target.closest('[data-corner-btn]')) {
+      if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
         setLabelsActive(v => !v);
       }
     }
@@ -221,7 +221,7 @@ export function MushafViewer({
     // Simple click (no drag) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const target = e.target as HTMLElement;
-      if (!target.closest('[data-corner-btn]')) {
+      if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
         setLabelsActive(v => !v);
       }
     }

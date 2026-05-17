@@ -38,6 +38,23 @@ function App() {
     } catch { /* ignore */ }
     return 360;
   });
+
+  // Detect tablet-landscape (wide + tall enough) vs phone-landscape (wide but short)
+  const [isTabletWide, setIsTabletWide] = useState(() =>
+    window.matchMedia('(min-width: 1024px) and (min-height: 600px)').matches
+  );
+  const [isDesktop, setIsDesktop] = useState(() =>
+    window.matchMedia('(min-width: 1536px)').matches
+  );
+  useEffect(() => {
+    const mqTablet = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+    const mqDesktop = window.matchMedia('(min-width: 1536px)');
+    const onTablet = (e: MediaQueryListEvent) => setIsTabletWide(e.matches);
+    const onDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mqTablet.addEventListener('change', onTablet);
+    mqDesktop.addEventListener('change', onDesktop);
+    return () => { mqTablet.removeEventListener('change', onTablet); mqDesktop.removeEventListener('change', onDesktop); };
+  }, []);
   const { favorites, toggleFavorite } = useFavorites();
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -147,20 +164,20 @@ function App() {
     );
   }
 
-  // Tablet landscape (xl 1280px+): mushaf + right panel only (no sidebar)
-  const gridColsXl = rightPanelFullscreen
-    ? '1fr'
-    : `minmax(0,1fr) ${rightPanelWidth}px`;
+  // Grid columns based on device class:
+  // - Mobile / phone landscape: 1fr (overlays for panel & sidebar)
+  // - Tablet landscape (≥1024px wide & ≥600px tall): mushaf + right panel
+  // - Desktop (≥1536px): sidebar + mushaf + right panel
+  const gridCols = isDesktop
+    ? (rightPanelFullscreen ? '280px 1fr' : `280px minmax(0,1fr) ${rightPanelWidth}px`)
+    : isTabletWide
+      ? (rightPanelFullscreen ? '1fr' : `minmax(0,1fr) ${rightPanelWidth}px`)
+      : '1fr';
 
-  // Full desktop (2xl 1536px+): sidebar + mushaf + right panel
-  const gridCols2xl = rightPanelFullscreen
-    ? '280px 1fr'
-    : `280px minmax(0,1fr) ${rightPanelWidth}px`;
-
-  // Mobile grid: panel always takes full screen on mobile
-  const mobileGridCols = !rightPanelOpen
-    ? '1fr'
-    : '1fr';
+  // Whether right panel shows inline (not as overlay)
+  const panelInline = isTabletWide;
+  // Whether sidebar shows inline
+  const sidebarInline = isDesktop;
 
   // Mushaf fullscreen: just the viewer, no chrome
   if (mushafFullscreen) {
@@ -190,8 +207,8 @@ function App() {
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
       {/* Main content grid */}
       <div
-        className="flex-1 min-h-0 grid grid-cols-[var(--grid-cols)] xl:grid-cols-[var(--grid-cols-xl)] 2xl:grid-cols-[var(--grid-cols-2xl)]"
-        style={{ display: 'grid', '--grid-cols': mobileGridCols, '--grid-cols-xl': gridColsXl, '--grid-cols-2xl': gridCols2xl } as React.CSSProperties}
+        className="flex-1 min-h-0 grid"
+        style={{ display: 'grid', gridTemplateColumns: gridCols }}
       >
         {/* Left sidebar */}
         <Sidebar
@@ -205,13 +222,14 @@ function App() {
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           onToggleSettings={() => setSettingsOpen(true)}
+          inline={sidebarInline}
         />
 
         {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
         <main className={[
           'min-h-0 min-w-0 h-full overflow-visible',
-          rightPanelFullscreen ? 'xl:hidden' : '',
-          rightPanelOpen ? 'max-xl:hidden' : '',
+          rightPanelFullscreen && panelInline ? 'hidden' : '',
+          rightPanelOpen && !panelInline ? 'hidden' : '',
         ].join(' ')}>
           <MushafViewer
             currentPage={currentPage}
@@ -260,6 +278,7 @@ function App() {
           requestedTab={requestedTab}
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
+          inline={panelInline}
         />
       </div>
 

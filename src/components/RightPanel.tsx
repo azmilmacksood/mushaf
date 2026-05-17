@@ -36,6 +36,7 @@ interface RightPanelProps {
   requestedTab?: Tab | null;
   onTabShown?: () => void;
   aiTier?: string;
+  inline?: boolean;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -83,6 +84,7 @@ export function RightPanel({
   requestedTab,
   onTabShown,
   aiTier,
+  inline = false,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -276,24 +278,24 @@ export function RightPanel({
   return (
     <>
       {/* Backdrop (desktop fullscreen only) */}
-      {open && fullscreen && (
-        <div className="fixed inset-0 bg-black/30 z-30 max-xl:hidden" onClick={() => { onToggleFullscreen(); }} />
+      {open && fullscreen && inline && (
+        <div className="fixed inset-0 bg-black/30 z-30" onClick={() => { onToggleFullscreen(); }} />
       )}
 
       <aside
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          // Mobile: fixed fullscreen overlay
-          open ? 'max-xl:flex max-xl:fixed max-xl:inset-0 max-xl:z-40 max-xl:border-0' : 'max-xl:hidden',
-          'xl:flex xl:h-full',
+          inline
+            ? 'flex h-full'
+            : (open ? 'flex fixed inset-0 z-40 border-0' : 'hidden'),
         ].join(' ')}
         dir="ltr"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        {/* Resize handle (desktop only, not when fullscreen) */}
-        {!fullscreen && (
+        {/* Resize handle (inline only, not when fullscreen) */}
+        {!fullscreen && inline && (
           <div
-            className="hidden xl:block absolute left-0 top-0 bottom-0 w-3 cursor-col-resize z-50 hover:bg-emerald-400/30 active:bg-emerald-500/40 transition-colors"
+            className={`absolute left-0 top-0 bottom-0 w-3 cursor-col-resize z-50 hover:bg-emerald-400/30 active:bg-emerald-500/40 transition-colors`}
             onPointerDown={(e) => {
               e.preventDefault();
               const startX = e.clientX;
@@ -324,7 +326,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className="hidden xl:block p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
+              className={`${inline ? '' : 'hidden'} p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors`}
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -337,7 +339,7 @@ export function RightPanel({
                 </svg>
               )}
             </button>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="xl:hidden p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className={`${inline ? 'hidden' : ''} p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors`}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
               </svg>
