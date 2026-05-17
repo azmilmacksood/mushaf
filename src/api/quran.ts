@@ -107,6 +107,14 @@ export async function fetchSurahList(): Promise<SurahMeta[]> {
   }));
 }
 
+/** Fetch the exact Mushaf page number for a given verse key (e.g. "2:255") */
+export async function fetchVersePageNumber(verseKey: string): Promise<number> {
+  const res = await fetch(`${BASE_URL}/verses/by_key/${verseKey}?fields=page_number`);
+  if (!res.ok) throw new Error(`Failed to fetch page for verse ${verseKey}`);
+  const json = await res.json();
+  return json.verse.page_number;
+}
+
 /** Fetch verses for a Mushaf page (Arabic text + verse keys) */
 export async function fetchPageVerses(
   pageNumber: number,

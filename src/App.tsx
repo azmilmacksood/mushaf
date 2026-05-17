@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
+import { fetchVersePageNumber } from './api/quran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
@@ -88,13 +89,10 @@ function App() {
     const surah = surahs.find(s => s.number === pendingDeepLink.surah);
     if (!surah) return;
     if (pendingDeepLink.verse) {
-      const totalVerses = surah.numberOfAyahs;
-      const verse = Math.min(pendingDeepLink.verse, totalVerses);
-      const [startPage, endPage] = surah.pages;
-      const totalPages = endPage - startPage + 1;
-      const estimatedPage = startPage + Math.floor((verse - 1) / totalVerses * totalPages);
-      setCurrentPage(Math.min(endPage, Math.max(startPage, estimatedPage)));
-      setSelectedVerseKey(`${surah.number}:${verse}`);
+      const verse = Math.min(pendingDeepLink.verse, surah.numberOfAyahs);
+      const verseKey = `${surah.number}:${verse}`;
+      setSelectedVerseKey(verseKey);
+      fetchVersePageNumber(verseKey).then(page => setCurrentPage(page));
     } else {
       setCurrentPage(surah.pages[0]);
     }
@@ -122,22 +120,11 @@ function App() {
   const chapterNumber = activeSurah?.number ?? null;
   // Auto-advance page and sync selected verse when verse changes during playback
   const handleVerseChange = useCallback((verseKey: string) => {
-    // Update selected verse so Mushaf highlights it and right panel shows its translation
     setSelectedVerseKey(verseKey);
-    // verseKey is like "2:255" — find which page this verse is on
-    const [surahStr, verseStr] = verseKey.split(':');
-    const surahNum = Number(surahStr);
-    const verseNum = Number(verseStr);
-    const surah = surahs.find(s => s.number === surahNum);
-    if (!surah) return;
-    // Estimate page: use proportion within surah's page range
-    const totalVerses = surah.numberOfAyahs;
-    const [startPage, endPage] = surah.pages;
-    const totalPages = endPage - startPage + 1;
-    const estimatedPage = startPage + Math.floor((verseNum - 1) / totalVerses * totalPages);
-    const clampedPage = Math.min(endPage, Math.max(startPage, estimatedPage));
-    setCurrentPage(prev => prev !== clampedPage ? clampedPage : prev);
-  }, [surahs]);
+    fetchVersePageNumber(verseKey).then(page => {
+      setCurrentPage(prev => prev !== page ? page : prev);
+    });
+  }, []);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange);
 
   // Effective active verse: whichever player is currently active
@@ -203,11 +190,9 @@ function App() {
         if (surah) {
           if (verseNum) {
             const verse = Math.min(verseNum, surah.numberOfAyahs);
-            const [startPage, endPage] = surah.pages;
-            const totalPages = endPage - startPage + 1;
-            const estimatedPage = startPage + Math.floor((verse - 1) / surah.numberOfAyahs * totalPages);
-            setCurrentPage(Math.min(endPage, Math.max(startPage, estimatedPage)));
-            setSelectedVerseKey(`${surahNum}:${verse}`);
+            const verseKey = `${surahNum}:${verse}`;
+            setSelectedVerseKey(verseKey);
+            fetchVersePageNumber(verseKey).then(page => setCurrentPage(page));
           } else {
             setCurrentPage(surah.pages[0]);
           }
