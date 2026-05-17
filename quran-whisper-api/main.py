@@ -391,6 +391,8 @@ def load_audio(file_bytes: bytes, filename: str) -> np.ndarray:
         if result.returncode == 0 and os.path.exists(wav_path):
             audio, _ = sf.read(wav_path, dtype="float32")
         else:
+            stderr = result.stderr.decode(errors="replace") if result.stderr else ""
+            print(f"[load_audio] ffmpeg failed (rc={result.returncode}): {stderr[:200]}")
             # Fallback: try soundfile directly (WAV, FLAC)
             try:
                 audio, sr = sf.read(tmp_path, dtype="float32")

@@ -81,6 +81,7 @@ export class AudioChunkRecorder {
   private stream: MediaStream | null = null;
   private chunks: Blob[] = [];
   private _isRecording = false;
+  private mimeType = '';
 
   get isRecording(): boolean {
     return this._isRecording;
@@ -98,53 +99,72 @@ export class AudioChunkRecorder {
     });
 
     // Prefer webm/opus, fall back to whatever is available
-    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    this.mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
       ? 'audio/webm;codecs=opus'
       : MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm'
         : '';
 
-    this.mediaRecorder = new MediaRecorder(this.stream, mimeType ? { mimeType } : {});
-    this.chunks = [];
+    this._startNewRecorder();
+    this._isRecording = true;
+  }
 
+  private _startNewRecorder(): void {
+    if (!this.stream) return;
+    this.chunks = [];
+    this.mediaRecorder = new MediaRecorder(this.stream, this.mimeType ? { mimeType: this.mimeType } : {});
     this.mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) this.chunks.push(e.data);
     };
-
-    this.mediaRecorder.start(1000); // collect data every second
-    this._isRecording = true;
+    this.mediaRecorder.start(1000);
   }
 
   /** Stop recording and return the full audio blob */
   stop(): Promise<Blob> {
+    this._isRecording = false;
     return new Promise((resolve) => {
       if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
-        resolve(new Blob(this.chunks));
+        resolve(new Blob(this.chunks, { type: this.mimeType || 'audio/webm' }));
         this.cleanup();
         return;
       }
 
       this.mediaRecorder.onstop = () => {
-        const blob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
+        const blob = new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
         this.cleanup();
         resolve(blob);
       };
 
       this.mediaRecorder.stop();
-      this._isRecording = false;
     });
   }
 
   /** Get the current recording as a blob without stopping */
   getCurrentBlob(): Blob {
-    return new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
+    return new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
   }
 
-  /** Take the current chunks and reset the buffer (for periodic sending) */
-  takeChunk(): Blob {
-    const blob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
-    this.chunks = [];
-    return blob;
+  /**
+   * Stop the current recorder, collect a complete webm file,
+   * then start a fresh recorder for the next chunk.
+   * This ensures each blob has valid container headers.
+   */
+  takeChunk(): Promise<Blob> {
+    return new Promise((resolve) => {
+      if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive' || !this._isRecording) {
+        resolve(new Blob(this.chunks, { type: this.mimeType || 'audio/webm' }));
+        return;
+      }
+
+      this.mediaRecorder.onstop = () => {
+        const blob = new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
+        // Start a fresh recorder for the next interval
+        this._startNewRecorder();
+        resolve(blob);
+      };
+
+      this.mediaRecorder.stop();
+    });
   }
 
   private cleanup(): void {

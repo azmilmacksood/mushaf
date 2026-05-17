@@ -165,7 +165,7 @@ export function useRecitationMode({
           return;
         }
 
-        const blob = recorderRef.current.takeChunk();
+        const blob = await recorderRef.current.takeChunk();
         console.log('[Whisper] Chunk blob size:', blob.size);
         if (blob.size < 1000) return; // too small
 
