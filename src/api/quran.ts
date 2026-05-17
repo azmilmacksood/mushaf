@@ -193,14 +193,6 @@ export async function fetchVerseTafsir(
   return json.tafsir?.text ?? '';
 }
 
-/** Look up which Mushaf page a specific verse appears on */
-export async function fetchVersePageNumber(verseKey: string): Promise<number> {
-  const res = await fetch(`${BASE_URL}/verses/by_key/${verseKey}?fields=page_number`);
-  if (!res.ok) throw new Error(`Failed to fetch page for ${verseKey}`);
-  const json = await res.json();
-  return json.verse?.page_number ?? 1;
-}
-
 /** Fetch per-verse audio URLs for a page */
 export async function fetchPageAudio(
   pageNumber: number,
