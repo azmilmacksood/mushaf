@@ -87,7 +87,10 @@ export function MushafViewer({
     if (!isZoomed) return;
     isPanning.current = true;
     panStart.current = { x: e.clientX, y: e.clientY, offsetX: panOffset.x, offsetY: panOffset.y };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    // Only capture mouse pointers — capturing touch blocks browser pinch-zoom
+    if (e.pointerType === 'mouse') {
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    }
   }, [isZoomed, panOffset]);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
