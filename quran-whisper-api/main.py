@@ -252,7 +252,7 @@ function ago(ts) {
 function renderReq(e) {
   const cls = e.status;
   const transcript = e.transcript ? `<div class="transcript">${e.transcript}</div>` : '';
-  const matchInfo = e.matches?.length ? `<div class="matches">🎯 ${e.matches.map(m => m.verse_key + ' (' + Math.round(m.confidence*100) + '%)').join(', ')}</div>` : '';
+  const matchInfo = e.matches?.length ? `<div class="matches">🎯 ${e.matches.map(m => m.verse_key + ' (' + Math.round(m.confidence) + '%)').join(', ')}</div>` : '';
   const inf = e.inference_ms != null ? `<span>⚡ ${fmt(e.inference_ms)}</span>` : '';
   const dur = e.duration_s != null ? `<span>🎤 ${e.duration_s}s audio</span>` : '';
   const size = `<span>📦 ${(e.audio_bytes/1024).toFixed(1)}KB</span>`;
