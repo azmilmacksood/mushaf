@@ -7,6 +7,24 @@ const Markdown = lazy(() => import('react-markdown'));
 
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 
+const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
+
+/** Convert markdown to clean plain text for sharing */
+function mdToPlainText(md: string): string {
+  return md
+    .replace(/^#{1,6}\s+/gm, '')          // headings
+    .replace(/\*\*(.+?)\*\*/g, '$1')      // bold
+    .replace(/\*(.+?)\*/g, '$1')          // italic
+    .replace(/_(.+?)_/g, '$1')            // italic alt
+    .replace(/~~(.+?)~~/g, '$1')          // strikethrough
+    .replace(/`(.+?)`/g, '$1')            // inline code
+    .replace(/^\s*[-*+]\s+/gm, '• ')      // unordered lists
+    .replace(/^\s*\d+\.\s+/gm, (m) => m)  // keep numbered lists
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links
+    .replace(/\n{3,}/g, '\n\n')           // collapse extra newlines
+    .trim();
+}
+
 interface AiChatProps {
   verseKey?: string;
   verseText?: string;
@@ -246,7 +264,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           {msg.role === 'assistant' && (
             <div className="flex gap-1 mt-2 border-t border-gray-200/50 dark:border-stone-600/50 pt-1.5">
               <button
-                onClick={() => { navigator.clipboard.writeText(msg.content); }}
+                onClick={() => { navigator.clipboard.writeText(mdToPlainText(msg.content) + SHARE_FOOTER); }}
                 className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
                 title="Copy"
               >
@@ -254,7 +272,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
               </button>
               {typeof navigator.share === 'function' && (
                 <button
-                  onClick={() => { navigator.share({ text: msg.content }).catch(() => {}); }}
+                  onClick={() => { navigator.share({ text: mdToPlainText(msg.content) + SHARE_FOOTER }).catch(() => {}); }}
                   className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
                   title="Share"
                 >
