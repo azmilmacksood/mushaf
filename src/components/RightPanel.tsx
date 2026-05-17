@@ -857,7 +857,7 @@ function UnifiedVerseList({
                 </button>
                 <button
                   onClick={async () => {
-                    const url = `${window.location.origin}${window.location.pathname}#page=${currentPage}`;
+                    const url = `${window.location.origin}/${v.verseKey.replace(':', '/')}`;
                     const text = `${v.textUthmani}\n\n${v.translation ? stripHtml(v.translation) : ''}\n\n— Quran ${v.verseKey}\n\nShared via Mushaf Al-Qari\n${url}`;
                     try {
                       if (navigator.share) {

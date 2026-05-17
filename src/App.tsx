@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
@@ -15,8 +15,22 @@ import './index.css';
 function App() {
   const isPwa = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
   const { surahs, loading } = useSurahList();
+
+  // Parse URL path for /:surah or /:surah/:verse deep links
+  const [pendingDeepLink] = useState(() => {
+    const path = window.location.pathname.replace(/\/$/, '');
+    const match = path.match(/^\/(\d{1,3})(?:\/(\d{1,3}))?$/);
+    if (match) {
+      const surah = Number(match[1]);
+      const verse = match[2] ? Number(match[2]) : undefined;
+      if (surah >= 1 && surah <= 114) return { surah, verse };
+    }
+    return null;
+  });
+
   const [currentPage, setCurrentPage] = useState(() => {
-    // Check URL hash first, then localStorage
+    // Deep link is resolved once surahs load; fall back to hash or localStorage
+    if (pendingDeepLink) return 1; // placeholder — will be corrected in useEffect
     const hash = window.location.hash.slice(1);
     const pageMatch = hash.match(/page=(\d+)/);
     if (pageMatch) { const n = Number(pageMatch[1]); if (n >= 1 && n <= 604) return n; }
@@ -65,6 +79,26 @@ function App() {
 
   // Selected verse (via word click)
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
+
+  // Resolve deep link once surahs are loaded
+  const deepLinkResolved = useRef(false);
+  useEffect(() => {
+    if (!pendingDeepLink || !surahs.length || deepLinkResolved.current) return;
+    deepLinkResolved.current = true;
+    const surah = surahs.find(s => s.number === pendingDeepLink.surah);
+    if (!surah) return;
+    if (pendingDeepLink.verse) {
+      const totalVerses = surah.numberOfAyahs;
+      const verse = Math.min(pendingDeepLink.verse, totalVerses);
+      const [startPage, endPage] = surah.pages;
+      const totalPages = endPage - startPage + 1;
+      const estimatedPage = startPage + Math.floor((verse - 1) / totalVerses * totalPages);
+      setCurrentPage(Math.min(endPage, Math.max(startPage, estimatedPage)));
+      setSelectedVerseKey(`${surah.number}:${verse}`);
+    } else {
+      setCurrentPage(surah.pages[0]);
+    }
+  }, [surahs, pendingDeepLink]);
 
   // Requested tab for right panel
   const [requestedTab, setRequestedTab] = useState<'verses' | 'bookmarks' | null>(null);
@@ -133,28 +167,56 @@ function App() {
     }
   }, [audio.activeVerseKey]);
 
-  // Persist last-read page and sync URL hash
+  // Persist last-read page and sync URL path (/:surah/:verse or /:surah)
   useEffect(() => {
     try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
-    const newHash = `page=${currentPage}`;
-    if (window.location.hash !== `#${newHash}`) {
-      window.history.replaceState(null, '', `#${newHash}`);
+    if (!surahs.length) return;
+    const surah = surahs.findLast(s => currentPage >= s.pages[0] && currentPage <= s.pages[1]);
+    if (surah) {
+      const pathBase = selectedVerseKey
+        ? `/${selectedVerseKey.replace(':', '/')}`
+        : `/${surah.number}`;
+      if (window.location.pathname !== pathBase) {
+        window.history.replaceState(null, '', pathBase);
+      }
     }
-  }, [currentPage]);
+  }, [currentPage, selectedVerseKey, surahs]);
 
-  // Listen for hash changes (browser back/forward)
+  // Listen for popstate (browser back/forward) with path-based URLs
   useEffect(() => {
     const handler = () => {
+      const path = window.location.pathname.replace(/\/$/, '');
+      // Handle legacy hash URLs
       const hash = window.location.hash.slice(1);
       const pageMatch = hash.match(/page=(\d+)/);
       if (pageMatch) {
         const n = Number(pageMatch[1]);
         if (n >= 1 && n <= 604) setCurrentPage(n);
+        return;
+      }
+      // Handle path-based URLs
+      const match = path.match(/^\/(\d{1,3})(?:\/(\d{1,3}))?$/);
+      if (match && surahs.length) {
+        const surahNum = Number(match[1]);
+        const verseNum = match[2] ? Number(match[2]) : undefined;
+        const surah = surahs.find(s => s.number === surahNum);
+        if (surah) {
+          if (verseNum) {
+            const verse = Math.min(verseNum, surah.numberOfAyahs);
+            const [startPage, endPage] = surah.pages;
+            const totalPages = endPage - startPage + 1;
+            const estimatedPage = startPage + Math.floor((verse - 1) / surah.numberOfAyahs * totalPages);
+            setCurrentPage(Math.min(endPage, Math.max(startPage, estimatedPage)));
+            setSelectedVerseKey(`${surahNum}:${verse}`);
+          } else {
+            setCurrentPage(surah.pages[0]);
+          }
+        }
       }
     };
-    window.addEventListener('hashchange', handler);
-    return () => window.removeEventListener('hashchange', handler);
-  }, []);
+    window.addEventListener('popstate', handler);
+    return () => window.removeEventListener('popstate', handler);
+  }, [surahs]);
 
   if (loading) {
     return (
