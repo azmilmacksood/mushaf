@@ -140,6 +140,13 @@ export class AudioChunkRecorder {
     return new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
   }
 
+  /** Take the current chunks and reset the buffer (for periodic sending) */
+  takeChunk(): Blob {
+    const blob = new Blob(this.chunks, { type: this.mediaRecorder?.mimeType || 'audio/webm' });
+    this.chunks = [];
+    return blob;
+  }
+
   private cleanup(): void {
     this._isRecording = false;
     if (this.stream) {

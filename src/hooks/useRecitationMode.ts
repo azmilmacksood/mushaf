@@ -61,10 +61,11 @@ export function useRecitationMode({
   threshold = 0.55,
   engine: initialEngine = 'browser',
   whisperApiUrl = 'http://localhost:8000',
-  whisperChunkSeconds = 4,
+  whisperChunkSeconds = 6,
 }: UseRecitationModeOptions): RecitationModeState {
   const [engine, setEngine] = useState<RecitationEngine>(initialEngine);
   const [whisperAvailable, setWhisperAvailable] = useState(false);
+  const whisperBusyRef = useRef(false);
   const [status, setStatus] = useState<RecitationStatus>(() => {
     if (initialEngine === 'browser') {
       return getSpeechRecognitionCtor() ? 'idle' : 'unsupported';
@@ -158,10 +159,17 @@ export function useRecitationMode({
           return;
         }
 
-        const blob = recorderRef.current.getCurrentBlob();
+        // Prevent overlapping requests (CPU inference is slow)
+        if (whisperBusyRef.current) {
+          console.log('[Whisper] Skipping: previous request still processing');
+          return;
+        }
+
+        const blob = recorderRef.current.takeChunk();
         console.log('[Whisper] Chunk blob size:', blob.size);
         if (blob.size < 1000) return; // too small
 
+        whisperBusyRef.current = true;
         setStatus('processing');
         try {
           console.log('[Whisper] Sending to API...', whisperApiUrl);
@@ -187,6 +195,8 @@ export function useRecitationMode({
         } catch (err) {
           console.error('[Whisper] API error:', err);
           if (isActiveRef.current) setStatus('listening');
+        } finally {
+          whisperBusyRef.current = false;
         }
       }, whisperChunkSeconds * 1000);
     } catch (err) {
