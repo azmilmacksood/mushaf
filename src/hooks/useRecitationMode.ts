@@ -264,15 +264,19 @@ export function useRecitationMode({
 
       // Capture raw PCM audio via AudioContext + ScriptProcessor
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true },
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       });
       localStreamRef.current = stream;
 
-      const audioCtx = new AudioContext({ sampleRate: 16000 });
+      // Use default sample rate (browsers often ignore 16kHz request)
+      const audioCtx = new AudioContext();
       localContextRef.current = audioCtx;
+      const actualSampleRate = audioCtx.sampleRate;
+      console.log('[LocalWhisper] AudioContext sample rate:', actualSampleRate);
+
       const source = audioCtx.createMediaStreamSource(stream);
 
-      // ScriptProcessorNode captures raw Float32 PCM — simpler than AudioWorklet for this use case
+      // ScriptProcessorNode captures raw Float32 PCM
       const processor = audioCtx.createScriptProcessor(4096, 1, 1);
       localProcessorRef.current = processor;
 
@@ -292,9 +296,13 @@ export function useRecitationMode({
 
       // Process accumulated audio every few seconds
       const chunkSeconds = whisperChunkSeconds;
+      let chunkCount = 0;
       localIntervalRef.current = setInterval(async () => {
         if (!isActiveRef.current) return;
-        if (localBusyRef.current) return;
+        if (localBusyRef.current) {
+          console.log('[LocalWhisper] Skipping: previous inference still running');
+          return;
+        }
 
         const chunks = localBufferRef.current;
         localBufferRef.current = [];
@@ -309,17 +317,41 @@ export function useRecitationMode({
           offset += chunk.length;
         }
 
-        // Skip if audio is too short (less than 0.5s)
-        if (audio.length < 8000) return;
+        const durationSec = totalLen / actualSampleRate;
+        console.log(`[LocalWhisper] Chunk #${++chunkCount}: ${totalLen} samples, ${durationSec.toFixed(1)}s at ${actualSampleRate}Hz`);
+
+        // Skip if audio is too short (less than 0.5s at actual sample rate)
+        if (durationSec < 0.5) return;
+
+        // Resample to 16kHz if needed
+        let processedAudio = audio;
+        let processSampleRate = actualSampleRate;
+        if (actualSampleRate !== 16000) {
+          const ratio = 16000 / actualSampleRate;
+          const newLen = Math.round(audio.length * ratio);
+          const resampled = new Float32Array(newLen);
+          for (let i = 0; i < newLen; i++) {
+            const srcIdx = i / ratio;
+            const lo = Math.floor(srcIdx);
+            const hi = Math.min(lo + 1, audio.length - 1);
+            const frac = srcIdx - lo;
+            resampled[i] = audio[lo] * (1 - frac) + audio[hi] * frac;
+          }
+          processedAudio = resampled;
+          processSampleRate = 16000;
+          console.log(`[LocalWhisper] Resampled ${actualSampleRate}→16000Hz: ${newLen} samples`);
+        }
 
         localBusyRef.current = true;
         setStatus('processing');
+        setInterimText(`Processing ${durationSec.toFixed(1)}s audio…`);
 
         try {
-          const result = await client.transcribe(audio, 16000);
+          const result = await client.transcribe(processedAudio, processSampleRate);
           if (!isActiveRef.current) return;
 
-          setInterimText(result.transcript);
+          console.log(`[LocalWhisper] Result (${result.inferenceMs}ms):`, result.transcript);
+          setInterimText(result.transcript || '(no speech detected)');
           setStatus('listening');
 
           // Match transcript against verses using the tracker
@@ -335,6 +367,7 @@ export function useRecitationMode({
           }
         } catch (err) {
           console.error('[LocalWhisper] Inference error:', err);
+          setInterimText(`Error: ${err instanceof Error ? err.message : String(err)}`);
           if (isActiveRef.current) setStatus('listening');
         } finally {
           localBusyRef.current = false;
