@@ -7,9 +7,11 @@ import {
   whisperTranscribeAndMatch,
   checkWhisperHealth,
 } from '../api/whisperClient';
+import { getWhisperLocalClient } from '../api/whisperLocal';
+import type { WhisperLocalStatus } from '../api/whisperLocal';
 
-export type RecitationStatus = 'idle' | 'listening' | 'processing' | 'error' | 'unsupported';
-export type RecitationEngine = 'browser' | 'whisper';
+export type RecitationStatus = 'idle' | 'listening' | 'processing' | 'error' | 'unsupported' | 'loading-model';
+export type RecitationEngine = 'browser' | 'whisper' | 'local-whisper';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SpeechRecognitionCtor = new () => any;
@@ -46,6 +48,10 @@ interface RecitationModeState {
   engine: RecitationEngine;
   /** Whether the Whisper backend is available */
   whisperAvailable: boolean;
+  /** Local Whisper model status */
+  localWhisperStatus: WhisperLocalStatus;
+  /** Local Whisper loading message */
+  localWhisperMessage: string;
   /** Start recitation mode */
   start: () => void;
   /** Stop recitation mode */
@@ -74,6 +80,8 @@ export function useRecitationMode({
   });
   const [currentMatch, setCurrentMatch] = useState<VerseMatch | null>(null);
   const [interimText, setInterimText] = useState('');
+  const [localWhisperStatus, setLocalWhisperStatus] = useState<WhisperLocalStatus>('idle');
+  const [localWhisperMessage, setLocalWhisperMessage] = useState('');
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
@@ -85,6 +93,14 @@ export function useRecitationMode({
   // Whisper-specific refs
   const recorderRef = useRef<AudioChunkRecorder | null>(null);
   const whisperIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Local Whisper refs
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const localProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const localContextRef = useRef<AudioContext | null>(null);
+  const localBufferRef = useRef<Float32Array[]>([]);
+  const localIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const localBusyRef = useRef(false);
 
   useEffect(() => { onVerseMatchRef.current = onVerseMatch; }, [onVerseMatch]);
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
@@ -119,6 +135,26 @@ export function useRecitationMode({
       recorderRef.current.stop();
       recorderRef.current = null;
     }
+
+    // Stop local Whisper recording
+    if (localIntervalRef.current) {
+      clearInterval(localIntervalRef.current);
+      localIntervalRef.current = null;
+    }
+    if (localProcessorRef.current) {
+      localProcessorRef.current.disconnect();
+      localProcessorRef.current = null;
+    }
+    if (localContextRef.current) {
+      localContextRef.current.close();
+      localContextRef.current = null;
+    }
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach(t => t.stop());
+      localStreamRef.current = null;
+    }
+    localBufferRef.current = [];
+    localBusyRef.current = false;
 
     setStatus('idle');
     setInterimText('');
@@ -205,6 +241,111 @@ export function useRecitationMode({
     }
   }, [whisperApiUrl, whisperChunkSeconds, verses, processWhisperMatch]);
 
+  // ── Start with Local Whisper (in-browser) engine ──
+
+  const startLocalWhisper = useCallback(async () => {
+    try {
+      const client = getWhisperLocalClient();
+
+      // Load model if needed
+      if (!client.isReady) {
+        setStatus('loading-model');
+        const unsubscribe = client.onStatus((_s, msg) => {
+          setLocalWhisperMessage(msg);
+        });
+        try {
+          await client.load();
+        } finally {
+          unsubscribe();
+        }
+      }
+
+      setLocalWhisperStatus(client.currentStatus);
+
+      // Capture raw PCM audio via AudioContext + ScriptProcessor
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true },
+      });
+      localStreamRef.current = stream;
+
+      const audioCtx = new AudioContext({ sampleRate: 16000 });
+      localContextRef.current = audioCtx;
+      const source = audioCtx.createMediaStreamSource(stream);
+
+      // ScriptProcessorNode captures raw Float32 PCM — simpler than AudioWorklet for this use case
+      const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      localProcessorRef.current = processor;
+
+      processor.onaudioprocess = (e) => {
+        if (!isActiveRef.current) return;
+        const input = e.inputBuffer.getChannelData(0);
+        localBufferRef.current.push(new Float32Array(input));
+      };
+
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
+
+      isActiveRef.current = true;
+      setStatus('listening');
+      setInterimText('');
+      trackerRef.current.reset();
+
+      // Process accumulated audio every few seconds
+      const chunkSeconds = whisperChunkSeconds;
+      localIntervalRef.current = setInterval(async () => {
+        if (!isActiveRef.current) return;
+        if (localBusyRef.current) return;
+
+        const chunks = localBufferRef.current;
+        localBufferRef.current = [];
+        if (chunks.length === 0) return;
+
+        // Concatenate all chunks into a single Float32Array
+        const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+        const audio = new Float32Array(totalLen);
+        let offset = 0;
+        for (const chunk of chunks) {
+          audio.set(chunk, offset);
+          offset += chunk.length;
+        }
+
+        // Skip if audio is too short (less than 0.5s)
+        if (audio.length < 8000) return;
+
+        localBusyRef.current = true;
+        setStatus('processing');
+
+        try {
+          const result = await client.transcribe(audio, 16000);
+          if (!isActiveRef.current) return;
+
+          setInterimText(result.transcript);
+          setStatus('listening');
+
+          // Match transcript against verses using the tracker
+          if (result.transcript) {
+            const match = trackerRef.current.processTranscript(result.transcript);
+            if (match) {
+              setCurrentMatch(match);
+              onVerseMatchRef.current(match.verseKey);
+              if (match.verseIndex >= verses.length - 1 && onPageEndRef.current) {
+                onPageEndRef.current();
+              }
+            }
+          }
+        } catch (err) {
+          console.error('[LocalWhisper] Inference error:', err);
+          if (isActiveRef.current) setStatus('listening');
+        } finally {
+          localBusyRef.current = false;
+        }
+      }, chunkSeconds * 1000);
+    } catch (err) {
+      console.error('[LocalWhisper] Start error:', err);
+      setStatus('error');
+    }
+  }, [whisperChunkSeconds, verses]);
+
   // ── Start with Browser engine ──
 
   const startBrowser = useCallback(() => {
@@ -283,10 +424,12 @@ export function useRecitationMode({
   const start = useCallback(() => {
     if (engine === 'whisper') {
       startWhisper();
+    } else if (engine === 'local-whisper') {
+      startLocalWhisper();
     } else {
       startBrowser();
     }
-  }, [engine, startWhisper, startBrowser]);
+  }, [engine, startWhisper, startLocalWhisper, startBrowser]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -297,6 +440,10 @@ export function useRecitationMode({
       }
       if (whisperIntervalRef.current) clearInterval(whisperIntervalRef.current);
       if (recorderRef.current?.isRecording) recorderRef.current.stop();
+      if (localIntervalRef.current) clearInterval(localIntervalRef.current);
+      if (localProcessorRef.current) localProcessorRef.current.disconnect();
+      if (localContextRef.current) localContextRef.current.close();
+      if (localStreamRef.current) localStreamRef.current.getTracks().forEach(t => t.stop());
     };
   }, []);
 
@@ -306,6 +453,8 @@ export function useRecitationMode({
     interimText,
     engine,
     whisperAvailable,
+    localWhisperStatus,
+    localWhisperMessage,
     start,
     stop,
     setEngine,
