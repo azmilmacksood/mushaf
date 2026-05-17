@@ -586,11 +586,17 @@ export function RightPanel({
                   </svg>
                   {recitationStatus === 'processing' ? '…' : recitationStatus === 'listening' ? 'Stop' : 'Recite'}
                 </button>
-                {whisperAvailable && recitationStatus === 'idle' && onRecitationEngineChange && (
+                {whisperAvailable && onRecitationEngineChange && (
                   <button
                     onClick={() => onRecitationEngineChange(recitationEngine === 'whisper' ? 'browser' : 'whisper')}
-                    className="flex items-center gap-1 text-[10px] font-medium px-1.5 h-7 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
+                    className={[
+                      'flex items-center gap-1 text-[10px] font-medium px-1.5 h-7 rounded-lg transition-colors',
+                      recitationStatus === 'listening' || recitationStatus === 'processing'
+                        ? 'bg-gray-100 dark:bg-stone-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                        : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30',
+                    ].join(' ')}
                     title={`Switch to ${recitationEngine === 'whisper' ? 'browser' : 'Whisper AI'} engine`}
+                    disabled={recitationStatus === 'listening' || recitationStatus === 'processing'}
                   >
                     {recitationEngine === 'whisper' ? '🤖' : '🌐'}
                   </button>

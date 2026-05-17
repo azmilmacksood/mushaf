@@ -99,27 +99,52 @@ class TranscribeAndMatchResponse(BaseModel):
 
 # ── Audio Processing ─────────────────────────────────────────────────────────
 
+def _get_ffmpeg_path() -> str:
+    """Get ffmpeg binary path, preferring imageio-ffmpeg bundled binary."""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        return "ffmpeg"  # hope it's on PATH
+
+
 def load_audio(file_bytes: bytes, filename: str) -> np.ndarray:
     """Load audio bytes into a 16kHz mono float32 numpy array."""
-    # Write to a temp file so librosa/soundfile can handle format detection
-    suffix = os.path.splitext(filename)[1] if filename else ".wav"
+    import subprocess
+    suffix = os.path.splitext(filename)[1] if filename else ".webm"
+    if not suffix or suffix == ".":
+        suffix = ".webm"
+
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(file_bytes)
         tmp_path = tmp.name
 
+    wav_path = tmp_path + ".wav"
     try:
-        # Try soundfile first (WAV, FLAC, OGG)
-        try:
-            audio, sr = sf.read(tmp_path, dtype="float32")
-            if audio.ndim > 1:
-                audio = audio.mean(axis=1)  # stereo to mono
-            if sr != 16000:
-                audio = librosa.resample(audio, orig_sr=sr, target_sr=16000)
-        except Exception:
-            # Fall back to librosa (MP3, WebM, etc.)
-            audio, _ = librosa.load(tmp_path, sr=16000, mono=True)
+        # Convert any format to 16kHz mono WAV using ffmpeg
+        ffmpeg = _get_ffmpeg_path()
+        result = subprocess.run(
+            [ffmpeg, "-y", "-i", tmp_path, "-ar", "16000", "-ac", "1", "-f", "wav", wav_path],
+            capture_output=True, timeout=30,
+        )
+        if result.returncode == 0 and os.path.exists(wav_path):
+            audio, _ = sf.read(wav_path, dtype="float32")
+        else:
+            # Fallback: try soundfile directly (WAV, FLAC)
+            try:
+                audio, sr = sf.read(tmp_path, dtype="float32")
+                if audio.ndim > 1:
+                    audio = audio.mean(axis=1)
+                if sr != 16000:
+                    audio = librosa.resample(audio, orig_sr=sr, target_sr=16000)
+            except Exception:
+                audio, _ = librosa.load(tmp_path, sr=16000, mono=True)
     finally:
-        os.unlink(tmp_path)
+        for p in (tmp_path, wav_path):
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
 
     # Enforce max duration
     max_samples = MAX_AUDIO_SECONDS * 16000
