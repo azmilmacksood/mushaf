@@ -1,0 +1,246 @@
+"""
+Quran Whisper API — High-accuracy Arabic Quran speech-to-text with verse matching.
+
+Uses tarteel-ai/whisper-base-ar-quran (WER 5.75%) fine-tuned for Quran recitation.
+"""
+
+import io
+import os
+import tempfile
+from contextlib import asynccontextmanager
+
+import librosa
+import numpy as np
+import soundfile as sf
+import torch
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from transformers import WhisperForConditionalGeneration, WhisperProcessor
+
+from quran_corpus import QuranCorpus, VerseMatch
+
+# ── Configuration ────────────────────────────────────────────────────────────
+
+MODEL_ID = os.environ.get("MODEL_ID", "tarteel-ai/whisper-base-ar-quran")
+MAX_AUDIO_SECONDS = int(os.environ.get("MAX_AUDIO_SECONDS", "30"))
+CORS_ORIGINS = os.environ.get(
+    "CORS_ORIGINS", "http://localhost:5173,http://localhost:5174"
+).split(",")
+
+# ── Globals ──────────────────────────────────────────────────────────────────
+
+processor: WhisperProcessor | None = None
+model: WhisperForConditionalGeneration | None = None
+corpus = QuranCorpus()
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+
+# ── Startup / Shutdown ───────────────────────────────────────────────────────
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global processor, model
+    print(f"Loading model {MODEL_ID} on {device}...")
+    processor = WhisperProcessor.from_pretrained(MODEL_ID)
+    model = WhisperForConditionalGeneration.from_pretrained(MODEL_ID).to(device)
+    model.eval()
+    print("Model loaded.")
+
+    print("Loading Quran corpus...")
+    corpus.load()
+    print(f"Corpus loaded: {len(corpus.verses)} verses")
+
+    yield
+
+    # Cleanup
+    del model, processor
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+app = FastAPI(
+    title="Quran Whisper API",
+    description="High-accuracy Quran Arabic STT with verse matching",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ── Response Models ──────────────────────────────────────────────────────────
+
+class TranscribeResponse(BaseModel):
+    transcript: str
+    language: str
+    duration_seconds: float
+
+
+class VerseMatchResponse(BaseModel):
+    verse_key: str
+    chapter: int
+    verse: int
+    text_uthmani: str
+    confidence: float
+
+
+class TranscribeAndMatchResponse(BaseModel):
+    transcript: str
+    duration_seconds: float
+    matches: list[VerseMatchResponse]
+
+
+# ── Audio Processing ─────────────────────────────────────────────────────────
+
+def load_audio(file_bytes: bytes, filename: str) -> np.ndarray:
+    """Load audio bytes into a 16kHz mono float32 numpy array."""
+    # Write to a temp file so librosa/soundfile can handle format detection
+    suffix = os.path.splitext(filename)[1] if filename else ".wav"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        tmp.write(file_bytes)
+        tmp_path = tmp.name
+
+    try:
+        # Try soundfile first (WAV, FLAC, OGG)
+        try:
+            audio, sr = sf.read(tmp_path, dtype="float32")
+            if audio.ndim > 1:
+                audio = audio.mean(axis=1)  # stereo to mono
+            if sr != 16000:
+                audio = librosa.resample(audio, orig_sr=sr, target_sr=16000)
+        except Exception:
+            # Fall back to librosa (MP3, WebM, etc.)
+            audio, _ = librosa.load(tmp_path, sr=16000, mono=True)
+    finally:
+        os.unlink(tmp_path)
+
+    # Enforce max duration
+    max_samples = MAX_AUDIO_SECONDS * 16000
+    if len(audio) > max_samples:
+        audio = audio[:max_samples]
+
+    return audio
+
+
+def transcribe_audio(audio: np.ndarray) -> str:
+    """Run Whisper inference on audio array, return Arabic transcript."""
+    assert processor is not None and model is not None
+
+    input_features = processor(
+        audio, sampling_rate=16000, return_tensors="pt"
+    ).input_features.to(device)
+
+    with torch.no_grad():
+        # Force Arabic language and transcription task
+        forced_decoder_ids = processor.get_decoder_prompt_ids(
+            language="ar", task="transcribe"
+        )
+        predicted_ids = model.generate(
+            input_features,
+            forced_decoder_ids=forced_decoder_ids,
+            max_new_tokens=448,
+        )
+
+    transcript = processor.batch_decode(predicted_ids, skip_special_tokens=True)[0]
+    return transcript.strip()
+
+
+# ── Endpoints ────────────────────────────────────────────────────────────────
+
+@app.get("/api/health")
+async def health():
+    return {
+        "status": "ok",
+        "model": MODEL_ID,
+        "device": device,
+        "corpus_size": len(corpus.verses),
+    }
+
+
+@app.post("/api/transcribe", response_model=TranscribeResponse)
+async def transcribe(audio: UploadFile = File(...)):
+    """Transcribe an audio file to Arabic text."""
+    if not audio.filename:
+        raise HTTPException(400, "No file provided")
+
+    file_bytes = await audio.read()
+    if not file_bytes:
+        raise HTTPException(400, "Empty audio file")
+
+    try:
+        audio_array = load_audio(file_bytes, audio.filename)
+    except Exception as e:
+        raise HTTPException(400, f"Could not process audio: {e}")
+
+    duration = len(audio_array) / 16000
+    transcript = transcribe_audio(audio_array)
+
+    return TranscribeResponse(
+        transcript=transcript,
+        language="ar",
+        duration_seconds=round(duration, 2),
+    )
+
+
+@app.post("/api/transcribe-and-match", response_model=TranscribeAndMatchResponse)
+async def transcribe_and_match(
+    audio: UploadFile = File(...),
+    chapter: int | None = Form(None),
+    verse_keys: str | None = Form(None),
+    top_k: int = Form(5),
+):
+    """
+    Transcribe audio and match against Quran verses.
+
+    Args:
+        audio: Audio file (WAV, MP3, WebM, etc.)
+        chapter: Optional chapter number to narrow search
+        verse_keys: Optional comma-separated verse keys (e.g. "2:1,2:2,2:3")
+        top_k: Number of top matches to return (default: 5)
+    """
+    if not audio.filename:
+        raise HTTPException(400, "No file provided")
+
+    file_bytes = await audio.read()
+    if not file_bytes:
+        raise HTTPException(400, "Empty audio file")
+
+    try:
+        audio_array = load_audio(file_bytes, audio.filename)
+    except Exception as e:
+        raise HTTPException(400, f"Could not process audio: {e}")
+
+    duration = len(audio_array) / 16000
+    transcript = transcribe_audio(audio_array)
+
+    # Parse verse keys if provided
+    page_keys = verse_keys.split(",") if verse_keys else None
+
+    matches = corpus.match(
+        transcript=transcript,
+        chapter=chapter,
+        page_verse_keys=page_keys,
+        top_k=top_k,
+    )
+
+    return TranscribeAndMatchResponse(
+        transcript=transcript,
+        duration_seconds=round(duration, 2),
+        matches=[
+            VerseMatchResponse(
+                verse_key=m.verse_key,
+                chapter=m.chapter,
+                verse=m.verse,
+                text_uthmani=m.text_uthmani,
+                confidence=m.confidence,
+            )
+            for m in matches
+        ],
+    )

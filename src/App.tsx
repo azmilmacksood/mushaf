@@ -358,8 +358,11 @@ function App() {
           recitationStatus={recitation.status}
           recitationMatch={recitation.currentMatch}
           recitationInterimText={recitation.interimText}
+          recitationEngine={recitation.engine}
+          whisperAvailable={recitation.whisperAvailable}
           onRecitationStart={recitation.start}
           onRecitationStop={recitation.stop}
+          onRecitationEngineChange={recitation.setEngine}
         />
       </div>
 

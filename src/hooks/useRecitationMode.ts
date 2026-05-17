@@ -2,8 +2,14 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import type { PageVerse } from '../api/quran';
 import { RecitationTracker } from '../utils/verseMatcher';
 import type { VerseMatch } from '../utils/verseMatcher';
+import {
+  AudioChunkRecorder,
+  whisperTranscribeAndMatch,
+  checkWhisperHealth,
+} from '../api/whisperClient';
 
-export type RecitationStatus = 'idle' | 'listening' | 'error' | 'unsupported';
+export type RecitationStatus = 'idle' | 'listening' | 'processing' | 'error' | 'unsupported';
+export type RecitationEngine = 'browser' | 'whisper';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SpeechRecognitionCtor = new () => any;
@@ -22,6 +28,12 @@ interface UseRecitationModeOptions {
   onPageEnd?: () => void;
   /** Minimum confidence threshold (0-1). Default: 0.55 */
   threshold?: number;
+  /** Which STT engine to use. Default: 'browser' */
+  engine?: RecitationEngine;
+  /** Whisper API URL. Default: 'http://localhost:8000' */
+  whisperApiUrl?: string;
+  /** Seconds of audio per Whisper chunk. Default: 4 */
+  whisperChunkSeconds?: number;
 }
 
 interface RecitationModeState {
@@ -30,10 +42,16 @@ interface RecitationModeState {
   currentMatch: VerseMatch | null;
   /** Live transcript text being recognized */
   interimText: string;
+  /** Which engine is active */
+  engine: RecitationEngine;
+  /** Whether the Whisper backend is available */
+  whisperAvailable: boolean;
   /** Start recitation mode */
   start: () => void;
   /** Stop recitation mode */
   stop: () => void;
+  /** Switch engine */
+  setEngine: (engine: RecitationEngine) => void;
 }
 
 export function useRecitationMode({
@@ -41,9 +59,17 @@ export function useRecitationMode({
   onVerseMatch,
   onPageEnd,
   threshold = 0.55,
+  engine: initialEngine = 'browser',
+  whisperApiUrl = 'http://localhost:8000',
+  whisperChunkSeconds = 4,
 }: UseRecitationModeOptions): RecitationModeState {
+  const [engine, setEngine] = useState<RecitationEngine>(initialEngine);
+  const [whisperAvailable, setWhisperAvailable] = useState(false);
   const [status, setStatus] = useState<RecitationStatus>(() => {
-    return getSpeechRecognitionCtor() ? 'idle' : 'unsupported';
+    if (initialEngine === 'browser') {
+      return getSpeechRecognitionCtor() ? 'idle' : 'unsupported';
+    }
+    return 'idle';
   });
   const [currentMatch, setCurrentMatch] = useState<VerseMatch | null>(null);
   const [interimText, setInterimText] = useState('');
@@ -55,6 +81,10 @@ export function useRecitationMode({
   const onPageEndRef = useRef(onPageEnd);
   const isActiveRef = useRef(false);
 
+  // Whisper-specific refs
+  const recorderRef = useRef<AudioChunkRecorder | null>(null);
+  const whisperIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useEffect(() => { onVerseMatchRef.current = onVerseMatch; }, [onVerseMatch]);
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
 
@@ -63,26 +93,107 @@ export function useRecitationMode({
     trackerRef.current.setVerses(verses);
   }, [verses]);
 
+  // Check Whisper backend availability on mount
+  useEffect(() => {
+    checkWhisperHealth(whisperApiUrl).then(setWhisperAvailable);
+  }, [whisperApiUrl]);
+
+  // ── Stop (works for both engines) ──
+
   const stop = useCallback(() => {
     isActiveRef.current = false;
+
+    // Stop browser speech recognition
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+
+    // Stop Whisper recording
+    if (whisperIntervalRef.current) {
+      clearInterval(whisperIntervalRef.current);
+      whisperIntervalRef.current = null;
+    }
+    if (recorderRef.current?.isRecording) {
+      recorderRef.current.stop();
+      recorderRef.current = null;
+    }
+
     setStatus('idle');
     setInterimText('');
     setCurrentMatch(null);
     trackerRef.current.reset();
   }, []);
 
-  const start = useCallback(() => {
+  // ── Process a Whisper match result ──
+
+  const processWhisperMatch = useCallback((verseKey: string, confidence: number, verseIndex: number) => {
+    const match: VerseMatch = { verseKey, confidence: confidence / 100, verseIndex };
+    setCurrentMatch(match);
+    onVerseMatchRef.current(verseKey);
+
+    if (verseIndex >= verses.length - 1 && onPageEndRef.current) {
+      onPageEndRef.current();
+    }
+  }, [verses.length]);
+
+  // ── Start with Whisper engine ──
+
+  const startWhisper = useCallback(async () => {
+    try {
+      const recorder = new AudioChunkRecorder();
+      await recorder.start();
+      recorderRef.current = recorder;
+      isActiveRef.current = true;
+      setStatus('listening');
+      setInterimText('');
+      trackerRef.current.reset();
+
+      // Send audio chunks periodically for transcription
+      whisperIntervalRef.current = setInterval(async () => {
+        if (!isActiveRef.current || !recorderRef.current?.isRecording) return;
+
+        const blob = recorderRef.current.getCurrentBlob();
+        if (blob.size < 1000) return; // too small
+
+        setStatus('processing');
+        try {
+          const result = await whisperTranscribeAndMatch(blob, {
+            apiUrl: whisperApiUrl,
+            verseKeys: verses.map(v => v.verseKey),
+            topK: 3,
+          });
+
+          if (!isActiveRef.current) return;
+
+          setInterimText(result.transcript);
+          setStatus('listening');
+
+          if (result.matches.length > 0) {
+            const best = result.matches[0];
+            const idx = verses.findIndex(v => v.verseKey === best.verse_key);
+            if (idx >= 0) {
+              processWhisperMatch(best.verse_key, best.confidence, idx);
+            }
+          }
+        } catch {
+          if (isActiveRef.current) setStatus('listening');
+        }
+      }, whisperChunkSeconds * 1000);
+    } catch {
+      setStatus('error');
+    }
+  }, [whisperApiUrl, whisperChunkSeconds, verses, processWhisperMatch]);
+
+  // ── Start with Browser engine ──
+
+  const startBrowser = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       setStatus('unsupported');
       return;
     }
 
-    // Stop any existing session
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
     }
@@ -101,19 +212,13 @@ export function useRecitationMode({
     };
 
     rec.onerror = (event: { error: string }) => {
-      // 'no-speech' and 'aborted' are non-fatal
-      if (event.error === 'no-speech' || event.error === 'aborted') {
-        return;
-      }
+      if (event.error === 'no-speech' || event.error === 'aborted') return;
       setStatus('error');
     };
 
     rec.onend = () => {
-      // Auto-restart if still active (speech recognition stops after pauses)
       if (isActiveRef.current) {
-        try {
-          rec.start();
-        } catch {
+        try { rec.start(); } catch {
           isActiveRef.current = false;
           setStatus('idle');
         }
@@ -133,7 +238,6 @@ export function useRecitationMode({
 
       setInterimText(transcript);
 
-      // Only process final results for matching accuracy
       const latestResult = event.results[event.results.length - 1];
       if (latestResult.isFinal) {
         const finalText = latestResult[0].transcript;
@@ -143,7 +247,6 @@ export function useRecitationMode({
           setCurrentMatch(match);
           onVerseMatchRef.current(match.verseKey);
 
-          // Check if we've reached the last verse on the page
           if (match.verseIndex >= verses.length - 1 && onPageEndRef.current) {
             onPageEndRef.current();
           }
@@ -155,6 +258,16 @@ export function useRecitationMode({
     rec.start();
   }, [verses.length]);
 
+  // ── Unified start ──
+
+  const start = useCallback(() => {
+    if (engine === 'whisper') {
+      startWhisper();
+    } else {
+      startBrowser();
+    }
+  }, [engine, startWhisper, startBrowser]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -162,6 +275,8 @@ export function useRecitationMode({
       if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch { /* ignore */ }
       }
+      if (whisperIntervalRef.current) clearInterval(whisperIntervalRef.current);
+      if (recorderRef.current?.isRecording) recorderRef.current.stop();
     };
   }, []);
 
@@ -169,7 +284,10 @@ export function useRecitationMode({
     status,
     currentMatch,
     interimText,
+    engine,
+    whisperAvailable,
     start,
     stop,
+    setEngine,
   };
 }
