@@ -16,7 +16,7 @@ import torch
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from transformers import WhisperForConditionalGeneration, WhisperProcessor
+from transformers import WhisperForConditionalGeneration, WhisperProcessor, pipeline as hf_pipeline
 
 from quran_corpus import QuranCorpus, VerseMatch
 
@@ -32,6 +32,7 @@ CORS_ORIGINS = os.environ.get(
 
 processor: WhisperProcessor | None = None
 model: WhisperForConditionalGeneration | None = None
+pipe = None  # transformers pipeline
 corpus = QuranCorpus()
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -40,11 +41,15 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global processor, model
+    global processor, model, pipe
     print(f"Loading model {MODEL_ID} on {device}...")
-    processor = WhisperProcessor.from_pretrained(MODEL_ID)
-    model = WhisperForConditionalGeneration.from_pretrained(MODEL_ID).to(device)
-    model.eval()
+    pipe = hf_pipeline(
+        "automatic-speech-recognition",
+        model=MODEL_ID,
+        device=device,
+    )
+    processor = pipe.tokenizer  # for compatibility
+    model = pipe.model
     print("Model loaded.")
 
     print("Loading Quran corpus...")
@@ -54,7 +59,7 @@ async def lifespan(_app: FastAPI):
     yield
 
     # Cleanup
-    del model, processor
+    del pipe, model, processor
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
@@ -156,25 +161,14 @@ def load_audio(file_bytes: bytes, filename: str) -> np.ndarray:
 
 def transcribe_audio(audio: np.ndarray) -> str:
     """Run Whisper inference on audio array, return Arabic transcript."""
-    assert processor is not None and model is not None
+    assert pipe is not None
 
-    input_features = processor(
-        audio, sampling_rate=16000, return_tensors="pt"
-    ).input_features.to(device)
+    # tarteel-ai model is already fine-tuned for Quran Arabic,
+    # no need to force language — it only outputs Arabic
+    result = pipe({"raw": audio, "sampling_rate": 16000})
 
-    with torch.no_grad():
-        # Force Arabic language and transcription task
-        forced_decoder_ids = processor.get_decoder_prompt_ids(
-            language="ar", task="transcribe"
-        )
-        predicted_ids = model.generate(
-            input_features,
-            forced_decoder_ids=forced_decoder_ids,
-            max_new_tokens=448,
-        )
-
-    transcript = processor.batch_decode(predicted_ids, skip_special_tokens=True)[0]
-    return transcript.strip()
+    transcript = result["text"].strip()
+    return transcript
 
 
 # ── Endpoints ────────────────────────────────────────────────────────────────
@@ -202,10 +196,15 @@ async def transcribe(audio: UploadFile = File(...)):
     try:
         audio_array = load_audio(file_bytes, audio.filename)
     except Exception as e:
+        import traceback; traceback.print_exc()
         raise HTTPException(400, f"Could not process audio: {e}")
 
     duration = len(audio_array) / 16000
-    transcript = transcribe_audio(audio_array)
+    try:
+        transcript = transcribe_audio(audio_array)
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        raise HTTPException(500, f"Transcription failed: {e}")
 
     return TranscribeResponse(
         transcript=transcript,
@@ -240,10 +239,15 @@ async def transcribe_and_match(
     try:
         audio_array = load_audio(file_bytes, audio.filename)
     except Exception as e:
+        import traceback; traceback.print_exc()
         raise HTTPException(400, f"Could not process audio: {e}")
 
     duration = len(audio_array) / 16000
-    transcript = transcribe_audio(audio_array)
+    try:
+        transcript = transcribe_audio(audio_array)
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        raise HTTPException(500, f"Transcription failed: {e}")
 
     # Parse verse keys if provided
     page_keys = verse_keys.split(",") if verse_keys else None

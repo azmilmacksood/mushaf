@@ -141,6 +141,7 @@ export function useRecitationMode({
 
   const startWhisper = useCallback(async () => {
     try {
+      console.log('[Whisper] Starting recorder...');
       const recorder = new AudioChunkRecorder();
       await recorder.start();
       recorderRef.current = recorder;
@@ -148,16 +149,22 @@ export function useRecitationMode({
       setStatus('listening');
       setInterimText('');
       trackerRef.current.reset();
+      console.log('[Whisper] Recorder started, scheduling chunks every', whisperChunkSeconds, 's');
 
       // Send audio chunks periodically for transcription
       whisperIntervalRef.current = setInterval(async () => {
-        if (!isActiveRef.current || !recorderRef.current?.isRecording) return;
+        if (!isActiveRef.current || !recorderRef.current?.isRecording) {
+          console.log('[Whisper] Skipping: active=', isActiveRef.current, 'recording=', recorderRef.current?.isRecording);
+          return;
+        }
 
         const blob = recorderRef.current.getCurrentBlob();
+        console.log('[Whisper] Chunk blob size:', blob.size);
         if (blob.size < 1000) return; // too small
 
         setStatus('processing');
         try {
+          console.log('[Whisper] Sending to API...', whisperApiUrl);
           const result = await whisperTranscribeAndMatch(blob, {
             apiUrl: whisperApiUrl,
             verseKeys: verses.map(v => v.verseKey),
@@ -166,6 +173,7 @@ export function useRecitationMode({
 
           if (!isActiveRef.current) return;
 
+          console.log('[Whisper] Result:', result.transcript, 'matches:', result.matches.length);
           setInterimText(result.transcript);
           setStatus('listening');
 
@@ -176,11 +184,13 @@ export function useRecitationMode({
               processWhisperMatch(best.verse_key, best.confidence, idx);
             }
           }
-        } catch {
+        } catch (err) {
+          console.error('[Whisper] API error:', err);
           if (isActiveRef.current) setStatus('listening');
         }
       }, whisperChunkSeconds * 1000);
-    } catch {
+    } catch (err) {
+      console.error('[Whisper] Start error:', err);
       setStatus('error');
     }
   }, [whisperApiUrl, whisperChunkSeconds, verses, processWhisperMatch]);
