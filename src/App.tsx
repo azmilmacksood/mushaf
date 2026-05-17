@@ -39,15 +39,15 @@ function App() {
     return 360;
   });
 
-  // Detect tablet-landscape (wide + tall enough) vs phone-landscape (wide but short)
+  // Detect tablet-landscape (wide + tall enough + landscape) vs phone-landscape or portrait
   const [isTabletWide, setIsTabletWide] = useState(() =>
-    window.matchMedia('(min-width: 1024px) and (min-height: 600px)').matches
+    window.matchMedia('(min-width: 1024px) and (min-height: 600px) and (orientation: landscape)').matches
   );
   const [isDesktop, setIsDesktop] = useState(() =>
     window.matchMedia('(min-width: 1536px)').matches
   );
   useEffect(() => {
-    const mqTablet = window.matchMedia('(min-width: 1024px) and (min-height: 600px)');
+    const mqTablet = window.matchMedia('(min-width: 1024px) and (min-height: 600px) and (orientation: landscape)');
     const mqDesktop = window.matchMedia('(min-width: 1536px)');
     const onTablet = (e: MediaQueryListEvent) => setIsTabletWide(e.matches);
     const onDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
