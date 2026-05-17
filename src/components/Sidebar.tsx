@@ -2,7 +2,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
-import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -80,26 +79,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
     }
   }, []);
 
-  // Voice search
-  const speech = useSpeechRecognition({
-    onResult: (transcript) => {
-      setSearchQuery(transcript);
-      handleSearch(transcript);
-    },
-    pauseTimeout: 1500,
-  });
-
-  const toggleVoiceSearch = useCallback(() => {
-    if (speech.status === 'listening') {
-      speech.stop();
-    } else {
-      setSearchQuery('');
-      setSearchResults([]);
-      setSearchTotal(0);
-      speech.start();
-    }
-  }, [speech, handleSearch]);
-
   const handleSearchResultClick = useCallback(async (verseKey: string) => {
     try {
       const page = await fetchVersePageNumber(verseKey);
@@ -139,11 +118,10 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <div className="relative">
             <input
               type="text"
-              value={speech.status === 'listening' ? speech.interimText : searchQuery}
+              value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
-              placeholder={speech.status === 'listening' ? 'Listening…' : 'Search Quran…'}
-              readOnly={speech.status === 'listening'}
+              placeholder="Search Quran…"
               className="w-full text-sm rounded-xl pl-9 pr-8 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
@@ -156,24 +134,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
                   <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-                </svg>
-              </button>
-            )}
-            {speech.status !== 'unsupported' && (
-              <button
-                onClick={toggleVoiceSearch}
-                className={[
-                  'absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-                  speech.status === 'listening'
-                    ? 'text-red-500 animate-pulse'
-                    : 'text-gray-400 hover:text-emerald-600',
-                ].join(' ')}
-                title={speech.status === 'listening' ? 'Stop listening' : 'Voice search (Arabic)'}
-                aria-label={speech.status === 'listening' ? 'Stop listening' : 'Voice search'}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                  <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
-                  <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
                 </svg>
               </button>
             )}

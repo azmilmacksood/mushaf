@@ -131,19 +131,7 @@ function App() {
   // Effective active verse: whichever player is currently active
   const effectiveActiveVerseKey = chapterAudio.activeVerseKey ?? audio.activeVerseKey;
 
-  // Tajweed highlighting toggle
-  const [tajweedEnabled, setTajweedEnabled] = useState(() => {
-    try { return localStorage.getItem('quran-tajweed') === '1'; } catch { return false; }
-  });
-  const handleTajweedToggle = useCallback(() => {
-    setTajweedEnabled(prev => {
-      const next = !prev;
-      try { localStorage.setItem('quran-tajweed', next ? '1' : '0'); } catch { /* ignore */ }
-      return next;
-    });
-  }, []);
-
-  // Recitation mode (live speech recognition → verse navigation)
+  // Recitationmode (live speech recognition → verse navigation)
   const handleRecitationVerseMatch = useCallback((verseKey: string) => {
     setSelectedVerseKey(verseKey);
     // Auto-advance page if needed
@@ -353,16 +341,11 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
           inline={panelInline}
-          tajweedEnabled={tajweedEnabled}
-          onTajweedToggle={handleTajweedToggle}
           recitationStatus={recitation.status}
           recitationMatch={recitation.currentMatch}
           recitationInterimText={recitation.interimText}
-          recitationEngine={recitation.engine}
-          whisperAvailable={recitation.whisperAvailable}
           onRecitationStart={recitation.start}
           onRecitationStop={recitation.stop}
-          onRecitationEngineChange={recitation.setEngine}
         />
       </div>
 

@@ -4,8 +4,7 @@ import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/qu
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import { AiChat } from './AiChat';
-import { TajweedText, TajweedLegend } from './TajweedText';
-import type { RecitationStatus, RecitationEngine } from '../hooks/useRecitationMode';
+import type { RecitationStatus } from '../hooks/useRecitationMode';
 import type { VerseMatch } from '../utils/verseMatcher';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
@@ -40,17 +39,12 @@ interface RightPanelProps {
   onTabShown?: () => void;
   aiTier?: string;
   inline?: boolean;
-  // Tajweed & Recitation props
-  tajweedEnabled?: boolean;
-  onTajweedToggle?: () => void;
+  // Recitation props
   recitationStatus?: RecitationStatus;
   recitationMatch?: VerseMatch | null;
   recitationInterimText?: string;
-  recitationEngine?: RecitationEngine;
-  whisperAvailable?: boolean;
   onRecitationStart?: () => void;
   onRecitationStop?: () => void;
-  onRecitationEngineChange?: (engine: RecitationEngine) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -99,16 +93,11 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
-  tajweedEnabled = false,
-  onTajweedToggle,
   recitationStatus = 'idle',
   recitationMatch,
   recitationInterimText,
-  recitationEngine = 'browser',
-  whisperAvailable = false,
   onRecitationStart,
   onRecitationStop,
-  onRecitationEngineChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -551,20 +540,6 @@ export function RightPanel({
               >
                 WBW
               </button>
-              {onTajweedToggle && (
-                <button
-                  onClick={onTajweedToggle}
-                  className={[
-                    'text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
-                    tajweedEnabled
-                      ? 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-400'
-                      : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-orange-50',
-                  ].join(' ')}
-                  title="Toggle Tajweed color highlighting"
-                >
-                  تجويد
-                </button>
-              )}
               {onRecitationStart && (
                 <>
                 <button
@@ -586,25 +561,6 @@ export function RightPanel({
                   </svg>
                   {recitationStatus === 'processing' ? '…' : recitationStatus === 'listening' ? 'Stop' : recitationStatus === 'loading-model' ? '⏳' : 'Recite'}
                 </button>
-                {onRecitationEngineChange && (
-                  <button
-                    onClick={() => {
-                      const engines: RecitationEngine[] = ['browser', 'local-whisper', ...(whisperAvailable ? ['whisper' as const] : [])];
-                      const idx = engines.indexOf(recitationEngine ?? 'browser');
-                      onRecitationEngineChange(engines[(idx + 1) % engines.length]);
-                    }}
-                    className={[
-                      'flex items-center gap-1 text-[10px] font-medium px-1.5 h-7 rounded-lg transition-colors',
-                      recitationStatus === 'listening' || recitationStatus === 'processing' || recitationStatus === 'loading-model'
-                        ? 'bg-gray-100 dark:bg-stone-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
-                        : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/30',
-                    ].join(' ')}
-                    title={`Engine: ${recitationEngine === 'local-whisper' ? 'In-Browser Whisper' : recitationEngine === 'whisper' ? 'Whisper API' : 'Browser STT'}. Click to switch.`}
-                    disabled={recitationStatus === 'listening' || recitationStatus === 'processing' || recitationStatus === 'loading-model'}
-                  >
-                    {recitationEngine === 'local-whisper' ? '🧠' : recitationEngine === 'whisper' ? '🤖' : '🌐'}
-                  </button>
-                )}
                 </>
               )}
             </div>
@@ -675,11 +631,9 @@ export function RightPanel({
               setNote={setNote}
               hasNote={hasNote}
               wordByWord={wordByWord}
-              tajweedEnabled={tajweedEnabled}
               recitationStatus={recitationStatus}
               recitationMatch={recitationMatch}
               recitationInterimText={recitationInterimText}
-              recitationEngine={recitationEngine}
             />
           )}
         </div>
@@ -708,11 +662,9 @@ function UnifiedVerseList({
   setNote,
   hasNote,
   wordByWord,
-  tajweedEnabled = false,
   recitationStatus,
   recitationMatch,
   recitationInterimText,
-  recitationEngine = 'browser',
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -729,11 +681,9 @@ function UnifiedVerseList({
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
   wordByWord: boolean;
-  tajweedEnabled?: boolean;
   recitationStatus?: RecitationStatus;
   recitationMatch?: VerseMatch | null;
   recitationInterimText?: string;
-  recitationEngine?: RecitationEngine;
 }) {
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
@@ -878,7 +828,7 @@ function UnifiedVerseList({
               {recitationStatus === 'loading-model' ? 'Loading Whisper model…' : recitationStatus === 'processing' ? 'Processing…' : 'Recitation Mode Active'}
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400">
-              {recitationEngine === 'local-whisper' ? '🧠 In-Browser' : recitationEngine === 'whisper' ? '🤖 Whisper AI' : '🌐 Browser'}
+              🧠 In-Browser
             </span>
             {recitationMatch && (
               <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400">
@@ -892,18 +842,6 @@ function UnifiedVerseList({
             </p>
           )}
         </div>
-      )}
-
-      {/* Tajweed legend (collapsible) */}
-      {tajweedEnabled && (
-        <details className="rounded-xl bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800">
-          <summary className="px-3 py-2 text-xs font-medium text-orange-700 dark:text-orange-400 cursor-pointer select-none">
-            Tajweed Color Legend
-          </summary>
-          <div className="px-3 pb-2">
-            <TajweedLegend compact />
-          </div>
-        </details>
       )}
 
       {displayVerses.map((v) => {
@@ -1026,27 +964,19 @@ function UnifiedVerseList({
               </div>
             </div>
 
-            {/* Arabic text — word-by-word or plain (with optional Tajweed highlighting) */}
+            {/* Arabic text — word-by-word or plain */}
             {wordByWord && v.words && v.words.length > 0 ? (
               <div className="flex flex-wrap gap-x-3 gap-y-2 mb-2 justify-center" dir="rtl">
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
-                    <TajweedText
-                      text={w.textUthmani}
-                      enabled={tajweedEnabled}
-                      className="font-arabic text-[1em] text-gray-800 dark:text-gray-200"
-                    />
+                    <span className="font-arabic text-[1em] text-gray-800 dark:text-gray-200" dir="rtl">{w.textUthmani}</span>
                     <span className="text-[0.5625em] text-emerald-600 dark:text-emerald-400 leading-tight">{w.transliteration}</span>
                     <span className="text-[0.5625em] text-gray-500 dark:text-gray-400 leading-tight">{w.translation}</span>
                   </span>
                 ))}
               </div>
             ) : (
-              <TajweedText
-                text={v.textUthmani}
-                enabled={tajweedEnabled}
-                className="font-arabic text-[1em] leading-loose text-gray-800 dark:text-gray-200 mb-2 break-words overflow-hidden block"
-              />
+              <span className="font-arabic text-[1em] leading-loose text-gray-800 dark:text-gray-200 mb-2 break-words overflow-hidden block" dir="rtl">{v.textUthmani}</span>
             )}
 
             {/* Resource name label */}
