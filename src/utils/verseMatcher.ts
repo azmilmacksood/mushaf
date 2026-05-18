@@ -26,7 +26,7 @@ export function levenshteinSimilarity(a: string, b: string): number {
 
 /**
  * Match a transcript segment against a set of verses.
- * Only searches forward from `startIndex` to respect sequential recitation.
+ * Uses multiple strategies: direct match, substring containment, and partial start match.
  *
  * @param transcript - Raw speech-to-text output (Arabic, no diacritics)
  * @param verses - The verse list to search against
@@ -42,7 +42,7 @@ export function matchVerseToTranscript(
   threshold = 0.55,
 ): VerseMatch | null {
   const normalizedTranscript = normalizeArabic(transcript);
-  if (!normalizedTranscript) return null;
+  if (!normalizedTranscript || normalizedTranscript.length < 3) return null;
 
   const endIndex = Math.min(verses.length, startIndex + lookahead);
   let bestMatch: VerseMatch | null = null;
@@ -52,16 +52,30 @@ export function matchVerseToTranscript(
     if (!verse.textUthmani) continue;
 
     const normalizedVerse = normalizeArabic(verse.textUthmani);
+    if (!normalizedVerse) continue;
 
-    // Full verse comparison
+    // Strategy 1: Full verse comparison (works when transcript ≈ full verse)
     const fullSim = levenshteinSimilarity(normalizedTranscript, normalizedVerse);
 
-    // Also try partial matching — the user may be mid-verse
-    // Compare transcript against the beginning of the verse
-    const verseStart = normalizedVerse.slice(0, normalizedTranscript.length + 10);
-    const partialSim = levenshteinSimilarity(normalizedTranscript, verseStart);
+    // Strategy 2: Partial match — compare transcript to verse start
+    // (user is mid-verse, has only recited the beginning)
+    const verseStart = normalizedVerse.slice(0, normalizedTranscript.length + 5);
+    const partialStartSim = levenshteinSimilarity(normalizedTranscript, verseStart);
 
-    const confidence = Math.max(fullSim, partialSim);
+    // Strategy 3: Substring containment — check if transcript is contained within verse
+    // Use a sliding window over the verse to find best local alignment
+    let substringBestSim = 0;
+    if (normalizedTranscript.length < normalizedVerse.length) {
+      const windowSize = normalizedTranscript.length + 5;
+      const step = Math.max(1, Math.floor(normalizedTranscript.length / 4));
+      for (let j = 0; j <= normalizedVerse.length - normalizedTranscript.length + 5; j += step) {
+        const window = normalizedVerse.slice(j, j + windowSize);
+        const localSim = levenshteinSimilarity(normalizedTranscript, window);
+        if (localSim > substringBestSim) substringBestSim = localSim;
+      }
+    }
+
+    const confidence = Math.max(fullSim, partialStartSim, substringBestSim);
 
     if (confidence >= threshold && (!bestMatch || confidence > bestMatch.confidence)) {
       bestMatch = {
@@ -76,7 +90,9 @@ export function matchVerseToTranscript(
 }
 
 /**
- * Sliding window matcher that accumulates transcript text and tracks progress.
+ * Sliding window matcher that tracks progress through verses.
+ * Tries matching each new transcript segment directly, and also
+ * accumulated text from the current verse attempt.
  */
 export class RecitationTracker {
   private accumulatedText = '';
@@ -84,7 +100,7 @@ export class RecitationTracker {
   private verses: PageVerse[] = [];
   private threshold: number;
 
-  constructor(verses: PageVerse[], threshold = 0.55) {
+  constructor(verses: PageVerse[], threshold = 0.30) {
     this.verses = verses;
     this.threshold = threshold;
   }
@@ -98,25 +114,41 @@ export class RecitationTracker {
 
   /** Process a new transcript segment from speech recognition */
   processTranscript(newText: string): VerseMatch | null {
-    this.accumulatedText += ' ' + newText;
-
-    // Keep a sliding window of the last ~200 characters
-    if (this.accumulatedText.length > 200) {
-      this.accumulatedText = this.accumulatedText.slice(-200);
-    }
-
-    const match = matchVerseToTranscript(
-      this.accumulatedText.trim(),
+    // Strategy A: Try matching the new segment alone (fresh utterance = one verse)
+    const directMatch = matchVerseToTranscript(
+      newText,
       this.verses,
       this.currentVerseIndex,
-      8, // lookahead
+      8,
       this.threshold,
     );
 
-    if (match && match.verseIndex > this.currentVerseIndex) {
-      // Advance the cursor — user has moved to the next verse
-      this.currentVerseIndex = match.verseIndex;
-      this.accumulatedText = ''; // reset accumulation for next verse
+    // Strategy B: Try accumulated text (user reciting across multiple utterances)
+    this.accumulatedText = (this.accumulatedText + ' ' + newText).trim();
+    // Keep accumulated text short — max ~120 chars to avoid dilution
+    if (this.accumulatedText.length > 120) {
+      this.accumulatedText = this.accumulatedText.slice(-120);
+    }
+
+    const accMatch = matchVerseToTranscript(
+      this.accumulatedText,
+      this.verses,
+      this.currentVerseIndex,
+      8,
+      this.threshold,
+    );
+
+    // Pick the better match
+    const match = (directMatch && accMatch)
+      ? (directMatch.confidence >= accMatch.confidence ? directMatch : accMatch)
+      : (directMatch || accMatch);
+
+    if (match && match.verseIndex >= this.currentVerseIndex) {
+      // Advance the cursor if user moved to next verse
+      if (match.verseIndex > this.currentVerseIndex) {
+        this.currentVerseIndex = match.verseIndex;
+        this.accumulatedText = ''; // reset for next verse
+      }
     }
 
     return match;

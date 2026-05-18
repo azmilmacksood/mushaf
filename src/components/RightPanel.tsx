@@ -42,7 +42,8 @@ interface RightPanelProps {
   // Recitation props
   recitationStatus?: RecitationStatus;
   recitationMatch?: VerseMatch | null;
-  recitationInterimText?: string;
+  recitationLastTranscript?: string;
+  recitationLogs?: string[];
   onRecitationStart?: () => void;
   onRecitationStop?: () => void;
 }
@@ -95,7 +96,8 @@ export function RightPanel({
   inline = false,
   recitationStatus = 'idle',
   recitationMatch,
-  recitationInterimText,
+  recitationLastTranscript,
+  recitationLogs,
   onRecitationStart,
   onRecitationStop,
 }: RightPanelProps) {
@@ -633,7 +635,8 @@ export function RightPanel({
               wordByWord={wordByWord}
               recitationStatus={recitationStatus}
               recitationMatch={recitationMatch}
-              recitationInterimText={recitationInterimText}
+              recitationLogs={recitationLogs}
+              recitationLastTranscript={recitationLastTranscript}
             />
           )}
         </div>
@@ -664,7 +667,8 @@ function UnifiedVerseList({
   wordByWord,
   recitationStatus,
   recitationMatch,
-  recitationInterimText,
+  recitationLogs,
+  recitationLastTranscript,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -683,9 +687,11 @@ function UnifiedVerseList({
   wordByWord: boolean;
   recitationStatus?: RecitationStatus;
   recitationMatch?: VerseMatch | null;
-  recitationInterimText?: string;
-}) {
+  recitationLogs?: string[];
+  recitationLastTranscript?: string;
+}){
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const logEndRef = useRef<HTMLDivElement>(null);
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
   const [tafsirLoading, setTafsirLoading] = useState<Set<string>>(new Set());
   const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set());
@@ -695,6 +701,11 @@ function UnifiedVerseList({
       verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [selectedVerseKey]);
+
+  // Auto-scroll log pane
+  useEffect(() => {
+    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [recitationLogs]);
 
   const isArabicTafsir = useMemo(
     () => resource.kind === 'tafsir' && FAMOUS_TAFSIRS.find((t) => t.id === resource.id)?.languageName === 'arabic',
@@ -836,10 +847,30 @@ function UnifiedVerseList({
               </span>
             )}
           </div>
-          {recitationInterimText && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-arabic truncate" dir="rtl">
-              {recitationInterimText}
+          {recitationLastTranscript && (
+            <p className="text-sm text-gray-700 dark:text-gray-200 font-arabic leading-relaxed" dir="rtl">
+              {recitationLastTranscript}
             </p>
+          )}
+          {/* Debug log stream */}
+          {recitationLogs && recitationLogs.length > 0 && (
+            <div className="mt-2 max-h-48 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-green-400">
+              {recitationLogs.map((log, i) => (
+                <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
+              ))}
+              <div ref={logEndRef} />
+            </div>
+          )}
+        </div>
+      )}
+      {recitationStatus === 'error' && (
+        <div className="rounded-xl p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-800">
+          {recitationLogs && recitationLogs.length > 0 && (
+            <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-red-400">
+              {recitationLogs.map((log, i) => (
+                <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
+              ))}
+            </div>
           )}
         </div>
       )}

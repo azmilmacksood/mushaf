@@ -42,28 +42,47 @@ export class WhisperLocalClient {
 
   /** Initialize the worker and start loading the model */
   async load(): Promise<void> {
-    if (this.worker) return;
-    if (this.status === 'loading') return;
+    console.log('[WhisperClient] load() called, status:', this.status, 'worker:', !!this.worker);
+    if (this.status === 'ready' && this.worker) {
+      console.log('[WhisperClient] Already ready, returning');
+      return;
+    }
+    if (this.status === 'loading') {
+      console.log('[WhisperClient] Already loading, returning');
+      return;
+    }
+
+    // Dispose previous failed worker so we can retry
+    if (this.worker) {
+      console.log('[WhisperClient] Disposing previous failed worker');
+      this.worker.terminate();
+      this.worker = null;
+    }
 
     this.notifyStatus('loading', 'Starting worker…');
 
     return new Promise<void>((resolve, reject) => {
+      console.log('[WhisperClient] Creating new Worker...');
       this.worker = new Worker(
         new URL('../workers/whisperWorker.ts', import.meta.url),
         { type: 'module' }
       );
+      console.log('[WhisperClient] Worker created');
 
       let resolved = false;
 
       this.worker.onmessage = (e: MessageEvent) => {
         const msg = e.data;
+        console.log('[WhisperClient] Worker message:', JSON.stringify(msg).slice(0, 200));
 
         if (msg.type === 'status') {
           this.notifyStatus(msg.status, msg.message, msg.progress);
           if (msg.status === 'ready' && !resolved) {
+            console.log('[WhisperClient] Model ready!');
             resolved = true;
             resolve();
           } else if (msg.status === 'error' && !resolved) {
+            console.error('[WhisperClient] Model load error from worker:', msg.message);
             resolved = true;
             reject(new Error(msg.message));
           }
@@ -84,6 +103,7 @@ export class WhisperLocalClient {
       };
 
       this.worker.onerror = (err) => {
+        console.error('[WhisperClient] Worker onerror:', err.message, err);
         this.notifyStatus('error', err.message);
         if (!resolved) {
           resolved = true;
@@ -91,6 +111,7 @@ export class WhisperLocalClient {
         }
       };
 
+      console.log('[WhisperClient] Posting load message to worker');
       this.worker.postMessage({ type: 'load' });
     });
   }

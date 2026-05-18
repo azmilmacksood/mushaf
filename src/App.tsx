@@ -343,7 +343,8 @@ function App() {
           inline={panelInline}
           recitationStatus={recitation.status}
           recitationMatch={recitation.currentMatch}
-          recitationInterimText={recitation.interimText}
+          recitationLastTranscript={recitation.lastTranscript}
+          recitationLogs={recitation.logs}
           onRecitationStart={recitation.start}
           onRecitationStop={recitation.stop}
         />

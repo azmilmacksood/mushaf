@@ -1,6 +1,6 @@
 /**
  * Web Worker for running Whisper inference in-browser via @huggingface/transformers.
- * Runs the whisper-base model (quantized) using ONNX (WebGPU → WASM fallback).
+ * Runs the Tarteel Quran-finetuned Whisper model using ONNX (WebGPU → WASM fallback).
  */
 
 import {
@@ -15,7 +15,7 @@ env.allowLocalModels = false;
 let pipe: AutomaticSpeechRecognitionPipeline | null = null;
 let loading = false;
 
-const MODEL_ID = 'onnx-community/whisper-base';
+const MODEL_ID = 'eventhorizon0/tarteel-ai-onnx-whisper-base-ar-quran';
 
 type WorkerMessage =
   | { type: 'load' }
@@ -26,50 +26,65 @@ async function loadModel() {
   if (loading) return;
   loading = true;
 
-  self.postMessage({ type: 'status', status: 'loading', message: 'Downloading Whisper model (~74MB)…' });
+  self.postMessage({ type: 'status', status: 'loading', message: 'Downloading Whisper model…' });
 
-  try {
-    pipe = await pipeline('automatic-speech-recognition', MODEL_ID, {
-      dtype: 'q8',
-      device: 'webgpu',
-      progress_callback: (progress: { status: string; progress?: number; file?: string }) => {
-        if (progress.status === 'progress' && progress.progress != null) {
-          self.postMessage({
-            type: 'status',
-            status: 'loading',
-            message: `Downloading: ${Math.round(progress.progress)}%`,
-            progress: progress.progress,
-          });
-        }
-      },
-    });
-    self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded' });
-  } catch {
-    // WebGPU not available — fallback to WASM
-    try {
-      self.postMessage({ type: 'status', status: 'loading', message: 'WebGPU unavailable, using WASM…' });
-      pipe = await pipeline('automatic-speech-recognition', MODEL_ID, {
-        dtype: 'q8',
-        device: 'wasm',
-        progress_callback: (progress: { status: string; progress?: number }) => {
-          if (progress.status === 'progress' && progress.progress != null) {
-            self.postMessage({
-              type: 'status',
-              status: 'loading',
-              message: `Downloading: ${Math.round(progress.progress)}%`,
-              progress: progress.progress,
-            });
-          }
-        },
-      });
-      self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded (WASM)' });
-    } catch (wasmErr) {
+  const progressCallback = (progress: { status: string; progress?: number }) => {
+    if (progress.status === 'progress' && progress.progress != null) {
       self.postMessage({
         type: 'status',
-        status: 'error',
-        message: `Failed to load model: ${wasmErr instanceof Error ? wasmErr.message : String(wasmErr)}`,
+        status: 'loading',
+        message: `Downloading: ${Math.round(progress.progress)}%`,
+        progress: progress.progress,
       });
     }
+  };
+
+  try {
+    // Check WebGPU availability before attempting it
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const gpu = (navigator as any).gpu;
+    let hasWebGPU = false;
+    if (gpu) {
+      try {
+        const adapter = await gpu.requestAdapter();
+        hasWebGPU = !!adapter;
+        console.log('[WhisperWorker] WebGPU adapter:', hasWebGPU ? 'available' : 'not available');
+      } catch {
+        console.log('[WhisperWorker] WebGPU requestAdapter failed');
+      }
+    } else {
+      console.log('[WhisperWorker] navigator.gpu not available');
+    }
+
+    if (hasWebGPU) {
+      console.log('[WhisperWorker] Loading with WebGPU (q8)...');
+      self.postMessage({ type: 'status', status: 'loading', message: 'Loading model (WebGPU)…' });
+      pipe = await pipeline('automatic-speech-recognition', MODEL_ID, {
+        dtype: 'q8',
+        device: 'webgpu',
+        subfolder: 'onnx',
+        progress_callback: progressCallback,
+      });
+      console.log('[WhisperWorker] Loaded with WebGPU');
+      self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded (WebGPU)' });
+    } else {
+      console.log('[WhisperWorker] Loading with WASM (fp32)...');
+      self.postMessage({ type: 'status', status: 'loading', message: 'Loading model (WASM)…' });
+      pipe = await pipeline('automatic-speech-recognition', MODEL_ID, {
+        dtype: 'fp32',
+        subfolder: 'onnx',
+        progress_callback: progressCallback,
+      });
+      console.log('[WhisperWorker] Loaded with WASM');
+      self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded (WASM)' });
+    }
+  } catch (err) {
+    console.error('[WhisperWorker] Load failed:', err);
+    self.postMessage({
+      type: 'status',
+      status: 'error',
+      message: `Failed to load model: ${err instanceof Error ? err.message : String(err)}`,
+    });
   } finally {
     loading = false;
   }
@@ -82,12 +97,14 @@ async function transcribe(audio: Float32Array, sampleRate: number, id: string) {
   }
 
   try {
+    // Audio arrives via postMessage transfer — ensure it's a proper Float32Array
+    const audioData = audio instanceof Float32Array ? audio : new Float32Array(audio);
+    console.log(`[WhisperWorker] Transcribing ${audioData.length} samples at ${sampleRate}Hz`);
+
     const start = performance.now();
-    const result = await pipe(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      { raw: audio, sampling_rate: sampleRate } as any,
-      { language: 'ar', task: 'transcribe' },
-    );
+    const result = await pipe(audioData, {
+      sampling_rate: sampleRate,
+    });
     const elapsed = Math.round(performance.now() - start);
 
     const text = Array.isArray(result) ? result.map(r => r.text).join(' ') : result.text;
