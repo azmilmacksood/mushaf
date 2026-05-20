@@ -59,11 +59,13 @@ export function MushafViewer({
 
   const isZoomed = zoom > 1 || browserZoomed;
 
-  // Touch pinch-to-zoom (for Capacitor / WKWebView where native pinch is disabled)
+  // Touch pinch-to-zoom (for all mobile — handles cases where native pinch is unreliable)
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartZoom = useRef(1);
+  const isMobile = 'ontouchstart' in window;
 
   useEffect(() => {
+    if (!isMobile) return; // Only on touch devices
     const el = containerRef.current;
     if (!el) return;
 
@@ -103,7 +105,7 @@ export function MushafViewer({
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
     };
-  }, [zoom]);
+  }, [zoom, isMobile]);
 
   // Reset zoom when page changes
   useEffect(() => {

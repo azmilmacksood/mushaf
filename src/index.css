@@ -25,8 +25,9 @@ html, body, #root {
   overflow: hidden;
 }
 
-/* Capacitor iOS: fixed positioning ensures layout updates on rotation */
-@supports (-webkit-touch-callout: none) {
+/* Mobile: fixed positioning ensures layout updates on rotation */
+html.capacitor #root,
+@media (hover: none) and (pointer: coarse) {
   #root {
     position: fixed;
     inset: 0;
