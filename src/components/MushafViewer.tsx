@@ -62,6 +62,7 @@ export function MushafViewer({
   // Touch pinch-to-zoom (for all mobile — handles cases where native pinch is unreliable)
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartZoom = useRef(1);
+  const wasPinching = useRef(false);
   const isMobile = 'ontouchstart' in window;
 
   useEffect(() => {
@@ -77,6 +78,7 @@ export function MushafViewer({
         e.preventDefault();
         pinchStartDist.current = getDistance(e.touches[0], e.touches[1]);
         pinchStartZoom.current = zoom;
+        wasPinching.current = true;
       }
     };
 
@@ -200,12 +202,20 @@ export function MushafViewer({
 
   // Touch swipe for page navigation
   const onTouchStart = useCallback((e: React.TouchEvent) => {
-    if (isZoomed) return;
+    if (isZoomed || e.touches.length > 1) return;
+    // Skip if this touch-start immediately follows a pinch
+    if (wasPinching.current) return;
     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }, [isZoomed]);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
     lastTouchTime.current = Date.now();
+    // If a pinch just ended, clear the flag and skip swipe detection
+    if (wasPinching.current) {
+      wasPinching.current = false;
+      touchStartRef.current = null;
+      return;
+    }
     if (!touchStartRef.current) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
