@@ -320,10 +320,7 @@ export function RightPanel({
           />
         )}
         {/* Header */}
-        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 flex items-center justify-between shrink-0">
-          <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">
-            Learn
-          </h2>
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 flex items-center justify-end shrink-0">
           <div className="flex items-center gap-1">
             {/* Fullscreen toggle (desktop only) */}
             <button
