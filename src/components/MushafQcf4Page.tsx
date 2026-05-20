@@ -66,6 +66,7 @@ interface MushafQcf4PageProps {
   pageNumber: number;
   activeVerseKey: string | null;
   selectedVerseKey: string | null;
+  verseGlowActive?: boolean;
   interactionsEnabled?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onVerseSelect?: (verseKey: string) => void;
@@ -76,6 +77,7 @@ export function MushafQcf4Page({
   pageNumber,
   activeVerseKey,
   selectedVerseKey,
+  verseGlowActive = false,
   interactionsEnabled = true,
   getBookmarkColor,
   onVerseSelect,
@@ -124,7 +126,7 @@ export function MushafQcf4Page({
     return () => { cancelled = true; };
   }, [pageNumber]);
 
-  const highlightKey = activeVerseKey || selectedVerseKey;
+  const highlightKey = activeVerseKey || (verseGlowActive ? selectedVerseKey : null);
 
   const handleWordClick = useCallback((verseKey: string | undefined) => {
     if (verseKey && onVerseSelect) {

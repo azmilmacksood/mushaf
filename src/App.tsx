@@ -80,12 +80,14 @@ function App() {
 
   // Selected verse (via word click) — auto-clears after 3s
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
+  const [verseGlowActive, setVerseGlowActive] = useState(false);
   const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectVerse = useCallback((key: string | null) => {
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
+    setVerseGlowActive(!!key);
     if (key) {
-      selectedVerseTimer.current = setTimeout(() => setSelectedVerseKey(null), 3000);
+      selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
     }
   }, []);
 
@@ -245,6 +247,7 @@ function App() {
             fullscreen={true}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
+            verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
             getBookmarkColor={getBookmarkColor}
@@ -292,6 +295,7 @@ function App() {
             fullscreen={false}
             activeVerseKey={effectiveActiveVerseKey}
             selectedVerseKey={selectedVerseKey}
+            verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
             getBookmarkColor={getBookmarkColor}
