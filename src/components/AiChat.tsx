@@ -201,6 +201,11 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       ];
 
   const tierInfo = AI_TIER_INFO[tier as AiTier] ?? AI_TIER_INFO.quick;
+  const modeLabel = tier === 'quick'
+    ? `${tierInfo.label} mode`
+    : remainingScholar != null
+      ? `${tierInfo.label} mode (${remainingScholar} ${remainingScholar === 1 ? 'response' : 'responses'} left)`
+      : `${tierInfo.label} mode`;
 
   return (
     <div className="flex flex-col h-full">
@@ -210,18 +215,18 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
             Context: Verse {verseKey}
           </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{tierInfo.label} mode</p>
+          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
         </div>
       ) : surahName ? (
         <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
           <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
             Context: Surah {surahName}
           </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{tierInfo.label} mode</p>
+          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
         </div>
       ) : (
         <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50">
-          <p className="text-[10px] text-gray-500 dark:text-gray-400">{tierInfo.label} mode</p>
+          <p className="text-[10px] text-gray-500 dark:text-gray-400">{modeLabel}</p>
         </div>
       )}
 
