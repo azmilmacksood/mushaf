@@ -45,6 +45,13 @@ export function MushafViewer({
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [labelsActive, setLabelsActive] = useState(false);
+  const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showLabels = useCallback(() => {
+    setLabelsActive(true);
+    if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+  }, []);
   const [browserZoomed, setBrowserZoomed] = useState(false);
 
   // Detect browser/PWA pinch-zoom
@@ -239,10 +246,10 @@ export function MushafViewer({
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const target = e.target as HTMLElement;
       if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
-        setLabelsActive(v => !v);
+        showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection]);
+  }, [goPrev, goNext, swipeDirection, showLabels]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -283,10 +290,10 @@ export function MushafViewer({
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const target = e.target as HTMLElement;
       if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
-        setLabelsActive(v => !v);
+        showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection]);
+  }, [goPrev, goNext, swipeDirection, showLabels]);
 
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -327,7 +334,7 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.('surah'); setLabelsActive(false); }
+            if (labelsActive) { onToggleSidebar?.('surah'); }
           }}
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
@@ -347,7 +354,7 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.('juz'); setLabelsActive(false); }
+            if (labelsActive) { onToggleSidebar?.('juz'); }
           }}
           className={[
             'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
