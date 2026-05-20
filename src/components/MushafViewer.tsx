@@ -59,6 +59,52 @@ export function MushafViewer({
 
   const isZoomed = zoom > 1 || browserZoomed;
 
+  // Touch pinch-to-zoom (for Capacitor / WKWebView where native pinch is disabled)
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartZoom = useRef(1);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const getDistance = (t1: Touch, t2: Touch) =>
+      Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        pinchStartDist.current = getDistance(e.touches[0], e.touches[1]);
+        pinchStartZoom.current = zoom;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStartDist.current != null) {
+        e.preventDefault();
+        const dist = getDistance(e.touches[0], e.touches[1]);
+        const scale = dist / pinchStartDist.current;
+        const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinchStartZoom.current * scale));
+        setZoom(newZoom);
+        if (newZoom === 1) setPanOffset({ x: 0, y: 0 });
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinchStartDist.current = null;
+      }
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: false });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [zoom]);
+
   // Reset zoom when page changes
   useEffect(() => {
     setZoom(1);
@@ -251,7 +297,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : 'touch-pinch-zoom'}`}
+      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : ''}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}

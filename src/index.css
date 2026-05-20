@@ -25,6 +25,15 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* Capacitor iOS: fixed positioning ensures layout updates on rotation */
+@supports (-webkit-touch-callout: none) {
+  #root {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+}
+
 body {
   font-family: system-ui, sans-serif;
   overscroll-behavior-y: none;
