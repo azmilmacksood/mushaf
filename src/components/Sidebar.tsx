@@ -127,7 +127,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         }}
       >
         {/* Close button (mobile full-screen) */}
-        <div className={`${inline ? 'hidden' : ''} flex justify-end px-3 pt-2 shrink-0`}>
+        <div className={`${inline ? 'hidden' : ''} flex justify-end px-3 pt-2 capacitor:pt-0 shrink-0`}>
           <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 rounded-full hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -135,7 +135,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           </button>
         </div>
         {/* Search bar */}
-        <div className={`px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] ${inline ? '' : 'pt-2'} pb-2.5 shrink-0`}>
+        <div className={`px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] ${inline ? '' : 'pt-2 capacitor:pt-0'} pb-2.5 capacitor:pb-1.5 shrink-0`}>
           <div className="relative">
             <input
               type="text"
