@@ -32,22 +32,19 @@ export const POPULAR_RECITERS = [
   { id: 12, name: 'Sheikh Mahmoud Khalil al-Husary (Muallim)' },
 ];
 
-export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; description: string; limit: string }> = {
+export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; limit: string }> = {
   quick: {
     label: 'Quick',
-    icon: '⚡',
     description: 'Fast, concise answers',
     limit: 'Unlimited',
   },
   scholar: {
     label: 'Scholar',
-    icon: '📖',
     description: 'Strictly classical tafsir sources',
     limit: '10/day',
   },
   research: {
     label: 'Research',
-    icon: '🔬',
     description: 'Detailed, wide-ranging scholarly responses',
     limit: '10/day',
   },
