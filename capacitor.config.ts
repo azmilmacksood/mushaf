@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Mushaf Al-Qari',
   webDir: 'dist',
   ios: {
-    contentInset: 'automatic',
+    contentInset: 'never',
     preferredContentMode: 'mobile',
     scheme: 'Mushaf Al-Qari',
   },

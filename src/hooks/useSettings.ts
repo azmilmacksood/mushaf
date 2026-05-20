@@ -46,7 +46,7 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; descrip
     limit: '10/day',
   },
   research: {
-    label: 'Open Research',
+    label: 'Research',
     icon: '🔬',
     description: 'Detailed, wide-ranging scholarly responses',
     limit: '10/day',

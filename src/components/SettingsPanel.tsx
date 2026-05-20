@@ -93,7 +93,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
           {/* AI Tier selection */}
           <section>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              AI Response Quality
+              AI Mode
             </label>
             <div className="space-y-2">
               {(Object.keys(AI_TIER_INFO) as AiTier[]).map(tier => {
