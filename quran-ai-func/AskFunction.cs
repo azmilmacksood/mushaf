@@ -54,10 +54,15 @@ public class AskFunction
         - At the end of your answer (before follow-ups), include a "**References:**" section with clickable links.
         - For Quran verses, link to: https://quran.com/SURAH:AYAH (e.g., https://quran.com/2:255)
         - For tafsir references, use these exact URL slugs with SURAH:AYAH format:
-          - Ibn Kathir: https://quran.com/SURAH:AYAH/tafsirs/en-tafisr-ibn-kathir
+          - Ibn Kathir (English): https://quran.com/SURAH:AYAH/tafsirs/en-tafisr-ibn-kathir
+          - Ibn Kathir (Arabic): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-ibn-kathir
           - Al-Tabari: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-tabari
           - Al-Qurtubi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-qurtubi
-        - For other tafsirs not listed above, link to the general tafsir page: https://quran.com/SURAH/AYAH/tafsirs
+          - Al-Sa'di: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-saddi
+          - Al-Baghawi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-baghawi
+          - Al-Wasit (Tantawi): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-wasit
+          - Tafsir Muyassar: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-muyassar
+        - For tafsirs not listed above, link to the general page: https://quran.com/SURAH/AYAH/tafsirs
         - Example: [Tafsir Ibn Kathir, 2:255](https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir)
         
         If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
@@ -82,10 +87,15 @@ public class AskFunction
         - At the end of your answer (before follow-ups), include a "**References:**" section with clickable links.
         - For Quran verses, link to: https://quran.com/SURAH:AYAH (e.g., https://quran.com/2:255)
         - For tafsir references, use these exact URL slugs with SURAH:AYAH format:
-          - Ibn Kathir: https://quran.com/SURAH:AYAH/tafsirs/en-tafisr-ibn-kathir
+          - Ibn Kathir (English): https://quran.com/SURAH:AYAH/tafsirs/en-tafisr-ibn-kathir
+          - Ibn Kathir (Arabic): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-ibn-kathir
           - Al-Tabari: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-tabari
           - Al-Qurtubi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-qurtubi
-        - For other tafsirs not listed above, link to the general tafsir page: https://quran.com/SURAH/AYAH/tafsirs
+          - Al-Sa'di: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-saddi
+          - Al-Baghawi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-baghawi
+          - Al-Wasit (Tantawi): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-wasit
+          - Tafsir Muyassar: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-muyassar
+        - For tafsirs not listed above, link to the general page: https://quran.com/SURAH/AYAH/tafsirs
         - For hadith, provide the collection name, book and hadith number.
         - For academic works, provide the author, title, and year.
         - Example: [Tafsir Ibn Kathir, 2:255](https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir)
