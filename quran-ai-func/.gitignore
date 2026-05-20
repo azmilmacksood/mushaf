@@ -264,4 +264,3 @@ __pycache__/
 *.pyc
 deploy.zip
 publish/
-output/
