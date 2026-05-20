@@ -39,7 +39,7 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; 
     limit: 'Unlimited',
   },
   scholar: {
-    label: 'Scholar',
+    label: 'Strict',
     description: 'Strictly classical tafsir sources',
     limit: '10/day',
   },
