@@ -5,6 +5,12 @@ import { getCachedResponse, setCachedResponse } from '../utils/aiCache';
 
 const Markdown = lazy(() => import('react-markdown'));
 
+const mdComponents = {
+  a: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-600 dark:text-emerald-400 underline" {...props}>{children}</a>
+  ),
+};
+
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 
 const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
@@ -31,6 +37,7 @@ interface AiChatProps {
   translation?: string;
   surahName?: string;
   tier?: string;
+  onOpenSettings?: () => void;
 }
 
 interface ChatMessage {
@@ -39,7 +46,7 @@ interface ChatMessage {
   tier?: string;
 }
 
-export function AiChat({ verseKey, verseText, translation, surahName, tier = 'quick' }: AiChatProps) {
+export function AiChat({ verseKey, verseText, translation, surahName, tier = 'quick', onOpenSettings }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -200,13 +207,17 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     <div className="flex flex-col h-full">
       {/* Tier & context indicator */}
       <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50 flex items-center justify-between gap-2">
-        <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-          <span>{tierInfo.icon}</span>
-          <span className="font-medium">{tierInfo.label}</span>
+        <button
+          onClick={onOpenSettings}
+          className="text-xs font-medium px-2.5 py-1 rounded-md bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm hover:shadow-md hover:ring-1 hover:ring-emerald-400/50 transition-all flex items-center gap-1"
+          title="Change AI mode"
+        >
+          <span>{tierInfo.label}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3 h-3 opacity-60"><path fillRule="evenodd" d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" /></svg>
           {actualTier && actualTier !== tier && (
-            <span className="text-amber-600 dark:text-amber-400">(downgraded)</span>
+            <span className="text-amber-600 dark:text-amber-400 text-[10px]">(downgraded)</span>
           )}
-        </span>
+        </button>
         {remainingScholar != null && (tier === 'scholar' || tier === 'research') && (
           <span className="text-[10px] text-gray-400 dark:text-gray-500">
             {remainingScholar} {remainingScholar === 1 ? 'response' : 'responses'} left today
@@ -260,7 +271,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
-          <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown>{msg.content}</Markdown></Suspense></div>
+          <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown components={mdComponents}>{msg.content}</Markdown></Suspense></div>
           {msg.role === 'assistant' && (
             <div className="flex gap-1 mt-2 border-t border-gray-200/50 dark:border-stone-600/50 pt-1.5">
               <button
@@ -296,7 +307,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           <div
             className="max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200"
           >
-            <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{typingText}</span>}><Markdown>{typingText}</Markdown></Suspense></div>
+            <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{typingText}</span>}><Markdown components={mdComponents}>{typingText}</Markdown></Suspense></div>
           </div>
         )}
         {followUps.length > 0 && !loading && !isTyping && (

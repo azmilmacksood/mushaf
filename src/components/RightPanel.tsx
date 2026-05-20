@@ -36,6 +36,7 @@ interface RightPanelProps {
   requestedTab?: Tab | null;
   onTabShown?: () => void;
   aiTier?: string;
+  onOpenSettings?: () => void;
   inline?: boolean;
 }
 
@@ -84,6 +85,7 @@ export function RightPanel({
   requestedTab,
   onTabShown,
   aiTier,
+  onOpenSettings,
   inline = false,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
@@ -559,6 +561,7 @@ export function RightPanel({
                   translation={verses.find(v => v.verseKey === vk)?.translation}
                   surahName={surah?.englishName}
                   tier={aiTier}
+                  onOpenSettings={onOpenSettings}
                 />
               );
             })()

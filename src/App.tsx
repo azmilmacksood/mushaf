@@ -325,6 +325,7 @@ function App() {
           requestedTab={requestedTab}
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
+          onOpenSettings={() => setSettingsOpen(true)}
           inline={panelInline}
         />
       </div>
