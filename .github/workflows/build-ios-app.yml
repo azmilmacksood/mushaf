@@ -11,13 +11,6 @@ on:
         options:
           - development
           - release
-  push:
-    branches: [main]
-    paths:
-      - 'quran-app/src/**'
-      - 'quran-app/ios/**'
-      - 'quran-app/capacitor.config.ts'
-      - 'quran-app/package.json'
 
 jobs:
   build-ios:
