@@ -45,7 +45,7 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; 
   },
   research: {
     label: 'Research',
-    description: 'Detailed, wide-ranging scholarly responses',
+    description: 'Detailed, wide-ranging responses',
     limit: '10/day',
   },
 };
