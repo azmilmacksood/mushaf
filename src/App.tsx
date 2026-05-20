@@ -122,7 +122,7 @@ function App() {
   }, []);
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
-  const audio = useVerseAudioPlayer(verses, handlePageEnd);
+  const audio = useVerseAudioPlayer(verses, handlePageEnd, activeSurah?.englishName, settings.reciterName);
   const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
   const verseNotes = useVerseNotes();
 
