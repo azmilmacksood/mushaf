@@ -227,6 +227,11 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                 {(Object.keys(AI_TIER_INFO) as AiTier[]).map(t => {
                   const info = AI_TIER_INFO[t];
                   const selected = tier === t;
+                  const limit = t === 'quick'
+                    ? 'Unlimited'
+                    : remainingScholar != null
+                      ? `${remainingScholar} left today`
+                      : '10/day';
                   return (
                     <button
                       key={t}
@@ -238,7 +243,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                           : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-stone-600',
                       ].join(' ')}
                     >
-                      <div className="font-medium">{info.label}</div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">{info.label}</span>
+                        <span className="text-[10px] text-gray-400 dark:text-gray-500">{limit}</span>
+                      </div>
                       <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">{info.description}</div>
                     </button>
                   );
