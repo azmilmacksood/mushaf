@@ -319,49 +319,11 @@ export function RightPanel({
             title="Drag to resize panel"
           />
         )}
-        {/* Header with tabs inline */}
-        <div className="px-4 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-1 flex items-center justify-between shrink-0">
-          {/* Tabs inline in header */}
-          <div className="flex p-0.5 bg-gray-100 dark:bg-stone-700/50 dark:border dark:border-stone-600 rounded-lg">
-            <button
-              onClick={() => setTab('verses')}
-              className={[
-                'px-3 py-1.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-                tab === 'verses'
-                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400',
-              ].join(' ')}
-            >
-              Translation
-            </button>
-            <button
-              onClick={() => setTab('bookmarks')}
-              className={[
-                'px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-                tab === 'bookmarks'
-                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400',
-              ].join(' ')}
-            >
-              Bookmarks
-              {bookmarks.length > 0 && (
-                <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">
-                  {bookmarks.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setTab('ai')}
-              className={[
-                'px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-                tab === 'ai'
-                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400',
-              ].join(' ')}
-            >
-              <span className="text-emerald-500">✦</span> AI
-            </button>
-          </div>
+        {/* Header */}
+        <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between shrink-0">
+          <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">
+            {tab === 'verses' ? 'Translation' : 'Bookmarks'}
+          </h2>
           <div className="flex items-center gap-1">
             {/* Fullscreen toggle (desktop only) */}
             <button
@@ -385,6 +347,48 @@ export function RightPanel({
               </svg>
             </button>
           </div>
+        </div>
+
+        {/* Tabs — pill style */}
+        <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-700/50 dark:border dark:border-stone-600 rounded-lg shrink-0">
+          <button
+            onClick={() => setTab('verses')}
+            className={[
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              tab === 'verses'
+                ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            Translation
+          </button>
+          <button
+            onClick={() => setTab('bookmarks')}
+            className={[
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              tab === 'bookmarks'
+                ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            Bookmarks
+            {bookmarks.length > 0 && (
+              <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">
+                {bookmarks.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setTab('ai')}
+            className={[
+              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              tab === 'ai'
+                ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
+                : 'text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            <span className="text-emerald-500">✦</span> AI
+          </button>
         </div>
 
         {/* Quick navigation: Surah + Verse */}
