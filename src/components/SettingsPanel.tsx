@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
-import type { AppSettings, AiTier, SwipeDirection } from '../hooks/useSettings';
+import { POPULAR_RECITERS } from '../hooks/useSettings';
+import type { AppSettings, SwipeDirection } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -90,50 +90,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </div>
           </section>
 
-          {/* AI Tier selection */}
-          <section>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              AI Mode
-            </label>
-            <div className="space-y-2">
-              {(Object.keys(AI_TIER_INFO) as AiTier[]).map(tier => {
-                const info = AI_TIER_INFO[tier];
-                const selected = settings.aiTier === tier;
-                return (
-                  <button
-                    key={tier}
-                    onClick={() => onUpdate({ aiTier: tier })}
-                    className={[
-                      'w-full flex items-start gap-3 p-3 rounded-xl border-2 transition-all text-left',
-                      selected
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                        : 'border-gray-200 dark:border-stone-600 hover:border-gray-300 dark:hover:border-stone-500',
-                    ].join(' ')}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className={[
-                          'text-sm font-semibold',
-                          selected ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-800 dark:text-gray-200'
-                        ].join(' ')}>
-                          {info.label}
-                        </span>
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400">
-                          {info.limit}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{info.description}</p>
-                    </div>
-                    {selected && (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         </div>
 
         {/* Footer */}

@@ -238,7 +238,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                           : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-stone-600',
                       ].join(' ')}
                     >
-                      <div className="font-medium">{info.icon} {info.label}</div>
+                      <div className="font-medium">{info.label}</div>
                       <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">{info.description}</div>
                     </button>
                   );
