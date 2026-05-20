@@ -1,6 +1,9 @@
 name: Build Quran Android App
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       build_type:
@@ -15,6 +18,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      IS_RELEASE: ${{ github.event_name == 'push' || env.IS_RELEASE == 'true' }}
     defaults:
       run:
         working-directory: quran-app
@@ -46,12 +51,12 @@ jobs:
 
       # Development build (debug APK)
       - name: Build debug APK
-        if: inputs.build_type != 'release'
+        if: env.IS_RELEASE != 'true'
         working-directory: quran-app/android
         run: ./gradlew assembleDebug
 
       - name: Upload debug APK
-        if: inputs.build_type != 'release'
+        if: env.IS_RELEASE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: al-qari-debug.apk
@@ -60,11 +65,11 @@ jobs:
 
       # Release build (signed AAB for Play Store)
       - name: Decode keystore
-        if: inputs.build_type == 'release'
+        if: env.IS_RELEASE == 'true'
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
 
       - name: Build release AAB
-        if: inputs.build_type == 'release'
+        if: env.IS_RELEASE == 'true'
         working-directory: quran-app/android
         env:
           KEYSTORE_FILE: release.keystore
@@ -79,7 +84,7 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Upload release AAB
-        if: inputs.build_type == 'release'
+        if: env.IS_RELEASE == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: al-qari-release.aab
@@ -87,5 +92,5 @@ jobs:
           retention-days: 14
 
       - name: Clean up keystore
-        if: always() && inputs.build_type == 'release'
+        if: always() && env.IS_RELEASE == 'true'
         run: rm -f android/app/release.keystore
