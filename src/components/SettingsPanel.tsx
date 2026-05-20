@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { POPULAR_RECITERS } from '../hooks/useSettings';
-import type { AppSettings, SwipeDirection } from '../hooks/useSettings';
+import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
+import type { AppSettings, SwipeDirection, AiTier } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -88,6 +88,37 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 );
               })}
             </div>
+          </section>
+
+          {/* AI Mode */}
+          <section>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              AI Mode
+            </label>
+            <div className="flex gap-2">
+              {(Object.keys(AI_TIER_INFO) as AiTier[]).map(t => {
+                const info = AI_TIER_INFO[t];
+                const selected = settings.aiTier === t;
+                return (
+                  <button
+                    key={t}
+                    onClick={() => onUpdate({ aiTier: t })}
+                    className={[
+                      'flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                      selected
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                        : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                    ].join(' ')}
+                  >
+                    <span className="font-semibold">{info.label}</span>
+                    <span className="text-[10px] opacity-70 mt-0.5">{info.limit}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+              {AI_TIER_INFO[settings.aiTier].description}
+            </p>
           </section>
 
         </div>
