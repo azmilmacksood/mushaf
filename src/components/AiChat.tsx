@@ -207,7 +207,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <span className="text-amber-600 dark:text-amber-400">(downgraded)</span>
           )}
         </span>
-        {remainingScholar != null && tier === 'scholar' && (
+        {remainingScholar != null && (tier === 'scholar' || tier === 'research') && (
           <span className="text-[10px] text-gray-400 dark:text-gray-500">
             {remainingScholar} {remainingScholar === 1 ? 'response' : 'responses'} left today
           </span>

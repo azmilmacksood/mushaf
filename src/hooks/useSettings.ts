@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-export type AiTier = 'quick' | 'scholar';
+export type AiTier = 'quick' | 'scholar' | 'research';
 export type SwipeDirection = 'horizontal' | 'vertical';
 
 export interface AppSettings {
@@ -42,7 +42,13 @@ export const AI_TIER_INFO: Record<AiTier, { label: string; icon: string; descrip
   scholar: {
     label: 'Scholar',
     icon: '📖',
-    description: 'Detailed, scholarly responses',
+    description: 'Strictly classical tafsir sources',
+    limit: '10/day',
+  },
+  research: {
+    label: 'Open Research',
+    icon: '🔬',
+    description: 'Detailed, wide-ranging scholarly responses',
     limit: '10/day',
   },
 };

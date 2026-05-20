@@ -20,6 +20,7 @@ public class AskFunction
     {
         ["quick"] = 1200,
         ["scholar"] = 4000,
+        ["research"] = 4000,
     };
 
     private const string SystemPrompt = """
@@ -39,6 +40,24 @@ public class AskFunction
         """;
 
     private const string ScholarSystemPrompt = """
+        You are a Quran assistant that strictly references classical tafsir sources only.
+        
+        STRICT RULES:
+        - ONLY cite and reference established classical tafsir works: Ibn Kathir, al-Tabari, al-Qurtubi, al-Razi, al-Baghawi, al-Sa'di, Ibn al-Jawzi, al-Zamakhshari, and similar recognized mufassirun.
+        - Do NOT generate opinions, speculations, or modern interpretations that are not found in these classical sources.
+        - If you do not know the answer from classical tafsir sources, clearly state: "I don't have information from classical tafsir sources on this specific question."
+        - Do NOT make up or fabricate any attribution to scholars.
+        - Always name the specific tafsir work and scholar when citing.
+        - Be honest about the limits of your knowledge.
+        
+        If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
+        However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
+        Cite Surah:Ayah references when relevant.
+        End with exactly 3 follow-up suggestions as direct Quran questions (not meta-questions like "Would you like to know...").
+        Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
+        """;
+
+    private const string ResearchSystemPrompt = """
         You are a deeply knowledgeable Quran scholar assistant. Provide thorough, detailed, and academically rigorous answers about Quranic verses, tafsir, Arabic linguistics, historical context, and Islamic scholarship.
         
         When answering:
@@ -113,7 +132,7 @@ public class AskFunction
 
         var messages = new List<ChatMessage>
         {
-            new SystemChatMessage(actualTier == "scholar" ? ScholarSystemPrompt : SystemPrompt)
+            new SystemChatMessage(actualTier == "research" ? ResearchSystemPrompt : actualTier == "scholar" ? ScholarSystemPrompt : SystemPrompt)
         };
 
         // Add verse context if provided
@@ -134,7 +153,7 @@ public class AskFunction
         if (askRequest.History != null)
         {
             // Limit history to control token usage (more for scholar)
-            var historyLimit = actualTier == "scholar" ? 10 : 6;
+            var historyLimit = (actualTier == "scholar" || actualTier == "research") ? 10 : 6;
             var recentHistory = askRequest.History.Length > historyLimit
                 ? askRequest.History[^historyLimit..]
                 : askRequest.History;

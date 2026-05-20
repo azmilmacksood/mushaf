@@ -43,7 +43,7 @@ builder.Services.AddSingleton<TierRateLimiter>();
 builder.Build().Run();
 
 /// <summary>
-/// Provides ChatClient instances keyed by tier name (quick / scholar).
+/// Provides ChatClient instances keyed by tier name (quick / scholar / research).
 /// </summary>
 public class ChatClientProvider
 {
@@ -55,6 +55,7 @@ public class ChatClientProvider
         {
             ["quick"] = quick,
             ["scholar"] = scholar,
+            ["research"] = scholar,
         };
     }
 
@@ -99,7 +100,7 @@ public class RateLimiter
 }
 
 /// <summary>
-/// Per-tier daily rate limiter. Tracks scholar usage per IP with midnight UTC reset.
+/// Per-tier daily rate limiter. Tracks scholar/research usage per IP with midnight UTC reset.
 /// </summary>
 public class TierRateLimiter
 {
@@ -119,11 +120,11 @@ public class TierRateLimiter
 
             var tier = requestedTier.ToLowerInvariant();
 
-            // Auto-downgrade if scholar limit exceeded
-            if (tier == "scholar" && usage.ScholarCount >= ScholarDailyLimit)
+            // Both scholar and research share the same daily limit
+            if ((tier == "scholar" || tier == "research") && usage.ScholarCount >= ScholarDailyLimit)
                 tier = "quick";
 
-            if (tier == "scholar")
+            if (tier == "scholar" || tier == "research")
                 usage.ScholarCount++;
 
             remainingScholar = Math.Max(0, ScholarDailyLimit - usage.ScholarCount);
