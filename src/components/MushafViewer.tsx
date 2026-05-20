@@ -336,15 +336,15 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.('surah'); }
+            onToggleSidebar?.('surah');
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? verseGlowActive
-                ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
-                : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
-              : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
+                ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+                : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
           ].join(' ')}
         >
           <span>{activeSurahName ?? ''}</span>
@@ -356,15 +356,15 @@ export function MushafViewer({
           data-corner-btn
           onClick={(e) => {
             e.stopPropagation();
-            if (labelsActive) { onToggleSidebar?.('juz'); }
+            onToggleSidebar?.('juz');
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer',
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? verseGlowActive
-                ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
-                : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40 active:scale-95'
-              : 'bg-transparent text-gray-500 dark:text-gray-400 pointer-events-none',
+                ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+                : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
           ].join(' ')}
         >
           <span>Juz {juzNumber}</span>
