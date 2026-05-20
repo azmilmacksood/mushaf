@@ -52,9 +52,9 @@ public class AskFunction
         
         REFERENCES:
         - At the end of your answer (before follow-ups), include a "**References:**" section with clickable links.
-        - For Quran verses, link to: https://quran.com/SURAH:AYAH (e.g., https://quran.com/2:255)
+        - For Quran verses, link to: https://quran.com/SURAH/AYAH (e.g., https://quran.com/2/255)
         - For tafsir works, provide the book name, volume and page number if known.
-        - Format: [Tafsir Ibn Kathir, Surah 2:255](https://quran.com/2:255/tafsirs)
+        - Format: [Tafsir Ibn Kathir, Surah 2:255](https://quran.com/2/255/tafsirs)
         
         If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
         However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
@@ -76,8 +76,8 @@ public class AskFunction
         
         REFERENCES:
         - At the end of your answer (before follow-ups), include a "**References:**" section with clickable links.
-        - For Quran verses, link to: https://quran.com/SURAH:AYAH (e.g., https://quran.com/2:255)
-        - For tafsir works, link to: https://quran.com/SURAH:AYAH/tafsirs
+        - For Quran verses, link to: https://quran.com/SURAH/AYAH (e.g., https://quran.com/2/255)
+        - For tafsir works, link to: https://quran.com/SURAH/AYAH/tafsirs
         - For hadith, provide the collection name, book and hadith number.
         - For academic works, provide the author, title, and year.
         
