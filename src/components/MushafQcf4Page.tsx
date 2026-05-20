@@ -298,8 +298,12 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, o
 
   const handleTouchEnd = useCallback(() => {
     cancelLongPress();
+    // Single tap on mobile selects verse (only if no long-press fired and finger didn't move)
+    if (!didLongPress.current && touchStartPos.current && isClickable && interactionsEnabled) {
+      onClick(word.verse_key);
+    }
     touchStartPos.current = null;
-  }, [cancelLongPress]);
+  }, [cancelLongPress, isClickable, interactionsEnabled, onClick, word.verse_key]);
 
   const lastClickTime = useRef(0);
 
@@ -342,8 +346,11 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, o
         padding: 0,
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : isHighlighted ? '#10b981' : undefined,
-        transition: 'color 0.15s',
+        color: bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : undefined,
+        backgroundColor: isHighlighted ? 'rgba(16, 185, 129, 0.2)' : undefined,
+        borderRadius: '3px',
+        boxShadow: isHighlighted ? '0 0 8px rgba(16, 185, 129, 0.4)' : undefined,
+        transition: 'background-color 0.3s, box-shadow 0.3s, color 0.15s',
         WebkitUserSelect: 'none',
         userSelect: 'none',
       }}

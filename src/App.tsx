@@ -78,8 +78,16 @@ function App() {
   const [translationId, setTranslationId] = useState(20);
   const reciterId = settings.reciterId;
 
-  // Selected verse (via word click)
+  // Selected verse (via word click) — auto-clears after 3s
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
+  const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectVerse = useCallback((key: string | null) => {
+    if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
+    setSelectedVerseKey(key);
+    if (key) {
+      selectedVerseTimer.current = setTimeout(() => setSelectedVerseKey(null), 3000);
+    }
+  }, []);
 
   // Resolve deep link once surahs are loaded
   const deepLinkResolved = useRef(false);
@@ -147,9 +155,10 @@ function App() {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
   }, [rightPanelWidth]);
 
-  // Sync selectedVerseKey when per-verse audio advances
+  // Sync selectedVerseKey when per-verse audio advances (no auto-clear during playback)
   useEffect(() => {
     if (audio.activeVerseKey) {
+      if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
       setSelectedVerseKey(audio.activeVerseKey);
     }
   }, [audio.activeVerseKey]);
@@ -240,7 +249,7 @@ function App() {
             swipeDirection={settings.swipeDirection}
             getBookmarkColor={getBookmarkColor}
             onPageChange={handleSelectPage}
-            onVerseSelect={setSelectedVerseKey}
+            onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
           />
@@ -288,7 +297,7 @@ function App() {
             getBookmarkColor={getBookmarkColor}
             isPwa={isPwa}
             onPageChange={handleSelectPage}
-            onVerseSelect={setSelectedVerseKey}
+            onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
@@ -312,7 +321,7 @@ function App() {
           onPlayFrom={audio.playFrom}
           onStop={audio.stop}
           onNavigateToPage={handleSelectPage}
-          onVerseSelect={setSelectedVerseKey}
+          onVerseSelect={selectVerse}
           fullscreen={rightPanelFullscreen}
           onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
           open={rightPanelOpen}
