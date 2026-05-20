@@ -325,7 +325,7 @@ function App() {
           requestedTab={requestedTab}
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onTierChange={(t) => updateSettings({ aiTier: t as import('./hooks/useSettings').AiTier })}
           inline={panelInline}
         />
       </div>
