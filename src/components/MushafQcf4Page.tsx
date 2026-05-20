@@ -302,10 +302,15 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, o
     cancelLongPress();
     // Single tap on mobile selects verse (only if no long-press fired and finger didn't move)
     if (!didLongPress.current && touchStartPos.current && isClickable && interactionsEnabled) {
-      onClick(word.verse_key);
+      if (isHighlighted) {
+        // Already glowing — open tafsir panel
+        onLongPress(word.verse_key);
+      } else {
+        onClick(word.verse_key);
+      }
     }
     touchStartPos.current = null;
-  }, [cancelLongPress, isClickable, interactionsEnabled, onClick, word.verse_key]);
+  }, [cancelLongPress, isClickable, interactionsEnabled, isHighlighted, onClick, onLongPress, word.verse_key]);
 
   const lastClickTime = useRef(0);
 
@@ -327,12 +332,17 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, o
       onLongPress(word.verse_key);
     } else {
       lastClickTime.current = now;
-      // Single click selects verse on desktop only
+      // Single click on desktop
       if (window.matchMedia('(pointer: fine)').matches) {
-        onClick(word.verse_key);
+        if (isHighlighted) {
+          // Already glowing — open tafsir panel
+          onLongPress(word.verse_key);
+        } else {
+          onClick(word.verse_key);
+        }
       }
     }
-  }, [isClickable, interactionsEnabled, word.verse_key, onClick, onLongPress]);
+  }, [isClickable, interactionsEnabled, isHighlighted, word.verse_key, onClick, onLongPress]);
 
   return (
     <span
