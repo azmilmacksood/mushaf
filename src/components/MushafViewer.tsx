@@ -450,7 +450,7 @@ export function MushafViewer({
         )}
         {/* Mushaf page — aspect ratio constrained on desktop, full width on mobile */}
         <div
-          className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full'} md:w-auto md:[aspect-ratio:3/5]`}
+          className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full md:w-auto md:[aspect-ratio:3/5]'}`}
           style={{
             flexShrink: 0,
             overflow: isPhoneLandscape ? 'visible' : 'hidden',
