@@ -370,6 +370,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, w
           : wordHighlight === 'amber' ? '#f59e0b'
           : wordHighlight === 'wrong' ? '#ef4444'
           : wordHighlight === 'upcoming' || wordHighlight === 'current' ? 'transparent'
+          : wordHighlight === 'revealed' ? undefined  // default text color (black/white)
           : isHighlighted ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,

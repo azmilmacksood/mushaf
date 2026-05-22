@@ -9,7 +9,7 @@ import { normalizeArabic } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient } from '../api/azureSpeech';
 
-export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber';
+export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber' | 'revealed';
 
 export interface WordByWordState {
   /** Whether recitation mode is active */
@@ -26,6 +26,8 @@ export interface WordByWordState {
   start: () => void;
   /** Stop recitation */
   stop: () => void;
+  /** Reveal all words in a verse (on verse click) */
+  revealVerse: (verseKey: string) => void;
   /** Whether Azure Speech is configured */
   isSupported: boolean;
 }
@@ -109,11 +111,9 @@ export function useWordByWordRecitation({
 
   /**
    * Process speech result and try to match against expected words.
-   * Supports:
-   * - Start reciting from any position on the page (auto-detect on first match)
-   * - Accuracy-based coloring (green ≥ threshold, amber ≥ 40%, red < 40%)
-   * - Never leaves words transparent when moving forward
-   * - Detects verse restart (user repeating from beginning or mid-verse)
+   * - Only the latest matched/mismatched word is colored (green/amber/red)
+   * - All prior recited words revert to 'revealed' (default text color)
+   * - Restart detection limited to current verse only
    */
   const processResult = useCallback((transcript: string, isFinal: boolean) => {
     const entries = wordEntriesRef.current;
@@ -131,39 +131,48 @@ export function useWordByWordRecitation({
     // On first match: scan entire page to find where user is starting
     if (!firstMatchDoneRef.current && isFinal) {
       const firstSpoken = spokenWords[0];
-      let bestIdx = -1;
-      let bestSim = 0;
       for (let i = 0; i < entries.length; i++) {
         const sim = levenshteinSimilarity(firstSpoken, entries[i].textNormalized);
-        if (sim >= threshold && sim > bestSim) {
-          bestIdx = i;
-          bestSim = sim;
-          break; // Take first match (sequential order)
+        if (sim >= threshold) {
+          if (i > 0) {
+            addLog(`  🎯 Starting from position ${i} — revealing words [0..${i - 1}]`);
+            for (let j = 0; j < i; j++) {
+              updateWordState(entries[j].key, 'revealed');
+            }
+          }
+          cursorRef.current = i;
+          setCurrentWordKey(entries[i].key);
+          updateWordState(entries[i].key, 'current');
+          break;
         }
-      }
-      if (bestIdx > 0) {
-        addLog(`  🎯 Starting from position ${bestIdx} — revealing words [0..${bestIdx - 1}]`);
-        // Reveal all words before the starting point
-        for (let j = 0; j < bestIdx; j++) {
-          updateWordState(entries[j].key, 'correct');
-        }
-        cursorRef.current = bestIdx;
-        setCurrentWordKey(entries[bestIdx].key);
-        updateWordState(entries[bestIdx].key, 'current');
       }
       firstMatchDoneRef.current = true;
     }
 
-    // Check if user is restarting from an earlier position
+    // Check if user is restarting — only within the current verse
     if (spokenWords.length >= 1 && cursorRef.current > 0 && firstMatchDoneRef.current) {
+      const currentEntry = entries[cursorRef.current];
+      const currentVerseKey = currentEntry?.verseKey;
       const firstSpoken = spokenWords[0];
-      for (let i = 0; i < cursorRef.current; i++) {
+
+      // Find the start of the current verse
+      let verseStart = cursorRef.current;
+      while (verseStart > 0 && entries[verseStart - 1].verseKey === currentVerseKey) {
+        verseStart--;
+      }
+
+      // Only check restart within current verse
+      for (let i = verseStart; i < cursorRef.current; i++) {
         const sim = levenshteinSimilarity(firstSpoken, entries[i].textNormalized);
         if (sim >= threshold) {
-          addLog(`  ↩ Restart detected at position ${i} ("${entries[i].textNormalized}")`);
-          // Reset everything from this position onward to upcoming
+          addLog(`  ↩ Restart within verse at position ${i}`);
+          // Reset from restart point onward to upcoming
           for (let j = i; j < entries.length; j++) {
-            updateWordState(entries[j].key, j === i ? 'current' : 'upcoming');
+            if (entries[j].verseKey === currentVerseKey) {
+              updateWordState(entries[j].key, j === i ? 'current' : 'upcoming');
+            } else {
+              break;
+            }
           }
           cursorRef.current = i;
           setCurrentWordKey(entries[i].key);
@@ -206,30 +215,30 @@ export function useWordByWordRecitation({
       addLog(`  "${spoken}" vs expected[${cursor}] "${expected.textNormalized}" → sim: ${(similarity * 100).toFixed(0)}%${combinedSim > 0 ? `, combined: ${(combinedSim * 100).toFixed(0)}%` : ''}${skipMatch >= 0 ? `, skip→[${skipMatch}]: ${(skipSim * 100).toFixed(0)}%` : ''}`);
 
       if (similarity >= threshold) {
-        // Good match
         addLog(`  ✓ MATCH (${(similarity * 100).toFixed(0)}%)`);
+        // Move previous colored word to revealed
+        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
         updateWordState(expected.key, 'correct');
         cursor++;
         matched = true;
       } else if (combinedSim >= threshold && cursor + 1 < entries.length) {
-        // Combined match (particle + noun)
         addLog(`  ✓ COMBINED MATCH (${(combinedSim * 100).toFixed(0)}%)`);
-        updateWordState(expected.key, 'correct');
+        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
+        updateWordState(expected.key, 'revealed');
         updateWordState(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
       } else if (skipMatch >= 0) {
-        // User skipped word(s) — mark skipped as amber/red based on accuracy
         addLog(`  ⏭ Skip: marking [${cursor}..${skipMatch - 1}] then matching [${skipMatch}]`);
+        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
         for (let s = cursor; s < skipMatch; s++) {
-          // Skipped words get red (they were missed entirely)
           updateWordState(entries[s].key, 'wrong');
         }
         updateWordState(entries[skipMatch].key, 'correct');
         cursor = skipMatch + 1;
         matched = true;
       } else if (isFinal) {
-        // Final result with low accuracy — mark and move on
+        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
         if (similarity >= 0.4) {
           addLog(`  ⚠ PARTIAL (${(similarity * 100).toFixed(0)}%) — amber`);
           updateWordState(expected.key, 'amber');
@@ -253,6 +262,8 @@ export function useWordByWordRecitation({
       lastProcessedRef.current = normalized;
 
       if (cursor >= entries.length) {
+        // Mark last word as revealed too
+        updateWordState(entries[cursor - 1].key, 'revealed');
         addLog('🎉 Page complete!');
         setStatusMessage('✓ Page complete!');
         onPageComplete?.();
@@ -279,6 +290,33 @@ export function useWordByWordRecitation({
     setStatusMessage('');
     setCurrentWordKey(null);
   }, [addLog, clearSilenceTimer]);
+
+  /** Reveal all words in a verse (e.g., when user clicks a verse) */
+  const revealVerse = useCallback((verseKey: string) => {
+    const entries = wordEntriesRef.current;
+    let advanced = false;
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].verseKey === verseKey) {
+        updateWordState(entries[i].key, 'revealed');
+        // Advance cursor past this verse
+        if (i >= cursorRef.current) {
+          advanced = true;
+        }
+      }
+    }
+    if (advanced) {
+      // Set cursor to start of next verse
+      const lastOfVerse = entries.findIndex((e, idx) => idx > cursorRef.current && e.verseKey !== verseKey);
+      if (lastOfVerse >= 0) {
+        cursorRef.current = lastOfVerse;
+        setCurrentWordKey(entries[lastOfVerse].key);
+        updateWordState(entries[lastOfVerse].key, 'current');
+      } else {
+        cursorRef.current = entries.length;
+      }
+    }
+    addLog(`👁 Revealed verse ${verseKey}`);
+  }, [updateWordState, addLog]);
 
   const resetSilenceTimer = useCallback(() => {
     clearSilenceTimer();
@@ -397,6 +435,7 @@ export function useWordByWordRecitation({
     statusMessage,
     start,
     stop,
+    revealVerse,
     isSupported,
     logs,
   };

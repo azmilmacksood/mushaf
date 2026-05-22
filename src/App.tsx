@@ -89,8 +89,12 @@ function App() {
     setVerseGlowActive(!!key);
     if (key) {
       selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
+      // During Hifz mode, reveal the clicked verse
+      if (wordByWord.active) {
+        wordByWord.revealVerse(key);
+      }
     }
-  }, []);
+  }, [wordByWord]);
 
   // Resolve deep link once surahs are loaded
   const deepLinkResolved = useRef(false);
