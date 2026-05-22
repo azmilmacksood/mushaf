@@ -12,6 +12,18 @@ import {
 // Disable local model check — always fetch from HuggingFace Hub
 env.allowLocalModels = false;
 
+// Detect Safari/iOS — needs single-threaded WASM (no SharedArrayBuffer without COOP/COEP)
+const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const needsSingleThread = isSafari || isIOS || !crossOriginIsolated;
+
+if (needsSingleThread) {
+  // Force single-threaded WASM — avoids SharedArrayBuffer requirement
+  // Access ort env through the transformers env.backends.onnx (set after first pipeline call)
+  // We set it via the onnxruntime-web import directly
+  console.log(`[WhisperWorker] Single-thread mode (Safari: ${isSafari}, iOS: ${isIOS}, crossOriginIsolated: ${crossOriginIsolated})`);
+}
+
 let pipe: AutomaticSpeechRecognitionPipeline | null = null;
 let loading = false;
 
@@ -26,9 +38,9 @@ async function loadModel() {
   if (loading) return;
   loading = true;
 
-  self.postMessage({ type: 'status', status: 'loading', message: 'Downloading Whisper model…' });
+  self.postMessage({ type: 'status', status: 'loading', message: 'Initializing…' });
 
-  const progressCallback = (progress: { status: string; progress?: number }) => {
+  const progressCallback = (progress: { status: string; progress?: number; file?: string }) => {
     if (progress.status === 'progress' && progress.progress != null) {
       self.postMessage({
         type: 'status',
@@ -36,15 +48,17 @@ async function loadModel() {
         message: `Downloading: ${Math.round(progress.progress)}%`,
         progress: progress.progress,
       });
+    } else if (progress.status === 'initiate') {
+      console.log('[WhisperWorker] Download started:', progress.file);
     }
   };
 
   try {
-    // Check WebGPU availability before attempting it
+    // Check WebGPU availability (not available in workers on Safari/iOS)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const gpu = (navigator as any).gpu;
     let hasWebGPU = false;
-    if (gpu) {
+    if (gpu && !isIOS && !isSafari) {
       try {
         const adapter = await gpu.requestAdapter();
         hasWebGPU = !!adapter;
@@ -53,7 +67,14 @@ async function loadModel() {
         console.log('[WhisperWorker] WebGPU requestAdapter failed');
       }
     } else {
-      console.log('[WhisperWorker] navigator.gpu not available');
+      console.log('[WhisperWorker] WebGPU skipped (Safari/iOS or not available)');
+    }
+
+    // Configure session options for single-threaded mode on Safari/iOS
+    const session_options: Record<string, unknown> = {};
+    if (needsSingleThread) {
+      session_options.executionProviders = ['wasm'];
+      console.log('[WhisperWorker] Forcing WASM execution provider (single-threaded)');
     }
 
     if (hasWebGPU) {
@@ -68,18 +89,23 @@ async function loadModel() {
       console.log('[WhisperWorker] Loaded with WebGPU');
       self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded (WebGPU)' });
     } else {
-      console.log('[WhisperWorker] Loading with WASM (fp32)...');
-      self.postMessage({ type: 'status', status: 'loading', message: 'Loading model (WASM)…' });
+      // Use q8 quantization for WASM too — much less memory (critical for iOS)
+      const dtype = 'q8';
+      console.log(`[WhisperWorker] Loading with WASM (${dtype}, threads: ${needsSingleThread ? 1 : 'auto'})...`);
+      self.postMessage({ type: 'status', status: 'loading', message: `Loading model (WASM, ${dtype})…` });
       pipe = await pipeline('automatic-speech-recognition', MODEL_ID, {
-        dtype: 'fp32',
+        dtype,
+        device: 'wasm',
         subfolder: 'onnx',
         progress_callback: progressCallback,
+        session_options: needsSingleThread ? { ...session_options, interOpNumThreads: 1, intraOpNumThreads: 1 } : undefined,
       });
       console.log('[WhisperWorker] Loaded with WASM');
-      self.postMessage({ type: 'status', status: 'ready', message: 'Model loaded (WASM)' });
+      self.postMessage({ type: 'status', status: 'ready', message: `Model loaded (WASM, ${dtype})` });
     }
   } catch (err) {
-    console.error('[WhisperWorker] Load failed:', err);
+    const errMsg = err instanceof Error ? `${err.message}\n${err.stack}` : String(err);
+    console.error('[WhisperWorker] Load failed:', errMsg);
     self.postMessage({
       type: 'status',
       status: 'error',
