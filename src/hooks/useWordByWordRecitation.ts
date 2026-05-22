@@ -11,7 +11,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { normalizeArabic } from '../utils/arabicNormalization';
+import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult } from '../api/azureSpeech';
 import { DeviceSpeechClient } from '../api/deviceSpeech';
@@ -36,7 +36,8 @@ interface WordEntry {
   key: string;         // "verseKey:position"
   verseKey: string;
   position: number;
-  textNormalized: string;
+  textNormalized: string;       // loose (hamza removed) — for fallback matching
+  textNormalizedStrict: string; // strict (hamza preserved) — primary matching
 }
 
 interface UseWordByWordOptions {
@@ -53,6 +54,28 @@ interface UseWordByWordOptions {
 const DEFAULT_THRESHOLD = 0.55;
 const STUCK_MIN_DURATION_MS = 800;
 const SILENCE_AUTO_STOP_MS = 30000;
+const RECOVERY_MISS_COUNT = 3;       // After N consecutive misses, attempt local re-anchor
+const FINAL_SPOKEN_WINDOW = 6;       // Max spoken words to use from final results
+const INTERIM_SPOKEN_WINDOW = 2;     // Max spoken words to use from interim results
+
+// ─── Muqattaʿat (disconnected letters) ──────────────────────────────────────
+// Written form → spoken forms (letter names as Azure STT might output)
+const MUQATTAAT: Record<string, string[]> = {
+  'الم': ['الف لام ميم', 'الف لم ميم'],
+  'المص': ['الف لام ميم صاد'],
+  'الر': ['الف لام را', 'الف لام را'],
+  'المر': ['الف لام ميم را'],
+  'كهيعص': ['كاف ها يا عين صاد'],
+  'طه': ['طا ها', 'طاها'],
+  'طسم': ['طا سين ميم'],
+  'طس': ['طا سين'],
+  'يس': ['يا سين', 'ياسين'],
+  'ص': ['صاد'],
+  'حم': ['حا ميم'],
+  'عسق': ['عين سين قاف'],
+  'ق': ['قاف'],
+  'ن': ['نون'],
+};
 
 // ─── Phonetic Equivalence Table ──────────────────────────────────────────────
 // Comprehensive Uthmani→modern Arabic mappings for Azure ar-SA STT.
@@ -180,6 +203,35 @@ function computeSimilarity(spoken: string, expected: string): number {
   return bestSim;
 }
 
+/**
+ * Two-tier similarity: try strict first, fall back to loose.
+ * Returns the best score from either tier.
+ */
+function computeTieredSimilarity(
+  spokenStrict: string,
+  spokenLoose: string,
+  entry: WordEntry,
+): number {
+  // Strict tier (hamza preserved)
+  const strictSim = computeSimilarity(spokenStrict, entry.textNormalizedStrict);
+  // Loose tier (hamza removed)
+  const looseSim = computeSimilarity(spokenLoose, entry.textNormalized);
+  return Math.max(strictSim, looseSim);
+}
+
+/**
+ * Check if spoken text matches a muqattaat entry.
+ */
+function checkMuqattaat(spokenFull: string, entry: WordEntry): boolean {
+  const muqForms = MUQATTAAT[entry.textNormalized] || MUQATTAAT[entry.textNormalizedStrict];
+  if (!muqForms) return false;
+  const spokenNorm = spokenFull.trim();
+  for (const form of muqForms) {
+    if (levenshteinSimilarity(spokenNorm, form) >= 0.75) return true;
+  }
+  return false;
+}
+
 // ─── Key Helper ──────────────────────────────────────────────────────────────
 
 export function getWordStateKey(verseKey: string, position: number): string {
@@ -212,6 +264,8 @@ export function useWordByWordRecitation({
   const firstMatchDoneRef = useRef(false);
   const stuckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const processingRef = useRef(false);   // serialization lock
+  const consecutiveMissesRef = useRef(0); // for recovery re-anchoring
+  const pageTransitionRef = useRef(false); // soft re-anchor after page change
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -230,6 +284,7 @@ export function useWordByWordRecitation({
         verseKey: w.verseKey,
         position: w.position,
         textNormalized: normalizeArabic(w.textUthmani),
+        textNormalizedStrict: normalizeArabicStrict(w.textUthmani),
       }));
   }, [words]);
 
@@ -239,29 +294,60 @@ export function useWordByWordRecitation({
    * Align spoken words against expected words starting at cursor.
    * STRICT SEQUENTIAL: only matches at the exact cursor position.
    * No skipping, no forward jumps — pure karaoke progression.
+   * 
+   * Uses two-tier matching: strict normalization first, loose as fallback.
+   * Combined match uses its own threshold based on combined length.
+   * Lenient fallback restricted to long words only.
    */
   const alignWindow = useCallback((
     spokenWords: string[],
+    spokenWordsStrict: string[],
     entries: WordEntry[],
     startCursor: number,
     isFinal: boolean,
+    fullSpokenText?: string,
   ): { newCursor: number; batch: Map<string, WordState>; matched: boolean } => {
     const batch = new Map<string, WordState>();
     let cursor = startCursor;
     let matched = false;
 
-    for (const spoken of spokenWords) {
+    for (let i = 0; i < spokenWords.length; i++) {
       if (cursor >= entries.length) break;
+      const spoken = spokenWords[i];
+      const spokenStrict = spokenWordsStrict[i] || spoken;
 
       const expected = entries[cursor];
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
-      const similarity = computeSimilarity(spoken, expected.textNormalized);
 
-      // Also check if spoken is a merged form of current + next (e.g., "ولم" = "و" + "لم")
+      // Check muqattaat (disconnected letters) first
+      if (fullSpokenText && checkMuqattaat(fullSpokenText, expected)) {
+        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+        batch.set(expected.key, 'correct');
+        cursor++;
+        matched = true;
+        continue;
+      }
+
+      // Two-tier similarity
+      const similarity = computeTieredSimilarity(spokenStrict, spoken, expected);
+
+      // Combined match: spoken = current + next merged (e.g., "ولم" = "و" + "لم")
       let combinedSim = 0;
       if (cursor + 1 < entries.length) {
-        const combined = expected.textNormalized + entries[cursor + 1].textNormalized;
-        combinedSim = computeSimilarity(spoken, combined);
+        const combinedLoose = expected.textNormalized + entries[cursor + 1].textNormalized;
+        const combinedStrict = expected.textNormalizedStrict + entries[cursor + 1].textNormalizedStrict;
+        const combinedThreshold = getThreshold(combinedLoose, threshold); // Fix #9: use combined length
+        const sim1 = computeSimilarity(spoken, combinedLoose);
+        const sim2 = computeSimilarity(spokenStrict, combinedStrict);
+        combinedSim = Math.max(sim1, sim2);
+        if (combinedSim >= combinedThreshold && cursor + 1 < entries.length) {
+          if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+          batch.set(expected.key, 'correct');
+          batch.set(entries[cursor + 1].key, 'correct');
+          cursor += 2;
+          matched = true;
+          continue;
+        }
       }
 
       if (similarity >= dynThreshold) {
@@ -269,15 +355,8 @@ export function useWordByWordRecitation({
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
-      } else if (combinedSim >= dynThreshold && cursor + 1 < entries.length) {
-        // Spoken word merges current + next (particle merging like "ولم")
-        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
-        batch.set(expected.key, 'correct');
-        batch.set(entries[cursor + 1].key, 'correct');
-        cursor += 2;
-        matched = true;
-      } else if (isFinal && similarity >= 0.40) {
-        // Lenient match on final only
+      } else if (isFinal && expected.textNormalized.length >= 5 && similarity >= Math.max(0.50, dynThreshold - 0.10)) {
+        // Fix #2: Lenient fallback restricted to long words (≥5 chars)
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         cursor++;
@@ -305,25 +384,32 @@ export function useWordByWordRecitation({
 
     try {
       const { text, isFinal } = result;
-      const normalized = normalizeArabic(text);
-      if (!normalized) return;
+      const normalizedLoose = normalizeArabic(text);
+      const normalizedStrict = normalizeArabicStrict(text);
+      if (!normalizedLoose) return;
 
-      const spokenWords = normalized.split(/\s+/).filter(w => w.length > 0);
-      if (spokenWords.length === 0) return;
+      const spokenWordsLoose = normalizedLoose.split(/\s+/).filter(w => w.length > 0);
+      const spokenWordsStrict = normalizedStrict.split(/\s+/).filter(w => w.length > 0);
+      if (spokenWordsLoose.length === 0) return;
 
       // Only log finals (interims logged only on match/stuck to reduce noise)
-      if (isFinal) addLog(`✓ [${spokenWords.length}w] "${text}"`);
+      if (isFinal) addLog(`✓ [${spokenWordsLoose.length}w] "${text}"`);
 
-      // ── Phase 1: Initial anchoring ──
-      if (!firstMatchDoneRef.current) {
+      // ── Phase 1: Initial anchoring (or soft re-anchor after page transition) ──
+      if (!firstMatchDoneRef.current || pageTransitionRef.current) {
+        const isPageTransition = pageTransitionRef.current;
         let bestPos = -1;
 
+        // For page transitions, prefer position 0 but allow scanning
+        const scanStart = 0;
+        const scanEnd = entries.length;
+
         // 3-word anchor (most reliable)
-        if (spokenWords.length >= 3) {
-          for (let i = 0; i <= entries.length - 3; i++) {
-            const s1 = computeSimilarity(spokenWords[0], entries[i].textNormalized);
-            const s2 = computeSimilarity(spokenWords[1], entries[i + 1].textNormalized);
-            const s3 = computeSimilarity(spokenWords[2], entries[i + 2].textNormalized);
+        if (spokenWordsLoose.length >= 3) {
+          for (let i = scanStart; i <= scanEnd - 3; i++) {
+            const s1 = computeTieredSimilarity(spokenWordsStrict[0], spokenWordsLoose[0], entries[i]);
+            const s2 = computeTieredSimilarity(spokenWordsStrict[1], spokenWordsLoose[1], entries[i + 1]);
+            const s3 = computeTieredSimilarity(spokenWordsStrict[2], spokenWordsLoose[2], entries[i + 2]);
             if (s1 >= getThreshold(entries[i].textNormalized, threshold) &&
                 s2 >= getThreshold(entries[i + 1].textNormalized, threshold) &&
                 s3 >= getThreshold(entries[i + 2].textNormalized, threshold)) {
@@ -334,10 +420,10 @@ export function useWordByWordRecitation({
         }
 
         // 2-word fallback
-        if (bestPos < 0 && spokenWords.length >= 2) {
-          for (let i = 0; i <= entries.length - 2; i++) {
-            const s1 = computeSimilarity(spokenWords[0], entries[i].textNormalized);
-            const s2 = computeSimilarity(spokenWords[1], entries[i + 1].textNormalized);
+        if (bestPos < 0 && spokenWordsLoose.length >= 2) {
+          for (let i = scanStart; i <= scanEnd - 2; i++) {
+            const s1 = computeTieredSimilarity(spokenWordsStrict[0], spokenWordsLoose[0], entries[i]);
+            const s2 = computeTieredSimilarity(spokenWordsStrict[1], spokenWordsLoose[1], entries[i + 1]);
             if (s1 >= getThreshold(entries[i].textNormalized, threshold) &&
                 s2 >= getThreshold(entries[i + 1].textNormalized, threshold)) {
               bestPos = i;
@@ -347,10 +433,10 @@ export function useWordByWordRecitation({
         }
 
         // Single long word (5+ chars)
-        if (bestPos < 0 && spokenWords[0].length >= 5) {
-          for (let i = 0; i < entries.length; i++) {
+        if (bestPos < 0 && spokenWordsLoose[0].length >= 5) {
+          for (let i = scanStart; i < scanEnd; i++) {
             if (entries[i].textNormalized.length >= 5) {
-              const sim = computeSimilarity(spokenWords[0], entries[i].textNormalized);
+              const sim = computeTieredSimilarity(spokenWordsStrict[0], spokenWordsLoose[0], entries[i]);
               if (sim >= 0.80) {
                 bestPos = i;
                 break;
@@ -361,8 +447,9 @@ export function useWordByWordRecitation({
 
         if (bestPos < 0) return;
 
-        addLog(`  🎯 Anchored at position ${bestPos}`);
-        const { newCursor, batch } = alignWindow(spokenWords, entries, bestPos, isFinal);
+        addLog(`  🎯 ${isPageTransition ? 'Re-anchored' : 'Anchored'} at position ${bestPos}`);
+        pageTransitionRef.current = false;
+        const { newCursor, batch } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal, normalizedLoose);
 
         // Reveal everything before anchor
         for (let j = 0; j < bestPos; j++) {
@@ -381,6 +468,7 @@ export function useWordByWordRecitation({
         confirmedCursorRef.current = isFinal ? newCursor : bestPos;
         tentativeCursorRef.current = newCursor;
         firstMatchDoneRef.current = true;
+        consecutiveMissesRef.current = 0;
 
         if (newCursor < entries.length) {
           setCurrentWordKey(entries[newCursor].key);
@@ -393,15 +481,24 @@ export function useWordByWordRecitation({
       }
 
       // ── Phase 2: Sliding window alignment ──
-      // Use the furthest cursor position as base (tentative may be ahead of confirmed)
-      const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
+      // Fix #1: Use confirmed cursor for finals, tentative only for interims
+      const baseCursor = isFinal
+        ? confirmedCursorRef.current
+        : Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
       if (baseCursor >= entries.length) return;
 
-      // Align only the last 2 spoken words (speech frontier) — prevents false jumps
-      const spokenWindow = spokenWords.slice(-2);
-      const { newCursor, batch, matched } = alignWindow(spokenWindow, entries, baseCursor, isFinal);
+      // Fix #4: Use longer window for finals, shorter for interims
+      const windowSize = isFinal ? FINAL_SPOKEN_WINDOW : INTERIM_SPOKEN_WINDOW;
+      const spokenWindowLoose = spokenWordsLoose.slice(-windowSize);
+      const spokenWindowStrict = spokenWordsStrict.slice(-windowSize);
+
+      const { newCursor, batch, matched } = alignWindow(
+        spokenWindowLoose, spokenWindowStrict, entries, baseCursor, isFinal, normalizedLoose
+      );
 
       if (matched) {
+        consecutiveMissesRef.current = 0; // Reset miss counter
+
         if (newCursor < entries.length) {
           batch.set(entries[newCursor].key, 'current');
         }
@@ -435,19 +532,79 @@ export function useWordByWordRecitation({
           setStatusMessage('✓ Page complete!');
           onPageComplete?.();
         }
-      } else if (isFinal && !stuckTimerRef.current) {
-        // Stuck: no match on final
-        const stuckKey = entries[baseCursor]?.key;
-        if (stuckKey) {
-          setWordStates(prev => {
-            const next = new Map(prev);
-            next.set(stuckKey, 'stuck');
-            return next;
-          });
-          addLog(`  ⚠ stuck — blinking word [${baseCursor}]`);
-          stuckTimerRef.current = setTimeout(() => {
-            stuckTimerRef.current = null;
-          }, STUCK_MIN_DURATION_MS);
+      } else if (isFinal) {
+        consecutiveMissesRef.current++;
+
+        // Fix #5 & #10: Recovery re-anchoring after N consecutive misses
+        if (consecutiveMissesRef.current >= RECOVERY_MISS_COUNT && spokenWordsLoose.length >= 2) {
+          // Search local window around confirmed cursor (±5 positions)
+          const searchStart = Math.max(0, confirmedCursorRef.current - 3);
+          const searchEnd = Math.min(entries.length - 1, confirmedCursorRef.current + 5);
+          let recoveryPos = -1;
+
+          // Require 2+ consecutive word matches for recovery
+          for (let i = searchStart; i <= searchEnd - 1; i++) {
+            const s1 = computeTieredSimilarity(spokenWordsStrict[0], spokenWordsLoose[0], entries[i]);
+            const s2 = (spokenWordsLoose.length >= 2)
+              ? computeTieredSimilarity(spokenWordsStrict[1], spokenWordsLoose[1], entries[i + 1])
+              : 0;
+            if (s1 >= getThreshold(entries[i].textNormalized, threshold) &&
+                s2 >= getThreshold(entries[i + 1].textNormalized, threshold)) {
+              recoveryPos = i;
+              break;
+            }
+          }
+
+          if (recoveryPos >= 0 && recoveryPos !== confirmedCursorRef.current) {
+            addLog(`  🔄 Recovery re-anchor at position ${recoveryPos} (after ${consecutiveMissesRef.current} misses)`);
+            consecutiveMissesRef.current = 0;
+
+            const { newCursor: recCursor, batch: recBatch } = alignWindow(
+              spokenWordsLoose, spokenWordsStrict, entries, recoveryPos, isFinal, normalizedLoose
+            );
+
+            // Reveal skipped words
+            for (let j = confirmedCursorRef.current; j < recoveryPos; j++) {
+              recBatch.set(entries[j].key, 'revealed');
+            }
+            if (recCursor < entries.length) {
+              recBatch.set(entries[recCursor].key, 'current');
+            }
+
+            setWordStates(prev => {
+              const next = new Map(prev);
+              recBatch.forEach((state, key) => next.set(key, state));
+              return next;
+            });
+
+            confirmedCursorRef.current = recCursor;
+            tentativeCursorRef.current = recCursor;
+
+            if (recCursor < entries.length) {
+              setCurrentWordKey(entries[recCursor].key);
+            } else {
+              addLog('🎉 Page complete!');
+              setStatusMessage('✓ Page complete!');
+              onPageComplete?.();
+            }
+            return;
+          }
+        }
+
+        // Stuck indicator
+        if (!stuckTimerRef.current) {
+          const stuckKey = entries[baseCursor]?.key;
+          if (stuckKey) {
+            setWordStates(prev => {
+              const next = new Map(prev);
+              next.set(stuckKey, 'stuck');
+              return next;
+            });
+            addLog(`  ⚠ stuck — blinking word [${baseCursor}]`);
+            stuckTimerRef.current = setTimeout(() => {
+              stuckTimerRef.current = null;
+            }, STUCK_MIN_DURATION_MS);
+          }
         }
       }
     } finally {
@@ -473,6 +630,8 @@ export function useWordByWordRecitation({
     }
     activeRef.current = false;
     setActive(false);
+    pageTransitionRef.current = false;
+    consecutiveMissesRef.current = 0;
     if (clientRef.current) {
       clientRef.current.stop();
       clientRef.current = null;
@@ -541,6 +700,8 @@ export function useWordByWordRecitation({
     lastSequenceRef.current = 0;
     firstMatchDoneRef.current = false;
     processingRef.current = false;
+    consecutiveMissesRef.current = 0;
+    pageTransitionRef.current = false;
     if (stuckTimerRef.current) {
       clearTimeout(stuckTimerRef.current);
       stuckTimerRef.current = null;
@@ -627,11 +788,12 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed — continuing from word 0 (${words.length} words)`);
+      addLog(`Page changed — soft re-anchor enabled (${words.length} words)`);
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
-      // Keep firstMatchDoneRef = true so we skip anchoring and just match forward
-      // Anchoring only happens at the very start of a recitation session
+      consecutiveMissesRef.current = 0;
+      // Fix #3: Enable soft re-anchor for first results on new page
+      pageTransitionRef.current = true;
       const entries = wordEntriesRef.current;
       const initialStates = new Map<string, WordState>();
       entries.forEach((e, i) => {
