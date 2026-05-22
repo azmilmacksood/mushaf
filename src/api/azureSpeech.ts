@@ -91,10 +91,6 @@ export class AzureSpeechClient {
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
 
-    // Use base model — custom endpoint was tested and found to degrade accuracy
-    // for Quranic recitation. Phrase lists provide sufficient boosting.
-    // speechConfig.endpointId = '8c6e50a5-07dd-4108-9d94-9bf8e2cd5b4c';
-
     // 1500ms allows for brief waqf pauses while still giving frequent finals
     speechConfig.setProperty(
       SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1500'
