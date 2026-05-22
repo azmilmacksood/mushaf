@@ -114,12 +114,14 @@ export class DeviceSpeechClient {
     recognition.onerror = (event) => {
       // "no-speech" and "aborted" are not real errors
       if (event.error === 'no-speech' || event.error === 'aborted') return;
+      // On real errors, stop trying to restart
+      this.intentionallyStopped = true;
       this.callbacks.onError?.(`${event.error}${event.message ? ': ' + event.message : ''}`);
     };
 
     recognition.onend = () => {
       if (!this.intentionallyStopped) {
-        // Web Speech API auto-stops — restart for continuous experience
+        // Web Speech API auto-stops after silence — restart for continuous experience
         try {
           recognition.start();
         } catch {
