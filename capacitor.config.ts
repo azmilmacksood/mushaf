@@ -8,6 +8,7 @@ const config: CapacitorConfig = {
     contentInset: 'never',
     preferredContentMode: 'mobile',
     scheme: 'Mushaf Al-Qari',
+    scrollEnabled: false,
   },
   server: {
     iosScheme: 'https',

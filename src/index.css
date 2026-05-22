@@ -27,6 +27,11 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* Prevent iOS auto-zoom on input focus (requires font-size >= 16px) */
+input, textarea, select {
+  font-size: 16px;
+}
+
 /* Mobile: fixed positioning ensures layout updates on rotation */
 html.capacitor #root,
 @media (hover: none) and (pointer: coarse) {
