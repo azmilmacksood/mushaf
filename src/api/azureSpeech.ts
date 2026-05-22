@@ -1,8 +1,21 @@
 import * as SpeechSDK from 'microsoft-cognitiveservices-speech-sdk';
 
+/** Word-level timing info from Azure detailed results */
+export interface RecognizedWord {
+  word: string;
+  offset: number;    // ticks (100ns units)
+  duration: number;  // ticks
+}
+
+export interface SpeechResult {
+  text: string;
+  isFinal: boolean;
+  words: RecognizedWord[];
+  sequenceNumber: number;
+}
+
 export interface AzureSpeechCallbacks {
-  onRecognizing?: (text: string) => void;  // interim results
-  onRecognized?: (text: string) => void;   // final results
+  onResult?: (result: SpeechResult) => void;
   onError?: (error: string) => void;
   onStarted?: () => void;
   onStopped?: () => void;
@@ -13,7 +26,6 @@ export interface AzureSpeechCallbacks {
  * Uses relative path on Azure Static Web Apps, absolute URL elsewhere (local dev, Capacitor).
  */
 async function fetchSpeechToken(): Promise<{ token: string; region: string }> {
-  // On the deployed SWA, use relative path. Otherwise use the full URL.
   const isOnSwa = window.location.hostname.includes('azurestaticapps.net') ||
     window.location.hostname.includes('mushafquran.com');
   const baseUrl = isOnSwa ? '' : 'https://orange-forest-06e91030f.7.azurestaticapps.net';
@@ -28,14 +40,35 @@ async function fetchSpeechToken(): Promise<{ token: string; region: string }> {
 export class AzureSpeechClient {
   private recognizer: SpeechSDK.SpeechRecognizer | null = null;
   private callbacks: AzureSpeechCallbacks = {};
+  private sequenceCounter = 0;
 
   get isConfigured(): boolean {
-    // Always configured — token endpoint is built into the app
     return true;
+  }
+
+  /** Extract word-level data from detailed result JSON */
+  private extractWords(result: SpeechSDK.SpeechRecognitionResult): RecognizedWord[] {
+    try {
+      const json = result.properties.getProperty(
+        SpeechSDK.PropertyId.SpeechServiceResponse_JsonResult
+      );
+      if (!json) return [];
+      const parsed = JSON.parse(json);
+      const best = parsed?.NBest?.[0];
+      if (!best?.Words) return [];
+      return best.Words.map((w: { Word: string; Offset: number; Duration: number }) => ({
+        word: w.Word,
+        offset: w.Offset,
+        duration: w.Duration,
+      }));
+    } catch {
+      return [];
+    }
   }
 
   async start(callbacks: AzureSpeechCallbacks): Promise<void> {
     this.callbacks = callbacks;
+    this.sequenceCounter = 0;
 
     let token: string;
     let region: string;
@@ -52,7 +85,6 @@ export class AzureSpeechClient {
     speechConfig.speechRecognitionLanguage = 'ar-SA';
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
-    // Keep session alive but segment quickly for real-time matching
     // 1500ms allows for brief waqf pauses while still giving frequent finals
     speechConfig.setProperty(
       SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1500'
@@ -67,14 +99,24 @@ export class AzureSpeechClient {
     // Interim results (while speaking)
     this.recognizer.recognizing = (_s, e) => {
       if (e.result.reason === SpeechSDK.ResultReason.RecognizingSpeech) {
-        this.callbacks.onRecognizing?.(e.result.text);
+        this.callbacks.onResult?.({
+          text: e.result.text,
+          isFinal: false,
+          words: [], // interim results don't have detailed word data
+          sequenceNumber: ++this.sequenceCounter,
+        });
       }
     };
 
     // Final results (utterance complete)
     this.recognizer.recognized = (_s, e) => {
       if (e.result.reason === SpeechSDK.ResultReason.RecognizedSpeech) {
-        this.callbacks.onRecognized?.(e.result.text);
+        this.callbacks.onResult?.({
+          text: e.result.text,
+          isFinal: true,
+          words: this.extractWords(e.result),
+          sequenceNumber: ++this.sequenceCounter,
+        });
       }
     };
 
@@ -83,7 +125,6 @@ export class AzureSpeechClient {
         this.callbacks.onError?.(`${e.errorCode}: ${e.errorDetails}`);
         this.stop();
       }
-      // Don't stop on EndOfStream — continuous recognition handles pauses naturally
     };
 
     this.recognizer.sessionStarted = () => {
@@ -94,7 +135,6 @@ export class AzureSpeechClient {
       this.callbacks.onStopped?.();
     };
 
-    // Start continuous recognition
     this.recognizer.startContinuousRecognitionAsync(
       () => { /* started successfully */ },
       (err) => { this.callbacks.onError?.(`Start failed: ${err}`); }
