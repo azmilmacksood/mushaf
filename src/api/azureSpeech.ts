@@ -24,6 +24,8 @@ export interface AzureSpeechCallbacks {
 export interface AzureSpeechOptions {
   /** Expected words on the page — added as phrase hints to boost recognition */
   expectedPhrases?: string[];
+  /** Custom Speech endpoint ID for adapted model (from Azure Speech Studio) */
+  customEndpointId?: string;
 }
 
 /**
@@ -90,6 +92,12 @@ export class AzureSpeechClient {
     speechConfig.speechRecognitionLanguage = 'ar-SA';
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
+
+    // Use Custom Speech adapted model if endpoint ID is configured
+    if (options?.customEndpointId) {
+      speechConfig.endpointId = options.customEndpointId;
+    }
+
     // 1500ms allows for brief waqf pauses while still giving frequent finals
     speechConfig.setProperty(
       SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1500'

@@ -44,6 +44,8 @@ interface UseWordByWordOptions {
   onPageComplete?: () => void;
   threshold?: number;
   speechEngine?: SpeechEngine;
+  /** Azure Custom Speech endpoint ID for adapted model */
+  customSpeechEndpointId?: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -191,6 +193,7 @@ export function useWordByWordRecitation({
   onPageComplete,
   threshold = DEFAULT_THRESHOLD,
   speechEngine = 'azure',
+  customSpeechEndpointId,
 }: UseWordByWordOptions): WordByWordState {
   const [active, setActive] = useState(false);
   const [wordStates, setWordStates] = useState<Map<string, WordState>>(new Map());
@@ -593,8 +596,8 @@ export function useWordByWordRecitation({
           clientRef.current = null;
         }
       },
-    }, speechEngine === 'azure' ? { expectedPhrases } : undefined);
-  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine]);
+    }, speechEngine === 'azure' ? { expectedPhrases, customEndpointId: customSpeechEndpointId || undefined } : undefined);
+  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine, customSpeechEndpointId]);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────
 
