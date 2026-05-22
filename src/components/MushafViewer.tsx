@@ -142,17 +142,26 @@ export function MushafViewer({
     landscapeScrollingRef.current = false;
   }, [currentPage, isPhoneLandscape]);
 
-  // Continuous scroll in phone landscape: track which page is in view
+  // Continuous scroll in phone landscape: expanding buffer that never shrinks
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const setPageRef = useCallback((page: number, el: HTMLDivElement | null) => {
     if (el) pageRefs.current.set(page, el);
     else pageRefs.current.delete(page);
   }, []);
 
-  // Buffer pages: render current ± LANDSCAPE_BUFFER pages for infinite feel
   const LANDSCAPE_BUFFER = 4;
+  const [landscapeRange, setLandscapeRange] = useState({ start: currentPage, end: currentPage });
+  // Reset range when entering landscape or on explicit navigation (non-scroll)
+  useEffect(() => {
+    if (!landscapeScrollingRef.current) {
+      const start = Math.max(1, currentPage - LANDSCAPE_BUFFER);
+      const end = Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER);
+      setLandscapeRange({ start, end });
+    }
+  }, [currentPage, isPhoneLandscape]);
+
   const landscapePages = isPhoneLandscape
-    ? Array.from({ length: LANDSCAPE_BUFFER * 2 + 1 }, (_, i) => currentPage - LANDSCAPE_BUFFER + i).filter(p => p >= 1 && p <= TOTAL_PAGES)
+    ? Array.from({ length: landscapeRange.end - landscapeRange.start + 1 }, (_, i) => landscapeRange.start + i)
     : [currentPage];
 
   // Scroll-based page tracking for landscape continuous scroll
@@ -178,12 +187,31 @@ export function MushafViewer({
         onPageChange(closestPage);
       }
 
-      // Infinite scroll: load more pages when near edges
-      const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 100;
-      const nearTop = scrollEl.scrollTop <= 100;
-      if (nearBottom || nearTop) {
-        // Pages will naturally extend via the landscapePages array on re-render
-      }
+      // Expand buffer when near edges (never shrink)
+      const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 200;
+      const nearTop = scrollEl.scrollTop <= 200;
+      setLandscapeRange(prev => {
+        let { start, end } = prev;
+        if (nearBottom && end < TOTAL_PAGES) end = Math.min(TOTAL_PAGES, end + 3);
+        if (nearTop && start > 1) {
+          const expand = Math.max(1, start - 3);
+          // Preserve scroll position when prepending pages
+          const addedPages = start - expand;
+          if (addedPages > 0) {
+            requestAnimationFrame(() => {
+              if (scrollEl) {
+                // Estimate height of new pages (use first page height as reference)
+                const firstPageEl = pageRefs.current.values().next().value;
+                const pageHeight = firstPageEl ? firstPageEl.offsetHeight : 300;
+                scrollEl.scrollTop += pageHeight * addedPages;
+              }
+            });
+          }
+          start = expand;
+        }
+        if (start === prev.start && end === prev.end) return prev;
+        return { start, end };
+      });
     };
 
     scrollEl.addEventListener('scroll', onScroll, { passive: true });
@@ -497,13 +525,13 @@ export function MushafViewer({
                 <MushafQcf4Page
                   pageNumber={pageNum}
                   activeVerseKey={activeVerseKey}
-                  selectedVerseKey={selectedVerseKey}
+                  selectedVerseKey={null}
                   verseGlowActive={verseGlowActive}
-                  interactionsEnabled={!isZoomed}
+                  interactionsEnabled={false}
                   landscapeScroll={true}
                   getBookmarkColor={getBookmarkColor}
-                  onVerseSelect={onVerseSelect}
-                  onVerseLongPress={onVerseLongPress}
+                  onVerseSelect={() => {}}
+                  onVerseLongPress={undefined}
                 />
               </div>
             </div>
