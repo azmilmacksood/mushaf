@@ -1068,20 +1068,22 @@ function BookmarksList({
     const displayColor = bmColor ?? 'green';
 
     return (
-      <div key={verseKey} className="rounded-xl p-3 bg-gray-50 dark:bg-stone-800/50">
+      <div
+        key={verseKey}
+        className="rounded-xl p-3 bg-gray-50 dark:bg-stone-800/50 cursor-pointer hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+        onClick={() => onNavigateToPage(pageNumber, verseKey)}
+      >
         <div className="flex items-center justify-between mb-2">
-          <button
-            onClick={() => onNavigateToPage(pageNumber, verseKey)}
-            className="text-[11px] font-semibold px-2 py-0.5 rounded-md hover:opacity-80 transition-colors"
+          <span
+            className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
             style={{
               color: bmColor ? BOOKMARK_COLORS[displayColor].hex : '#059669',
               backgroundColor: bmColor ? `${BOOKMARK_COLORS[displayColor].hex}15` : '#05966915',
             }}
-            title={`Go to ${surahName}, Ayah ${ayahNum}`}
           >
             {surahName} · Ayah {ayahNum}
-          </button>
-          <div className="flex items-center gap-0.5">
+          </span>
+          <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             {isSelected && (Object.keys(BOOKMARK_COLORS) as BookmarkColor[]).map((color) => {
               const { hex, label } = BOOKMARK_COLORS[color];
               const isActive = bmColor === color;
@@ -1117,7 +1119,7 @@ function BookmarksList({
             )}
           </div>
         </div>
-        <div onClick={() => onVerseSelect?.(verseKey)} className="cursor-pointer hover:opacity-80 transition-opacity">
+        <div>
           <p className="font-arabic text-[1.125em] leading-loose text-gray-800 dark:text-gray-200 mb-1.5 break-words" dir="rtl">
             {textUthmani}
           </p>
