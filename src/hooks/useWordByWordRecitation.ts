@@ -271,9 +271,19 @@ export function useWordByWordRecitation({
     };
   }, []);
 
-  // Reset when words change (page navigation)
+  // Track words identity to detect actual page changes (not just re-renders)
+  const wordsIdentityRef = useRef('');
+
+  // Reset when words actually change (page navigation)
   useEffect(() => {
+    const identity = words.length > 0
+      ? `${words[0].verseKey}:${words[0].position}|${words.length}`
+      : '';
+    if (identity === wordsIdentityRef.current) return;
+    wordsIdentityRef.current = identity;
+
     if (active) {
+      addLog(`Page changed — resetting cursor (${words.length} words)`);
       cursorRef.current = 0;
       lastProcessedRef.current = '';
       const entries = wordEntriesRef.current;
@@ -284,7 +294,7 @@ export function useWordByWordRecitation({
       setWordStates(initialStates);
       setCurrentWordKey(entries[0]?.key ?? null);
     }
-  }, [words, active]);
+  }, [words, active, addLog]);
 
   return {
     active,
