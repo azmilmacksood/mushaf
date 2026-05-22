@@ -45,6 +45,7 @@ const VAD_SPEECH_CONFIRM_FRAMES = 3;   // require N consecutive voiced frames to
 const VAD_SILENCE_CONFIRM_FRAMES = 8;  // require N consecutive silent frames before ending
 const VAD_PRE_ROLL_FRAMES = 5;         // keep N frames before detected speech start (captures onset)
 const VAD_ADAPTIVE_WINDOW = 30;        // frames to average for adaptive noise floor
+const GLOBAL_SILENCE_TIMEOUT_MS = 5000; // stop transcribing if no audio for 5 seconds
 
 /**
  * Compute RMS energy of audio samples.
@@ -115,6 +116,7 @@ export function useRecitationMode({
   const localProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const localContextRef = useRef<AudioContext | null>(null);
   const localBusyRef = useRef(false);
+  const silenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { onVerseMatchRef.current = onVerseMatch; }, [onVerseMatch]);
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
@@ -127,6 +129,10 @@ export function useRecitationMode({
   const stop = useCallback(() => {
     isActiveRef.current = false;
 
+    if (silenceTimeoutRef.current) {
+      clearTimeout(silenceTimeoutRef.current);
+      silenceTimeoutRef.current = null;
+    }
     if (localProcessorRef.current) {
       localProcessorRef.current.disconnect();
       localProcessorRef.current = null;
@@ -346,6 +352,17 @@ export function useRecitationMode({
           silentFrameCount = 0;
           lastVoiceTime = now;
 
+          // Reset global silence timeout whenever voice is detected
+          if (silenceTimeoutRef.current) {
+            clearTimeout(silenceTimeoutRef.current);
+          }
+          silenceTimeoutRef.current = setTimeout(() => {
+            if (isActiveRef.current) {
+              addLog('⏱️ No audio for 5s — stopping');
+              stop();
+            }
+          }, GLOBAL_SILENCE_TIMEOUT_MS);
+
           if (!isSpeaking && voicedFrameCount >= VAD_SPEECH_CONFIRM_FRAMES) {
             // Speech confirmed! Include pre-roll frames for clean onset
             isSpeaking = true;
@@ -392,6 +409,14 @@ export function useRecitationMode({
       setStatus('listening');
       setInterimText('');
       trackerRef.current.reset();
+
+      // Start global silence timeout
+      silenceTimeoutRef.current = setTimeout(() => {
+        if (isActiveRef.current) {
+          addLog('⏱️ No audio for 5s — stopping');
+          stop();
+        }
+      }, GLOBAL_SILENCE_TIMEOUT_MS);
       addLog(`Listening — adaptive VAD, silence: ${VAD_SILENCE_MS}ms, confirm: ${VAD_SPEECH_CONFIRM_FRAMES} frames`);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -399,12 +424,13 @@ export function useRecitationMode({
       setStatus('error');
       setInterimText(`Error: ${errMsg}`);
     }
-  }, [verses, addLog, threshold]);
+  }, [verses, addLog, threshold, stop]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       isActiveRef.current = false;
+      if (silenceTimeoutRef.current) clearTimeout(silenceTimeoutRef.current);
       if (localProcessorRef.current) localProcessorRef.current.disconnect();
       if (localContextRef.current) localContextRef.current.close();
       if (localStreamRef.current) localStreamRef.current.getTracks().forEach(t => t.stop());
