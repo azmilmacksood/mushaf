@@ -4,7 +4,6 @@ import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
-import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -222,10 +221,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-              <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
-            </svg>
-            Bookmarked
+            Bookmark
             {(favorites.size + verseBookmarks.length) > 0 && (
               <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">{favorites.size + verseBookmarks.length}</span>
             )}
@@ -439,15 +435,16 @@ function BookmarkedList({ surahs, activeSurah, favorites, verseBookmarks, onSele
       {hasVerses && (
         <>
           <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Verses</div>
-          <ul className="px-3 space-y-1">
+          <ul>
             {verseBookmarks.map((b) => (
-              <BookmarkedVerseItem
-                key={b.verseKey}
-                bookmark={b}
-                surahs={surahs}
-                onNavigate={() => onNavigateToVerse(b.pageNumber, b.verseKey)}
-                onRemove={() => onRemoveVerseBookmark(b)}
-              />
+              <li key={b.verseKey}>
+                <BookmarkedVerseItem
+                  bookmark={b}
+                  surahs={surahs}
+                  onNavigate={() => onNavigateToVerse(b.pageNumber, b.verseKey)}
+                  onRemove={() => onRemoveVerseBookmark(b)}
+                />
+              </li>
             ))}
           </ul>
         </>
@@ -462,78 +459,44 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
   onNavigate: () => void;
   onRemove: () => void;
 }) {
-  const [swipeX, setSwipeX] = useState(0);
-  const [swiping, setSwiping] = useState(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const confirmed = useRef(false);
-
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    confirmed.current = false;
-    setSwiping(false);
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!touchStart.current) return;
-    const dx = e.touches[0].clientX - touchStart.current.x;
-    const dy = e.touches[0].clientY - touchStart.current.y;
-    // Only start horizontal swipe if clearly horizontal
-    if (!swiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      setSwiping(true);
-    }
-    if (swiping) {
-      // Only allow left swipe (negative)
-      setSwipeX(Math.min(0, dx));
-    }
-  }, [swiping]);
-
-  const handleTouchEnd = useCallback(() => {
-    if (swipeX < -80) {
-      confirmed.current = true;
-      setSwipeX(-300);
-      setTimeout(onRemove, 200);
-    } else {
-      setSwipeX(0);
-    }
-    setSwiping(false);
-    touchStart.current = null;
-  }, [swipeX, onRemove]);
-
   const [surahNum, ayahNum] = bookmark.verseKey.split(':').map(Number);
   const surah = surahs.find((s) => s.number === surahNum);
-  const color = bookmark.color ? BOOKMARK_COLORS[bookmark.color].hex : '#059669';
+  const isBookmarked = true;
 
   return (
-    <li className="relative overflow-hidden rounded-lg">
-      {/* Red background revealed on swipe */}
-      <div className="absolute inset-0 bg-red-500 flex items-center justify-end pr-4 rounded-lg">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-white">
-          <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022 1.005 11.969A2.75 2.75 0 007.77 20h4.46a2.75 2.75 0 002.752-2.58l1.005-11.97.148.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5z" clipRule="evenodd" />
-        </svg>
-      </div>
-      {/* Card content */}
-      <div
-        className="relative bg-gray-50 dark:bg-stone-800/70 rounded-lg p-2.5 cursor-pointer active:bg-gray-100 dark:active:bg-stone-700"
-        style={{
-          transform: `translateX(${swipeX}px)`,
-          transition: swiping ? 'none' : 'transform 0.2s ease',
-        }}
-        onClick={() => { if (!swiping && swipeX === 0) onNavigate(); }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+    <div className="flex items-center mx-3 mb-0.5 rounded-xl hover:bg-gray-50 dark:hover:bg-stone-800 transition-colors">
+      <button
+        onClick={onNavigate}
+        className="flex items-center gap-3 px-3 py-2.5 text-left flex-1 min-w-0"
       >
-        <div className="flex items-center gap-2 mb-1">
-          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-            {surah?.englishName ?? `Surah ${surahNum}`} · Ayah {ayahNum}
-          </span>
+        <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0 bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400">
+          {ayahNum}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium truncate text-gray-700 dark:text-gray-200">
+              {surah?.englishName ?? `Surah ${surahNum}`}:{ayahNum}
+            </span>
+          </div>
+          <div className="text-[11px] text-gray-400 dark:text-gray-500 font-arabic truncate" dir="rtl">
+            {bookmark.textUthmani}
+          </div>
         </div>
-        <p className="font-arabic text-sm leading-relaxed text-gray-800 dark:text-gray-200 line-clamp-2" dir="rtl">
-          {bookmark.textUthmani}
-        </p>
-      </div>
-    </li>
+      </button>
+      <button
+        onClick={(e) => { e.stopPropagation(); onRemove(); }}
+        className={[
+          'px-2.5 py-2.5 shrink-0 transition-colors',
+          isBookmarked ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
+        ].join(' ')}
+        title="Remove bookmark"
+        aria-label={`Remove bookmark for ${surah?.englishName ?? `Surah ${surahNum}`} Ayah ${ayahNum}`}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+          <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
