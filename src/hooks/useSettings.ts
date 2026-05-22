@@ -10,8 +10,6 @@ export interface AppSettings {
   swipeDirection: SwipeDirection;
   reciteHideVerses: boolean;
   experimentalFeatures: boolean;
-  /** Azure Custom Speech endpoint ID for Quran-adapted model */
-  customSpeechEndpointId: string;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -23,7 +21,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   swipeDirection: 'horizontal',
   reciteHideVerses: true,
   experimentalFeatures: false,
-  customSpeechEndpointId: '',
 };
 
 export const POPULAR_RECITERS = [

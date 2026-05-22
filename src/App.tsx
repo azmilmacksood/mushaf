@@ -161,7 +161,6 @@ function App() {
     words: pageWords,
     onPageComplete: handlePageEnd,
     speechEngine,
-    customSpeechEndpointId: settings.customSpeechEndpointId,
   });
 
   wordByWordRef.current = wordByWord;

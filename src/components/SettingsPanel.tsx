@@ -148,24 +148,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               </button>
             </div>
 
-            {/* Custom Speech Endpoint (visible only when experimental features on) */}
-            {settings.experimentalFeatures && (
-              <div className="mt-3">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300">
-                  Custom Speech Endpoint ID
-                </label>
-                <input
-                  type="text"
-                  value={settings.customSpeechEndpointId}
-                  onChange={(e) => onUpdate({ customSpeechEndpointId: e.target.value.trim() })}
-                  placeholder="(Optional) Paste endpoint ID from Azure Speech Studio"
-                  className="mt-1 w-full px-2 py-1.5 text-[11px] rounded border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 text-gray-700 dark:text-gray-200 placeholder:text-gray-400"
-                />
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">
-                  Train a custom model in Azure Speech Studio with Quran text for better accuracy
-                </p>
-              </div>
-            )}
           </section>
 
         </div>
