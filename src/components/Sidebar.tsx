@@ -461,7 +461,7 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
 }) {
   const [surahNum, ayahNum] = bookmark.verseKey.split(':').map(Number);
   const surah = surahs.find((s) => s.number === surahNum);
-  const isBookmarked = true;
+  const surahName = surah?.englishName ?? `Surah ${surahNum}`;
 
   return (
     <div className="flex items-center mx-3 mb-0.5 rounded-xl hover:bg-gray-50 dark:hover:bg-stone-800 transition-colors">
@@ -469,28 +469,20 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
         onClick={onNavigate}
         className="flex items-center gap-3 px-3 py-2.5 text-left flex-1 min-w-0"
       >
-        <span className="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0 bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400">
-          {ayahNum}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium truncate text-gray-700 dark:text-gray-200">
-              {surah?.englishName ?? `Surah ${surahNum}`}:{ayahNum}
-            </span>
-          </div>
-          <div className="text-[11px] text-gray-400 dark:text-gray-500 font-arabic truncate" dir="rtl">
+        <div className="min-w-0 flex-1 flex items-center gap-2">
+          <span className="text-sm font-medium shrink-0 text-gray-700 dark:text-gray-200">
+            {surahName}:{ayahNum}
+          </span>
+          <span className="text-[11px] text-gray-400 dark:text-gray-500 font-arabic truncate" dir="rtl">
             {bookmark.textUthmani}
-          </div>
+          </span>
         </div>
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        className={[
-          'px-2.5 py-2.5 shrink-0 transition-colors',
-          isBookmarked ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
-        ].join(' ')}
+        className="px-2.5 py-2.5 shrink-0 transition-colors text-emerald-500"
         title="Remove bookmark"
-        aria-label={`Remove bookmark for ${surah?.englishName ?? `Surah ${surahNum}`} Ayah ${ayahNum}`}
+        aria-label={`Remove bookmark for ${surahName} Ayah ${ayahNum}`}
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
           <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
