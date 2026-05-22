@@ -52,6 +52,13 @@ export class AzureSpeechClient {
     speechConfig.speechRecognitionLanguage = 'ar-SA';
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
+    // Keep session alive during natural pauses between verses
+    speechConfig.setProperty(
+      SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '3000'
+    );
+    speechConfig.setProperty(
+      SpeechSDK.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs, '5000'
+    );
 
     const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
     this.recognizer = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
@@ -73,8 +80,9 @@ export class AzureSpeechClient {
     this.recognizer.canceled = (_s, e) => {
       if (e.reason === SpeechSDK.CancellationReason.Error) {
         this.callbacks.onError?.(`${e.errorCode}: ${e.errorDetails}`);
+        this.stop();
       }
-      this.stop();
+      // Don't stop on EndOfStream — continuous recognition handles pauses naturally
     };
 
     this.recognizer.sessionStarted = () => {

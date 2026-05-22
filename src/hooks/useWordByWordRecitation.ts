@@ -352,10 +352,10 @@ export function useWordByWordRecitation({
     clearSilenceTimer();
     silenceTimerRef.current = setTimeout(() => {
       if (activeRef.current) {
-        addLog('⏱ No speech detected for 10s — auto-stopping');
+        addLog('⏱ No speech detected for 30s — auto-stopping');
         stop();
       }
-    }, 10000);
+    }, 30000);
   }, [clearSilenceTimer, addLog, stop]);
 
   const start = useCallback(() => {
