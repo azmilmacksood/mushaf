@@ -373,9 +373,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
         color: wordHighlight === 'correct' ? '#10b981'
-          : wordHighlight === 'amber' ? '#f59e0b'
-          : wordHighlight === 'wrong' ? '#ef4444'
-          : wordHighlight === 'stuck' ? '#f59e0b'
+          : wordHighlight === 'stuck' ? '#10b981'
           : (wordHighlight === 'upcoming' || wordHighlight === 'current') && reciteHideVerses ? 'transparent'
           : wordHighlight === 'revealed' ? undefined
           : isHighlighted ? '#10b981'

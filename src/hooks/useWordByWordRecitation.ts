@@ -15,7 +15,7 @@ import { normalizeArabic } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult } from '../api/azureSpeech';
 
-export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber' | 'revealed' | 'stuck';
+export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck';
 
 export interface WordByWordState {
   active: boolean;
@@ -193,7 +193,7 @@ export function useWordByWordRecitation({
         matched = true;
       } else if (nextSim >= getThreshold(entries[cursor + 1]?.textNormalized || '', threshold) && cursor + 1 < entries.length) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
-        batch.set(expected.key, 'amber');
+        batch.set(expected.key, 'correct');
         batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
@@ -205,7 +205,7 @@ export function useWordByWordRecitation({
         matched = true;
       } else if (isFinal && similarity >= 0.50) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
-        batch.set(expected.key, 'amber');
+        batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
       }
