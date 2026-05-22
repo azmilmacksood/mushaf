@@ -21,6 +21,9 @@ jobs:
 
       - name: Install and build
         working-directory: quran-app
+        env:
+          VITE_AZURE_SPEECH_KEY: ${{ secrets.VITE_AZURE_SPEECH_KEY }}
+          VITE_AZURE_SPEECH_REGION: ${{ secrets.VITE_AZURE_SPEECH_REGION }}
         run: |
           npm ci
           npm run build
