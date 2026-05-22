@@ -68,6 +68,7 @@ interface MushafQcf4PageProps {
   selectedVerseKey: string | null;
   verseGlowActive?: boolean;
   interactionsEnabled?: boolean;
+  landscapeScroll?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -79,6 +80,7 @@ export function MushafQcf4Page({
   selectedVerseKey,
   verseGlowActive = false,
   interactionsEnabled = true,
+  landscapeScroll = false,
   getBookmarkColor,
   onVerseSelect,
   onVerseLongPress,
@@ -171,16 +173,17 @@ export function MushafQcf4Page({
       dir="rtl"
       style={{
         width: '100%',
-        height: '100%',
+        height: landscapeScroll ? 'auto' : '100%',
+        minHeight: landscapeScroll ? '100%' : undefined,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: isShortPage ? 'center' : 'space-evenly',
+        justifyContent: landscapeScroll ? 'flex-start' : (isShortPage ? 'center' : 'space-evenly'),
         gap: isShortPage ? '4px' : undefined,
-        padding: '4px 4px 4px 0',
+        padding: landscapeScroll ? '8px 4px' : '4px 4px 4px 0',
         boxSizing: 'border-box',
-        overflow: 'hidden',
-        containerType: 'size' as unknown as string,
+        overflow: landscapeScroll ? 'visible' : 'hidden',
+        containerType: (landscapeScroll ? 'inline-size' : 'size') as unknown as string,
       } as React.CSSProperties}
     >
       {pageData.lines.map((line, lineIdx) => {
@@ -203,6 +206,7 @@ export function MushafQcf4Page({
             centered={centered}
             highlightKey={highlightKey}
             interactionsEnabled={effectiveInteractions}
+            landscapeScroll={landscapeScroll}
             getBookmarkColor={getBookmarkColor}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
@@ -218,12 +222,13 @@ interface MushafLineProps {
   centered: boolean;
   highlightKey: string | null;
   interactionsEnabled: boolean;
+  landscapeScroll: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, interactionsEnabled, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, landscapeScroll, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -244,6 +249,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, getBook
           word={word}
           isHighlighted={!!highlightKey && word.verse_key === highlightKey}
           interactionsEnabled={interactionsEnabled}
+          landscapeScroll={landscapeScroll}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
@@ -257,12 +263,13 @@ interface MushafWordProps {
   word: Qcf4Word;
   isHighlighted: boolean;
   interactionsEnabled: boolean;
+  landscapeScroll: boolean;
   bookmarkColor?: BookmarkColor;
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, landscapeScroll, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -349,7 +356,11 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, o
       className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
         fontFamily: `"${word.font}"`,
-        fontSize: isHeader ? 'clamp(1.4em, 6cqw, 4em)' : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
+        fontSize: isHeader
+          ? 'clamp(1.4em, 6cqw, 4em)'
+          : landscapeScroll
+            ? 'clamp(1.2em, 5.5cqw, 4em)'
+            : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
         lineHeight: 1.6,
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,

@@ -49,6 +49,17 @@ export function MushafViewer({
   const [labelsActive, setLabelsActive] = useState(false);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Detect phone-landscape: landscape orientation with limited height
+  const [isPhoneLandscape, setIsPhoneLandscape] = useState(() =>
+    window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    const handler = (e: MediaQueryListEvent) => setIsPhoneLandscape(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
   const showLabels = useCallback(() => {
     setLabelsActive(true);
     if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
@@ -230,18 +241,18 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    if (swipeDirection === 'vertical') {
+    if (swipeDirection === 'vertical' && !isPhoneLandscape) {
       if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         if (dy < 0) goNext();
         else goPrev();
         return;
       }
-    } else {
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx > 0) goNext();
-        else goPrev();
-        return;
-      }
+    }
+    // Horizontal swipe always navigates pages
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx > 0) goNext();
+      else goPrev();
+      return;
     }
 
     // Simple tap (no swipe) — toggle label active state
@@ -251,7 +262,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels]);
+  }, [goPrev, goNext, swipeDirection, isPhoneLandscape, showLabels]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -374,7 +385,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
+      <div className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'items-start' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} relative`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && currentPage < TOTAL_PAGES && (
           <div
@@ -397,7 +408,7 @@ export function MushafViewer({
           </div>
         )}
         {/* Mushaf page — aspect ratio constrained on desktop, full width on mobile */}
-        <div className="h-full w-full md:w-auto md:[aspect-ratio:3/5]" style={{ flexShrink: 0, overflow: 'hidden', minWidth: 0 }}>
+        <div className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full'} md:w-auto md:[aspect-ratio:3/5]`} style={{ flexShrink: 0, overflow: isPhoneLandscape ? 'visible' : 'hidden', minWidth: 0 }}>
           <div
             className="mushaf-font-page__container w-full h-full"
             dir="rtl"
@@ -413,6 +424,7 @@ export function MushafViewer({
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
             interactionsEnabled={!isZoomed}
+            landscapeScroll={isPhoneLandscape}
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
