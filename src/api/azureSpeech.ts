@@ -93,10 +93,9 @@ export class AzureSpeechClient {
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
 
-    // Use Custom Speech adapted model if endpoint ID is configured
-    if (options?.customEndpointId) {
-      speechConfig.endpointId = options.customEndpointId;
-    }
+    // Use Custom Speech adapted model (Quran-trained)
+    const endpointId = options?.customEndpointId || '8c6e50a5-07dd-4108-9d94-9bf8e2cd5b4c';
+    speechConfig.endpointId = endpointId;
 
     // 1500ms allows for brief waqf pauses while still giving frequent finals
     speechConfig.setProperty(
