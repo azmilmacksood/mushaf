@@ -276,6 +276,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
+            reciteHideVerses={settings.reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             onPageChange={handleSelectPage}
@@ -327,6 +328,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
+            reciteHideVerses={settings.reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             isPwa={isPwa}

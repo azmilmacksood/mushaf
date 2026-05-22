@@ -68,6 +68,7 @@ interface MushafQcf4PageProps {
   selectedVerseKey: string | null;
   verseGlowActive?: boolean;
   interactionsEnabled?: boolean;
+  reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
@@ -80,6 +81,7 @@ export function MushafQcf4Page({
   selectedVerseKey,
   verseGlowActive = false,
   interactionsEnabled = true,
+  reciteHideVerses = true,
   getBookmarkColor,
   getWordHighlight,
   onVerseSelect,
@@ -369,8 +371,8 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, w
         color: wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'amber' ? '#f59e0b'
           : wordHighlight === 'wrong' ? '#ef4444'
-          : wordHighlight === 'upcoming' || wordHighlight === 'current' ? 'transparent'
-          : wordHighlight === 'revealed' ? undefined  // default text color (black/white)
+          : (wordHighlight === 'upcoming' || wordHighlight === 'current') && reciteHideVerses ? 'transparent'
+          : wordHighlight === 'revealed' ? undefined
           : isHighlighted ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,

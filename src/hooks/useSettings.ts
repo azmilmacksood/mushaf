@@ -8,6 +8,7 @@ export interface AppSettings {
   reciterName: string;
   aiTier: AiTier;
   swipeDirection: SwipeDirection;
+  reciteHideVerses: boolean;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -17,6 +18,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   reciterName: 'Mahmoud Khalil al-Husary',
   aiTier: 'quick',
   swipeDirection: 'horizontal',
+  reciteHideVerses: true,
 };
 
 export const POPULAR_RECITERS = [

@@ -121,6 +121,34 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </p>
           </section>
 
+          {/* Recite: Hide Verses */}
+          <section>
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Hide Verses on Recite
+                </label>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  Hide words until recited correctly (Hifz mode)
+                </p>
+              </div>
+              <button
+                onClick={() => onUpdate({ reciteHideVerses: !settings.reciteHideVerses })}
+                className={[
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                  settings.reciteHideVerses ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    settings.reciteHideVerses ? 'translate-x-6' : 'translate-x-1',
+                  ].join(' ')}
+                />
+              </button>
+            </div>
+          </section>
+
         </div>
 
         {/* Footer */}

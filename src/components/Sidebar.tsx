@@ -176,7 +176,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            Bookmark
+            Bookmarks
             {(favorites.size + verseBookmarks.length) > 0 && (
               <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">{favorites.size + verseBookmarks.length}</span>
             )}
