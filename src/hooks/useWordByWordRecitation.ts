@@ -237,7 +237,8 @@ export function useWordByWordRecitation({
       const spokenWords = normalized.split(/\s+/).filter(w => w.length > 0);
       if (spokenWords.length === 0) return;
 
-      addLog(`${isFinal ? '✓' : '…'} [${spokenWords.length}w] "${text}"`);
+      // Only log finals (interims logged only on match/stuck to reduce noise)
+      if (isFinal) addLog(`✓ [${spokenWords.length}w] "${text}"`);
 
       // ── Phase 1: Initial anchoring ──
       if (!firstMatchDoneRef.current) {
@@ -318,8 +319,8 @@ export function useWordByWordRecitation({
       }
 
       // ── Phase 2: Sliding window alignment ──
-      // Use confirmed cursor as the base for finals, tentative for interims
-      const baseCursor = isFinal ? confirmedCursorRef.current : tentativeCursorRef.current;
+      // Use the furthest cursor position as base (tentative may be ahead of confirmed)
+      const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
       if (baseCursor >= entries.length) return;
 
       // Verse restart detection (interim only, 3+ words into verse)
