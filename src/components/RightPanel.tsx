@@ -569,7 +569,6 @@ export function RightPanel({
                 onNavigateToPage={(page, verseKey) => { onNavigateToPage(page, verseKey); onClose(); }}
                 onToggleBookmark={onToggleBookmark}
                 onSetBookmarkColor={onSetBookmarkColor}
-                onVerseSelect={onVerseSelect}
               />
           ) : loading ? (
             <div className="flex items-center justify-center py-12">
@@ -1025,7 +1024,6 @@ function BookmarksList({
   onNavigateToPage,
   onToggleBookmark,
   onSetBookmarkColor,
-  onVerseSelect,
 }: {
   bookmarks: BookmarkedVerse[];
   surahs: SurahMeta[];
@@ -1035,8 +1033,7 @@ function BookmarksList({
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
-  onVerseSelect?: (verseKey: string) => void;
-}) {
+}){
   // Build the unified list: selected verse at top (if not already bookmarked), then bookmarked verses
   const isSelectedBookmarked = selectedVerseKey ? bookmarks.some(b => b.verseKey === selectedVerseKey) : false;
   const selectedVerse = selectedVerseKey ? verses.find(v => v.verseKey === selectedVerseKey) : undefined;
