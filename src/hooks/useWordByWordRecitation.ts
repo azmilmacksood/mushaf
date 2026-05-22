@@ -48,7 +48,7 @@ interface UseWordByWordOptions {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const DEFAULT_THRESHOLD = 0.70;
+const DEFAULT_THRESHOLD = 0.55;
 const STUCK_MIN_DURATION_MS = 800;
 const SILENCE_AUTO_STOP_MS = 30000;
 
@@ -77,9 +77,9 @@ const PHONETIC_EQUIVALENTS: Record<string, string[]> = {
 
 function getThreshold(word: string, baseThreshold: number): number {
   const len = word.length;
-  if (len <= 2) return 0.99;
-  if (len === 3) return Math.max(baseThreshold, 0.80);
-  if (len >= 7) return Math.min(baseThreshold, 0.65);
+  if (len <= 2) return 0.90;
+  if (len === 3) return Math.max(baseThreshold, 0.65);
+  if (len >= 7) return Math.min(baseThreshold, 0.50);
   return baseThreshold;
 }
 
@@ -198,7 +198,7 @@ export function useWordByWordRecitation({
         batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-      } else if (isFinal && similarity >= 0.50) {
+      } else if (isFinal && similarity >= 0.40) {
         // Lenient match on final only
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
