@@ -70,6 +70,7 @@ interface MushafQcf4PageProps {
   interactionsEnabled?: boolean;
   landscapeScroll?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
 }
@@ -82,6 +83,7 @@ export function MushafQcf4Page({
   interactionsEnabled = true,
   landscapeScroll = false,
   getBookmarkColor,
+  getWordHighlight,
   onVerseSelect,
   onVerseLongPress,
 }: MushafQcf4PageProps) {
@@ -208,6 +210,7 @@ export function MushafQcf4Page({
             interactionsEnabled={effectiveInteractions}
             landscapeScroll={landscapeScroll}
             getBookmarkColor={getBookmarkColor}
+            getWordHighlight={getWordHighlight}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
           />
@@ -224,11 +227,12 @@ interface MushafLineProps {
   interactionsEnabled: boolean;
   landscapeScroll: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, interactionsEnabled, landscapeScroll, getBookmarkColor, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, landscapeScroll, getBookmarkColor, getWordHighlight, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -251,6 +255,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, landsca
           interactionsEnabled={interactionsEnabled}
           landscapeScroll={landscapeScroll}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
+          wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
         />
@@ -265,11 +270,12 @@ interface MushafWordProps {
   interactionsEnabled: boolean;
   landscapeScroll: boolean;
   bookmarkColor?: BookmarkColor;
+  wordHighlight?: string; // 'correct' | 'current' | 'wrong' | undefined
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, landscapeScroll, bookmarkColor, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, landscapeScroll, bookmarkColor, wordHighlight, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -369,8 +375,14 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, landscapeScroll,
         padding: 0,
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: isHighlighted ? '#10b981' : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex : undefined,
+        color: wordHighlight === 'correct' ? '#10b981'
+          : wordHighlight === 'current' ? '#f59e0b'
+          : wordHighlight === 'wrong' ? '#ef4444'
+          : isHighlighted ? '#10b981'
+          : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
+          : undefined,
         transition: 'color 0.3s',
+        animation: wordHighlight === 'current' ? 'wordPulse 1.5s ease-in-out infinite' : undefined,
         WebkitUserSelect: 'none',
         userSelect: 'none',
       }}

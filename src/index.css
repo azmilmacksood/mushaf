@@ -325,3 +325,9 @@ body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* Word-by-word recitation: current word pulse */
+@keyframes wordPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}

@@ -8,6 +8,7 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { useSettings } from './hooks/useSettings';
 import { useRecitationMode } from './hooks/useRecitationMode';
+import { useWordByWordRecitation, getWordStateKey } from './hooks/useWordByWordRecitation';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -155,6 +156,23 @@ function App() {
     onPageEnd: handlePageEnd,
   });
 
+  // Word-by-word recitation mode (Web Speech API for instant feedback)
+  const pageWords = verses.flatMap(v =>
+    (v.words ?? [])
+      .filter(w => w.charType === 'word')
+      .map(w => ({ verseKey: v.verseKey, position: w.position, textUthmani: w.textUthmani }))
+  );
+  const wordByWord = useWordByWordRecitation({
+    words: pageWords,
+    onPageComplete: handlePageEnd,
+  });
+
+  const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
+    if (!wordByWord.active) return undefined;
+    const key = getWordStateKey(verseKey, position);
+    return wordByWord.wordStates.get(key);
+  }, [wordByWord.active, wordByWord.wordStates]);
+
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
     chapterAudio.stop();
@@ -266,6 +284,7 @@ function App() {
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
             getBookmarkColor={getBookmarkColor}
+            getWordHighlight={getWordHighlight}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
@@ -316,6 +335,7 @@ function App() {
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
             getBookmarkColor={getBookmarkColor}
+            getWordHighlight={getWordHighlight}
             isPwa={isPwa}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
@@ -362,6 +382,10 @@ function App() {
           recitationLogs={recitation.logs}
           onRecitationStart={recitation.start}
           onRecitationStop={recitation.stop}
+          wordByWordActive={wordByWord.active}
+          wordByWordStatus={wordByWord.statusMessage}
+          onWordByWordStart={wordByWord.start}
+          onWordByWordStop={wordByWord.stop}
         />
       </div>
 

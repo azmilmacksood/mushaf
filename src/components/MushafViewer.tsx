@@ -16,6 +16,7 @@ interface MushafViewerProps {
   activeSurahName?: string;
   swipeDirection?: SwipeDirection;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   isPwa?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
@@ -33,6 +34,7 @@ export function MushafViewer({
   activeSurahName,
   swipeDirection = 'horizontal',
   getBookmarkColor,
+  getWordHighlight,
   isPwa = false,
   onPageChange,
   onVerseSelect,
@@ -552,6 +554,7 @@ export function MushafViewer({
                   interactionsEnabled={false}
                   landscapeScroll={true}
                   getBookmarkColor={getBookmarkColor}
+                  getWordHighlight={getWordHighlight}
                   onVerseSelect={() => {}}
                   onVerseLongPress={undefined}
                 />
@@ -585,6 +588,7 @@ export function MushafViewer({
             interactionsEnabled={!isZoomed}
             landscapeScroll={false}
             getBookmarkColor={getBookmarkColor}
+            getWordHighlight={getWordHighlight}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
           />

@@ -46,6 +46,11 @@ interface RightPanelProps {
   recitationLogs?: string[];
   onRecitationStart?: () => void;
   onRecitationStop?: () => void;
+  // Word-by-word recitation
+  wordByWordActive?: boolean;
+  wordByWordStatus?: string;
+  onWordByWordStart?: () => void;
+  onWordByWordStop?: () => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -100,6 +105,10 @@ export function RightPanel({
   recitationLogs,
   onRecitationStart,
   onRecitationStop,
+  wordByWordActive = false,
+  wordByWordStatus,
+  onWordByWordStart,
+  onWordByWordStop,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -561,6 +570,23 @@ export function RightPanel({
                   {recitationStatus === 'processing' ? '…' : recitationStatus === 'listening' ? 'Stop' : recitationStatus === 'loading-model' ? '⏳' : 'Recite'}
                 </button>
                 </>
+              )}
+              {onWordByWordStart && (
+                <button
+                  onClick={wordByWordActive ? onWordByWordStop : onWordByWordStart}
+                  className={[
+                    'flex items-center gap-1 text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
+                    wordByWordActive
+                      ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 animate-pulse'
+                      : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-amber-50',
+                  ].join(' ')}
+                  title={wordByWordActive ? `Stop word-by-word mode${wordByWordStatus ? ` — ${wordByWordStatus}` : ''}` : 'Start word-by-word recitation — words highlight as you recite'}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                    <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1.323l3.954 1.582 1.599-.8a1 1 0 01.894 1.79l-1.233.617 1.738 5.42a1 1 0 01-.285 1.05A3.989 3.989 0 0115 15a3.989 3.989 0 01-2.667-1.018 1 1 0 01-.285-1.05l1.715-5.349L11 6.477V16h2a1 1 0 110 2H7a1 1 0 110-2h2V6.477L6.237 7.582l1.715 5.349a1 1 0 01-.285 1.05A3.989 3.989 0 015 15a3.989 3.989 0 01-2.667-1.018 1 1 0 01-.285-1.05l1.738-5.42-1.233-.617a1 1 0 01.894-1.79l1.599.8L9 4.323V3a1 1 0 011-1z" clipRule="evenodd" />
+                  </svg>
+                  {wordByWordActive ? 'Stop' : 'Hifz'}
+                </button>
               )}
             </div>
             <button
