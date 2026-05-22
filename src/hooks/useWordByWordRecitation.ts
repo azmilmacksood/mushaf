@@ -544,10 +544,11 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed — resetting cursor (${words.length} words)`);
+      addLog(`Page changed — continuing from word 0 (${words.length} words)`);
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
-      firstMatchDoneRef.current = false;
+      // Keep firstMatchDoneRef = true so we skip anchoring and just match forward
+      // Anchoring only happens at the very start of a recitation session
       const entries = wordEntriesRef.current;
       const initialStates = new Map<string, WordState>();
       entries.forEach((e, i) => {
