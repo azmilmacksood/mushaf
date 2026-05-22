@@ -3,6 +3,7 @@ import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNum
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
+import type { SpeechEngine } from '../hooks/useWordByWordRecitation';
 import { AiChat } from './AiChat';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
@@ -43,6 +44,8 @@ interface RightPanelProps {
   wordByWordLogs?: string[];
   onWordByWordStart?: () => void;
   onWordByWordStop?: () => void;
+  speechEngine?: SpeechEngine;
+  onSpeechEngineChange?: (engine: SpeechEngine) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -96,6 +99,8 @@ export function RightPanel({
   wordByWordLogs,
   onWordByWordStart,
   onWordByWordStop,
+  speechEngine = 'azure',
+  onSpeechEngineChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -536,22 +541,34 @@ export function RightPanel({
                 WBW
               </button>
               {onWordByWordStart && (
-                <button
-                  onClick={wordByWordActive ? onWordByWordStop : onWordByWordStart}
-                  className={[
-                    'flex items-center gap-1 text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
-                    wordByWordActive
-                      ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 animate-pulse'
-                      : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-amber-50',
-                  ].join(' ')}
-                  title={wordByWordActive ? `Stop word-by-word mode${wordByWordStatus ? ` — ${wordByWordStatus}` : ''}` : 'Start word-by-word recitation — words highlight as you recite'}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-                    <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
-                    <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
-                  </svg>
-                  {wordByWordActive ? 'Stop' : 'Recite'}
-                </button>
+                <>
+                  <button
+                    onClick={wordByWordActive ? onWordByWordStop : onWordByWordStart}
+                    className={[
+                      'flex items-center gap-1 text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
+                      wordByWordActive
+                        ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 animate-pulse'
+                        : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-amber-50',
+                    ].join(' ')}
+                    title={wordByWordActive ? `Stop word-by-word mode${wordByWordStatus ? ` — ${wordByWordStatus}` : ''}` : 'Start word-by-word recitation — words highlight as you recite'}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+                      <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
+                      <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
+                    </svg>
+                    {wordByWordActive ? 'Stop' : 'Recite'}
+                  </button>
+                  <select
+                    value={speechEngine}
+                    onChange={(e) => onSpeechEngineChange?.(e.target.value as SpeechEngine)}
+                    disabled={wordByWordActive}
+                    className="text-[10px] h-7 px-1 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-600 dark:text-gray-300 border-none outline-none cursor-pointer disabled:opacity-50"
+                    title="Speech recognition engine"
+                  >
+                    <option value="azure">Azure</option>
+                    <option value="device">Device</option>
+                  </select>
+                </>
               )}
             </div>
             <button

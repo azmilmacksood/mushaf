@@ -14,6 +14,9 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult } from '../api/azureSpeech';
+import { DeviceSpeechClient } from '../api/deviceSpeech';
+
+export type SpeechEngine = 'azure' | 'device';
 
 export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck';
 
@@ -40,6 +43,7 @@ interface UseWordByWordOptions {
   words: Array<{ verseKey: string; position: number; textUthmani: string }>;
   onPageComplete?: () => void;
   threshold?: number;
+  speechEngine?: SpeechEngine;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -111,6 +115,7 @@ export function useWordByWordRecitation({
   words,
   onPageComplete,
   threshold = DEFAULT_THRESHOLD,
+  speechEngine = 'azure',
 }: UseWordByWordOptions): WordByWordState {
   const [active, setActive] = useState(false);
   const [wordStates, setWordStates] = useState<Map<string, WordState>>(new Map());
@@ -122,7 +127,7 @@ export function useWordByWordRecitation({
   const confirmedCursorRef = useRef(0);  // committed position (only finals advance)
   const tentativeCursorRef = useRef(0);  // display position (interims can advance)
   const wordEntriesRef = useRef<WordEntry[]>([]);
-  const clientRef = useRef<AzureSpeechClient | null>(null);
+  const clientRef = useRef<AzureSpeechClient | DeviceSpeechClient | null>(null);
   const activeRef = useRef(false);
   const lastSequenceRef = useRef(0);     // serialization: discard stale results
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -471,17 +476,21 @@ export function useWordByWordRecitation({
     setCurrentWordKey(entries[0].key);
     setStatusMessage('Connecting…');
 
-    addLog(`Starting — ${entries.length} words on page`);
+    addLog(`Starting — ${entries.length} words on page (engine: ${speechEngine})`);
     addLog(`First expected: "${entries[0].textNormalized}" (${entries[0].key})`);
 
-    const client = new AzureSpeechClient();
+    const client = speechEngine === 'device' ? new DeviceSpeechClient() : new AzureSpeechClient();
     clientRef.current = client;
     activeRef.current = true;
     setActive(true);
 
+    const engineLabel = speechEngine === 'device'
+      ? (client as DeviceSpeechClient).engineName
+      : 'Azure';
+
     client.start({
       onStarted: () => {
-        addLog('🎤 Azure Speech session started');
+        addLog(`🎤 ${engineLabel} session started`);
         setStatusMessage('Listening…');
         resetSilenceTimer();
       },
@@ -505,7 +514,7 @@ export function useWordByWordRecitation({
         }
       },
     });
-  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer]);
+  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine]);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────
 
