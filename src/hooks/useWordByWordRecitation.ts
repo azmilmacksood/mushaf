@@ -53,24 +53,99 @@ const STUCK_MIN_DURATION_MS = 800;
 const SILENCE_AUTO_STOP_MS = 30000;
 
 // ─── Phonetic Equivalence Table ──────────────────────────────────────────────
-// Common substitutions Azure ar-SA STT makes vs Uthmani Quran text.
-// Maps normalized STT output → possible Quran equivalents for matching.
+// Comprehensive Uthmani→modern Arabic mappings for Azure ar-SA STT.
+// After normalization, these handle remaining spelling differences between
+// what Azure outputs and what the Quran text normalizes to.
 const PHONETIC_EQUIVALENTS: Record<string, string[]> = {
+  // Demonstratives
   'ذلك': ['ذالك'],
   'ذالك': ['ذلك'],
   'هذا': ['هاذا'],
   'هاذا': ['هذا'],
-  'هؤلاء': ['هاءلاء'],
-  'الذين': ['الذين'],
+  'هذه': ['هاذه', 'هذي'],
+  'هولا': ['هاولا', 'هؤلاء'],
+  'اولي': ['اولايك', 'اولاك'],
+  'اولايك': ['اولي', 'اولاك'],
+  // Connectors & particles
   'لكن': ['لاكن'],
   'لاكن': ['لكن'],
-  'اولئك': ['اولايك', 'اولاءك'],
+  'الذين': ['اللذين'],
+  'اللذين': ['الذين'],
+  'هوال': ['هوالا'],
+  // Names
   'الرحمن': ['الرحمان'],
   'الرحمان': ['الرحمن'],
-  'ابراهيم': ['ابراهيم', 'ابرهيم'],
+  'ابراهيم': ['ابرهيم', 'ابراهام'],
+  'ابرهيم': ['ابراهيم'],
   'اسماعيل': ['اسمعيل', 'اسماعيل'],
+  'اسمعيل': ['اسماعيل'],
+  'اسحاق': ['اسحق'],
+  'اسحق': ['اسحاق'],
+  'سليمان': ['سليمن'],
+  'سليمن': ['سليمان'],
+  'داوود': ['داود'],
   'داود': ['داوود'],
-  'طاوس': ['طاووس'],
+  'هارون': ['هرون'],
+  'يعقوب': ['يعقب'],
+  'اسرايل': ['اسرائيل', 'اسراييل'],
+  'اسرائيل': ['اسرايل'],
+  'جبريل': ['جبرايل', 'جبريل'],
+  'ميكال': ['ميكايل', 'ميكائيل'],
+  'عيسي': ['عيسا'],
+  'موسي': ['موسا'],
+  // Uthmani spelling variants
+  'صلوه': ['صلاه', 'صلاة'],
+  'صلاه': ['صلوه'],
+  'زكوه': ['زكاه', 'زكاة'],
+  'زكاه': ['زكوه'],
+  'حيوه': ['حياه', 'حياة'],
+  'حياه': ['حيوه'],
+  'نجوه': ['نجاه'],
+  'نجاه': ['نجوه'],
+  'مشكوه': ['مشكاه'],
+  'مشكاه': ['مشكوه'],
+  'منوه': ['مناه'],
+  'غدوه': ['غداه'],
+  'الربو': ['الربا'],
+  'الربا': ['الربو'],
+  // Common Quran words with spelling differences
+  'بسم': ['باسم'],
+  'باسم': ['بسم'],
+  'الكتب': ['الكتاب'],
+  'الكتاب': ['الكتب'],
+  'العلمين': ['العالمين'],
+  'العالمين': ['العلمين'],
+  'الصرط': ['الصراط', 'السراط'],
+  'الصراط': ['الصرط', 'السراط'],
+  'السراط': ['الصراط', 'الصرط'],
+  'طه': ['طاها'],
+  'يس': ['ياسين'],
+  'شي': ['شيء', 'شيا'],
+  'شيء': ['شي', 'شيا'],
+  // Verb forms Azure may alter
+  'يومنون': ['يؤمنون'],
+  'يؤمنون': ['يومنون'],
+  'مومنين': ['مؤمنين'],
+  'مؤمنين': ['مومنين'],
+  'يوتون': ['يؤتون'],
+  'يؤتون': ['يوتون'],
+  'بيس': ['بئس'],
+  'بئس': ['بيس'],
+  'سال': ['سأل'],
+  'سأل': ['سال'],
+  'يسلون': ['يسألون'],
+  'يسألون': ['يسلون'],
+  // Waw/Ya alternations
+  'قالو': ['قالوا'],
+  'قالوا': ['قالو'],
+  'امنو': ['امنوا', 'آمنوا'],
+  'امنوا': ['امنو'],
+  'كفرو': ['كفروا'],
+  'كفروا': ['كفرو'],
+  'كانو': ['كانوا'],
+  'كانوا': ['كانو'],
+  'عملو': ['عملوا'],
+  'عملوا': ['عملو'],
 };
 
 // ─── Dynamic Threshold ───────────────────────────────────────────────────────
@@ -488,9 +563,14 @@ export function useWordByWordRecitation({
       ? (client as DeviceSpeechClient).engineName
       : 'Azure';
 
+    // Build phrase hints from expected words (unique, for Azure phrase list)
+    const expectedPhrases = speechEngine === 'azure'
+      ? [...new Set(entries.map(e => e.textNormalized))]
+      : undefined;
+
     client.start({
       onStarted: () => {
-        addLog(`🎤 ${engineLabel} session started`);
+        addLog(`🎤 ${engineLabel} session started${expectedPhrases ? ` (${expectedPhrases.length} phrase hints)` : ''}`);
         setStatusMessage('Listening…');
         resetSilenceTimer();
       },
@@ -513,7 +593,7 @@ export function useWordByWordRecitation({
           clientRef.current = null;
         }
       },
-    });
+    }, speechEngine === 'azure' ? { expectedPhrases } : undefined);
   }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine]);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────

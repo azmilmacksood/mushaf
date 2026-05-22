@@ -74,7 +74,7 @@ export class DeviceSpeechClient {
     return 'Device';
   }
 
-  start(callbacks: DeviceSpeechCallbacks): void {
+  start(callbacks: DeviceSpeechCallbacks, _options?: unknown): void {
     this.callbacks = callbacks;
     this.sequenceCounter = 0;
     this.intentionallyStopped = false;

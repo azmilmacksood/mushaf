@@ -21,6 +21,11 @@ export interface AzureSpeechCallbacks {
   onStopped?: () => void;
 }
 
+export interface AzureSpeechOptions {
+  /** Expected words on the page — added as phrase hints to boost recognition */
+  expectedPhrases?: string[];
+}
+
 /**
  * Fetch a short-lived auth token from our serverless API.
  * Uses relative path on Azure Static Web Apps, absolute URL elsewhere (local dev, Capacitor).
@@ -66,7 +71,7 @@ export class AzureSpeechClient {
     }
   }
 
-  async start(callbacks: AzureSpeechCallbacks): Promise<void> {
+  async start(callbacks: AzureSpeechCallbacks, options?: AzureSpeechOptions): Promise<void> {
     this.callbacks = callbacks;
     this.sequenceCounter = 0;
 
@@ -95,6 +100,14 @@ export class AzureSpeechClient {
 
     const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
     this.recognizer = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
+
+    // Add expected phrases to boost recognition accuracy for Quran words
+    if (options?.expectedPhrases && options.expectedPhrases.length > 0) {
+      const phraseList = SpeechSDK.PhraseListGrammar.fromRecognizer(this.recognizer);
+      for (const phrase of options.expectedPhrases) {
+        phraseList.addPhrase(phrase);
+      }
+    }
 
     // Interim results (while speaking)
     this.recognizer.recognizing = (_s, e) => {

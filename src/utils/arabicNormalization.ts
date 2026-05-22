@@ -24,9 +24,12 @@ export function normalizeArabic(text: string): string {
   t = t.replace(/[\u0640\u200B-\u200F\uFEFF\u200C\u200D]/g, ''); // tatweel + zero-width chars
   t = t.replace(/\u0670/g, '\u0627');           // dagger alef → regular alef
   t = t.replace(/[إأآٱ]/g, 'ا');             // all Alef variants → plain Alef
-  t = t.replace(/[ؤئء]/g, 'ء');             // Hamza variants → plain Hamza
+  t = t.replace(/[ؤئء]/g, '');               // Remove all hamza forms entirely
   t = t.replace(/ى/g, 'ي');                  // Alif Maqsura → Ya
   t = t.replace(/ة/g, 'ه');                  // Ta Marbuta → Ha
+  t = t.replace(/لا/g, 'لا');                // Lam-Alef ligature → plain lam+alef
+  // Collapse consecutive alefs (الرحمٰن/الرحمان → الرحمن)
+  t = t.replace(/ا{2,}/g, 'ا');
   // Keep only Arabic letters and spaces; remove digits, punctuation, ornamental marks
   t = t.replace(/[^\u0621-\u064A\u0671-\u06D5\s]/g, '');
   t = t.replace(/\s+/g, ' ');                // collapse whitespace
