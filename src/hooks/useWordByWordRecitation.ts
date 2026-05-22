@@ -13,7 +13,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
-import { AzureSpeechClient, type SpeechResult } from '../api/azureSpeech';
+import { AzureSpeechClient, type SpeechResult, type PronunciationWordResult } from '../api/azureSpeech';
 import { DeviceSpeechClient } from '../api/deviceSpeech';
 
 export type SpeechEngine = 'azure' | 'device';
@@ -367,6 +367,83 @@ export function useWordByWordRecitation({
 
   // ─── Process Speech Result ───────────────────────────────────────────────
 
+  /**
+   * Process pronunciation assessment results — uses Azure's per-word accuracy scores
+   * directly instead of our fuzzy matching. Much more accurate for known reference text.
+   */
+  const processPronunciationResult = useCallback((pronunciationWords: PronunciationWordResult[]) => {
+    const entries = wordEntriesRef.current;
+    if (entries.length === 0) return;
+
+    const cursor = confirmedCursorRef.current;
+    if (cursor >= entries.length) return;
+
+    const batch = new Map<string, WordState>();
+    let newCursor = cursor;
+
+    // Pronunciation Assessment returns words aligned to our reference text.
+    // Words with errorType 'None' and high accuracy are correct.
+    // Words with 'Omission' were skipped by the speaker.
+    // Words with 'Insertion' were extra words not in reference (ignore).
+    for (const pw of pronunciationWords) {
+      if (newCursor >= entries.length) break;
+
+      if (pw.errorType === 'Insertion') {
+        // Extra word spoken — not in reference, skip it
+        continue;
+      }
+
+      if (pw.errorType === 'Omission') {
+        // Word was expected but not spoken — mark as revealed and advance
+        batch.set(entries[newCursor].key, 'revealed');
+        newCursor++;
+        continue;
+      }
+
+      // errorType is 'None' or 'Mispronunciation'
+      if (pw.accuracyScore >= 40) {
+        // Good enough pronunciation — mark correct
+        batch.set(entries[newCursor].key, 'correct');
+        newCursor++;
+      } else {
+        // Very poor pronunciation — still advance but mark as revealed
+        batch.set(entries[newCursor].key, 'revealed');
+        newCursor++;
+      }
+    }
+
+    if (newCursor > cursor) {
+      if (newCursor < entries.length) {
+        batch.set(entries[newCursor].key, 'current');
+      }
+
+      setWordStates(prev => {
+        const next = new Map(prev);
+        batch.forEach((state, key) => next.set(key, state));
+        return next;
+      });
+
+      confirmedCursorRef.current = newCursor;
+      tentativeCursorRef.current = newCursor;
+      consecutiveMissesRef.current = 0;
+
+      if (stuckTimerRef.current) {
+        clearTimeout(stuckTimerRef.current);
+        stuckTimerRef.current = null;
+      }
+
+      if (newCursor < entries.length) {
+        setCurrentWordKey(entries[newCursor].key);
+      } else {
+        addLog('🎉 Page complete!');
+        setStatusMessage('✓ Page complete!');
+        onPageComplete?.();
+      }
+
+      addLog(`📊 Pronunciation: ${pronunciationWords.filter(w => w.errorType !== 'Insertion' && w.accuracyScore >= 40).length}/${pronunciationWords.filter(w => w.errorType !== 'Insertion').length} words correct`);
+    }
+  }, [onPageComplete, addLog]);
+
   const processResult = useCallback((result: SpeechResult) => {
     const entries = wordEntriesRef.current;
     if (entries.length === 0) return;
@@ -381,6 +458,20 @@ export function useWordByWordRecitation({
 
     try {
       const { text, isFinal } = result;
+
+      // ── Pronunciation Assessment path: use per-word scores directly ──
+      if (isFinal && result.pronunciationWords && result.pronunciationWords.length > 0) {
+        addLog(`✓ [PA ${result.pronunciationWords.length}w] "${text}"`);
+        // On first result, mark anchoring as done
+        if (!firstMatchDoneRef.current) {
+          firstMatchDoneRef.current = true;
+          pageTransitionRef.current = false;
+        }
+        processPronunciationResult(result.pronunciationWords);
+        return;
+      }
+
+      // ── Fallback: fuzzy matching for interim results or non-PA mode ──
       const normalizedLoose = normalizeArabic(text);
       const normalizedStrict = normalizeArabicStrict(text);
       if (!normalizedLoose) return;
@@ -607,7 +698,7 @@ export function useWordByWordRecitation({
     } finally {
       processingRef.current = false;
     }
-  }, [threshold, alignWindow, onPageComplete, addLog]);
+  }, [threshold, alignWindow, onPageComplete, addLog, processPronunciationResult]);
 
   // ─── Timer Management ────────────────────────────────────────────────────
 
@@ -729,9 +820,15 @@ export function useWordByWordRecitation({
       ? [...new Set(entries.map(e => e.textNormalized))]
       : undefined;
 
+    // Build reference text for Pronunciation Assessment (all page words joined)
+    // This enables Azure to score each word against what we expect
+    const referenceText = speechEngine === 'azure'
+      ? entries.map(e => e.textNormalized).join(' ')
+      : undefined;
+
     client.start({
       onStarted: () => {
-        addLog(`🎤 ${engineLabel} session started${expectedPhrases ? ` (${expectedPhrases.length} phrase hints)` : ''}`);
+        addLog(`🎤 ${engineLabel} session started${referenceText ? ' (Pronunciation Assessment)' : expectedPhrases ? ` (${expectedPhrases.length} phrase hints)` : ''}`);
         setStatusMessage('Listening…');
         resetSilenceTimer();
       },
@@ -754,7 +851,7 @@ export function useWordByWordRecitation({
           clientRef.current = null;
         }
       },
-    }, speechEngine === 'azure' ? { expectedPhrases } : undefined);
+    }, speechEngine === 'azure' ? { expectedPhrases, referenceText } : undefined);
   }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine]);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────

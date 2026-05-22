@@ -7,11 +7,20 @@ export interface RecognizedWord {
   duration: number;  // ticks
 }
 
+/** Per-word pronunciation assessment result */
+export interface PronunciationWordResult {
+  word: string;
+  accuracyScore: number;
+  errorType: 'None' | 'Omission' | 'Insertion' | 'Mispronunciation';
+}
+
 export interface SpeechResult {
   text: string;
   isFinal: boolean;
   words: RecognizedWord[];
   sequenceNumber: number;
+  /** Pronunciation assessment per-word results (only in pronunciation assessment mode) */
+  pronunciationWords?: PronunciationWordResult[];
 }
 
 export interface AzureSpeechCallbacks {
@@ -24,6 +33,8 @@ export interface AzureSpeechCallbacks {
 export interface AzureSpeechOptions {
   /** Expected words on the page — added as phrase hints to boost recognition */
   expectedPhrases?: string[];
+  /** Reference text for pronunciation assessment (enables pronunciation assessment mode) */
+  referenceText?: string;
 }
 
 /**
@@ -71,6 +82,26 @@ export class AzureSpeechClient {
     }
   }
 
+  /** Extract pronunciation assessment per-word results from JSON */
+  private extractPronunciationWords(result: SpeechSDK.SpeechRecognitionResult): PronunciationWordResult[] {
+    try {
+      const json = result.properties.getProperty(
+        SpeechSDK.PropertyId.SpeechServiceResponse_JsonResult
+      );
+      if (!json) return [];
+      const parsed = JSON.parse(json);
+      const best = parsed?.NBest?.[0];
+      if (!best?.Words) return [];
+      return best.Words.map((w: { Word: string; PronunciationAssessment?: { AccuracyScore: number; ErrorType: string } }) => ({
+        word: w.Word,
+        accuracyScore: w.PronunciationAssessment?.AccuracyScore ?? 0,
+        errorType: (w.PronunciationAssessment?.ErrorType ?? 'None') as PronunciationWordResult['errorType'],
+      }));
+    } catch {
+      return [];
+    }
+  }
+
   async start(callbacks: AzureSpeechCallbacks, options?: AzureSpeechOptions): Promise<void> {
     this.callbacks = callbacks;
     this.sequenceCounter = 0;
@@ -102,6 +133,18 @@ export class AzureSpeechClient {
     const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
     this.recognizer = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
 
+    // Enable Pronunciation Assessment if reference text is provided
+    const usePronAssessment = !!options?.referenceText;
+    if (usePronAssessment) {
+      const pronConfig = new SpeechSDK.PronunciationAssessmentConfig(
+        options!.referenceText!,
+        SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,
+        SpeechSDK.PronunciationAssessmentGranularity.Word,
+        true // enableMiscue — detect omissions/insertions
+      );
+      pronConfig.applyTo(this.recognizer);
+    }
+
     // Add expected phrases to boost recognition accuracy for Quran words
     if (options?.expectedPhrases && options.expectedPhrases.length > 0) {
       const phraseList = SpeechSDK.PhraseListGrammar.fromRecognizer(this.recognizer);
@@ -116,7 +159,7 @@ export class AzureSpeechClient {
         this.callbacks.onResult?.({
           text: e.result.text,
           isFinal: false,
-          words: [], // interim results don't have detailed word data
+          words: [],
           sequenceNumber: ++this.sequenceCounter,
         });
       }
@@ -129,6 +172,7 @@ export class AzureSpeechClient {
           text: e.result.text,
           isFinal: true,
           words: this.extractWords(e.result),
+          pronunciationWords: usePronAssessment ? this.extractPronunciationWords(e.result) : undefined,
           sequenceNumber: ++this.sequenceCounter,
         });
       }
