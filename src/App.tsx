@@ -83,6 +83,7 @@ function App() {
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
   const [verseGlowActive, setVerseGlowActive] = useState(false);
   const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wordByWordRef = useRef<any>(null);
 
   const selectVerse = useCallback((key: string | null) => {
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
@@ -91,7 +92,7 @@ function App() {
     if (key) {
       selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
       // During Hifz mode, reveal the clicked verse
-      if (wordByWordRef.current.active) {
+      if (wordByWordRef.current?.active) {
         wordByWordRef.current.revealVerse(key);
       }
     }
@@ -157,7 +158,6 @@ function App() {
     onPageComplete: handlePageEnd,
   });
 
-  const wordByWordRef = useRef(wordByWord);
   wordByWordRef.current = wordByWord;
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
