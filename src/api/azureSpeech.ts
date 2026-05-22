@@ -10,10 +10,14 @@ export interface AzureSpeechCallbacks {
 
 /**
  * Fetch a short-lived auth token from our serverless API.
- * The API holds the secret key; the client never sees it.
+ * Uses relative path on Azure Static Web Apps, absolute URL elsewhere (local dev, Capacitor).
  */
 async function fetchSpeechToken(): Promise<{ token: string; region: string }> {
-  const res = await fetch('/api/speech-token');
+  // On the deployed SWA, use relative path. Otherwise use the full URL.
+  const isOnSwa = window.location.hostname.includes('azurestaticapps.net') ||
+    window.location.hostname.includes('mushafquran.com');
+  const baseUrl = isOnSwa ? '' : 'https://orange-forest-06e91030f.7.azurestaticapps.net';
+  const res = await fetch(`${baseUrl}/api/speech-token`);
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Token fetch failed (${res.status}): ${body}`);

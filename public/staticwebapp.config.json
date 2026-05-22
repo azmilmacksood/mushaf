@@ -2,5 +2,15 @@
   "navigationFallback": {
     "rewrite": "/index.html",
     "exclude": ["/api/*", "/assets/*", "*.js", "*.css", "*.png", "*.svg", "*.ico", "*.woff2", "*.json"]
+  },
+  "responseOverrides": {
+    "401": {
+      "statusCode": 200
+    }
+  },
+  "globalHeaders": {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
   }
 }

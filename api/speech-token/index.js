@@ -1,6 +1,18 @@
 const https = require('https');
 
 module.exports = async function (context, req) {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    context.res = { status: 204, headers: corsHeaders };
+    return;
+  }
+
   const speechKey = process.env.AZURE_SPEECH_KEY;
   const speechRegion = process.env.AZURE_SPEECH_REGION;
 
@@ -8,7 +20,7 @@ module.exports = async function (context, req) {
     context.res = {
       status: 500,
       body: JSON.stringify({ error: 'Speech service not configured' }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...corsHeaders },
     };
     return;
   }
@@ -45,13 +57,13 @@ module.exports = async function (context, req) {
     context.res = {
       status: 200,
       body: JSON.stringify({ token, region: speechRegion }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...corsHeaders },
     };
   } catch (err) {
     context.res = {
       status: 500,
       body: JSON.stringify({ error: err.message }),
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...corsHeaders },
     };
   }
 };

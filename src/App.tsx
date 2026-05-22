@@ -83,6 +83,7 @@ function App() {
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
   const [verseGlowActive, setVerseGlowActive] = useState(false);
   const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const selectVerse = useCallback((key: string | null) => {
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
@@ -90,11 +91,11 @@ function App() {
     if (key) {
       selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
       // During Hifz mode, reveal the clicked verse
-      if (wordByWord.active) {
-        wordByWord.revealVerse(key);
+      if (wordByWordRef.current.active) {
+        wordByWordRef.current.revealVerse(key);
       }
     }
-  }, [wordByWord]);
+  }, []);
 
   // Resolve deep link once surahs are loaded
   const deepLinkResolved = useRef(false);
@@ -155,6 +156,9 @@ function App() {
     words: pageWords,
     onPageComplete: handlePageEnd,
   });
+
+  const wordByWordRef = useRef(wordByWord);
+  wordByWordRef.current = wordByWord;
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
     if (!wordByWord.active) return undefined;
