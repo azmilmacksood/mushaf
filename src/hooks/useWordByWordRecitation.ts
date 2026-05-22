@@ -52,6 +52,18 @@ interface UseWordByWordOptions {
 const DEFAULT_THRESHOLD = 0.70;
 
 /**
+ * Dynamic threshold based on word length.
+ * Short Arabic words need stricter matching to avoid false positives.
+ */
+function getThreshold(word: string, baseThreshold: number): number {
+  const len = word.length;
+  if (len <= 2) return 0.99; // 1-2 char words: require near-exact match
+  if (len === 3) return Math.max(baseThreshold, 0.80); // 3 chars: stricter
+  if (len >= 7) return Math.min(baseThreshold, 0.65); // long words: more lenient
+  return baseThreshold; // 4-6 chars: use default
+}
+
+/**
  * Get word key for state lookup
  */
 export function getWordStateKey(verseKey: string, position: number): string {
@@ -75,9 +87,10 @@ export function useWordByWordRecitation({
   const clientRef = useRef<AzureSpeechClient | null>(null);
   const activeRef = useRef(false);
   const lastProcessedRef = useRef('');
-  const lastInterimCountRef = useRef(0); // words already processed from current interim
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstMatchDoneRef = useRef(false);
+  const stuckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastMatchTimeRef = useRef(0);
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -111,15 +124,11 @@ export function useWordByWordRecitation({
   }, []);
 
   /**
-   * Process speech result and match against expected words.
+   * Process speech result using sliding-window alignment.
    * 
-   * Logic:
-   * 1. On first recognition, wait for a segment (2+ words) and scan the entire
-   *    page to find where the user started. Anchor cursor there.
-   * 2. After anchoring, match ONLY the next immediate word (karaoke style).
-   *    No jumping ahead. If the word doesn't match, mark it amber/red.
-   * 3. Allow restart within the current verse only (user re-recites from earlier).
-   * 4. Only the last matched word keeps its color; prior words → 'revealed'.
+   * Instead of only checking the last 2 words or re-processing everything,
+   * we align the spoken words against a window around the cursor position.
+   * This handles Azure interim revisions, fast recitation, and particle merging.
    */
   const processResult = useCallback((transcript: string, isFinal: boolean) => {
     const entries = wordEntriesRef.current;
@@ -127,39 +136,53 @@ export function useWordByWordRecitation({
 
     const normalized = normalizeArabic(transcript);
     if (!normalized) return;
-    // Skip exact duplicates for final results; allow interim growth
+    // Skip exact duplicates for final results
     if (isFinal && normalized === lastProcessedRef.current) return;
-
-    addLog(`${isFinal ? '✓' : '…'} "${transcript}" → "${normalized}"`);
 
     const spokenWords = normalized.split(/\s+/).filter(w => w.length > 0);
     if (spokenWords.length === 0) return;
 
-    // ── Phase 1: Initial anchoring (scan page for starting position) ──
+    // ── Phase 1: Initial anchoring ──
     if (!firstMatchDoneRef.current) {
-      // Try to anchor with available words — even a single interim word works
-      // Check current word or current+next for a match
       let bestPos = -1;
 
-      if (spokenWords.length >= 2) {
-        // 2-word segment match for more reliable anchoring
-        for (let i = 0; i <= entries.length - 2; i++) {
-          const sim1 = levenshteinSimilarity(spokenWords[0], entries[i].textNormalized);
-          const sim2 = levenshteinSimilarity(spokenWords[1], entries[i + 1].textNormalized);
-          if (sim1 >= threshold && sim2 >= threshold) {
+      // Prefer multi-word anchoring for reliability
+      if (spokenWords.length >= 3) {
+        for (let i = 0; i <= entries.length - 3; i++) {
+          const s1 = levenshteinSimilarity(spokenWords[0], entries[i].textNormalized);
+          const s2 = levenshteinSimilarity(spokenWords[1], entries[i + 1].textNormalized);
+          const s3 = levenshteinSimilarity(spokenWords[2], entries[i + 2].textNormalized);
+          if (s1 >= getThreshold(entries[i].textNormalized, threshold) &&
+              s2 >= getThreshold(entries[i + 1].textNormalized, threshold) &&
+              s3 >= getThreshold(entries[i + 2].textNormalized, threshold)) {
             bestPos = i;
             break;
           }
         }
       }
 
-      // Fallback: single word match (use slightly higher threshold for safety)
-      if (bestPos < 0) {
-        for (let i = 0; i < entries.length; i++) {
-          const sim = levenshteinSimilarity(spokenWords[0], entries[i].textNormalized);
-          if (sim >= 0.80) {
+      // Fallback: 2-word match
+      if (bestPos < 0 && spokenWords.length >= 2) {
+        for (let i = 0; i <= entries.length - 2; i++) {
+          const s1 = levenshteinSimilarity(spokenWords[0], entries[i].textNormalized);
+          const s2 = levenshteinSimilarity(spokenWords[1], entries[i + 1].textNormalized);
+          if (s1 >= getThreshold(entries[i].textNormalized, threshold) &&
+              s2 >= getThreshold(entries[i + 1].textNormalized, threshold)) {
             bestPos = i;
             break;
+          }
+        }
+      }
+
+      // Last resort: single long word (length >= 5 chars for safety)
+      if (bestPos < 0 && spokenWords[0].length >= 5) {
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].textNormalized.length >= 5) {
+            const sim = levenshteinSimilarity(spokenWords[0], entries[i].textNormalized);
+            if (sim >= 0.80) {
+              bestPos = i;
+              break;
+            }
           }
         }
       }
@@ -167,45 +190,46 @@ export function useWordByWordRecitation({
       if (bestPos < 0) return; // Wait for more speech
 
       // Anchor: reveal everything before, set cursor
-      if (bestPos > 0) {
-        addLog(`  🎯 Anchored at position ${bestPos} — revealing [0..${bestPos - 1}]`);
-        for (let j = 0; j < bestPos; j++) {
-          updateWordState(entries[j].key, 'revealed');
-        }
-      } else {
-        addLog(`  🎯 Anchored at start of page`);
+      addLog(`  🎯 Anchored at position ${bestPos}`);
+      const batch = new Map<string, WordState>();
+      for (let j = 0; j < bestPos; j++) {
+        batch.set(entries[j].key, 'revealed');
       }
-      cursorRef.current = bestPos;
-      firstMatchDoneRef.current = true;
 
-      // Now process the spoken words from the anchor point
+      // Process spoken words from anchor
       let cursor = bestPos;
       for (const spoken of spokenWords) {
         if (cursor >= entries.length) break;
-        const sim = levenshteinSimilarity(spoken, entries[cursor].textNormalized);
-        if (sim >= threshold) {
-          if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-          updateWordState(entries[cursor].key, 'correct');
+        const expected = entries[cursor];
+        const dynThreshold = getThreshold(expected.textNormalized, threshold);
+        const sim = levenshteinSimilarity(spoken, expected.textNormalized);
+        if (sim >= dynThreshold) {
+          if (cursor > bestPos) batch.set(entries[cursor - 1].key, 'revealed');
+          batch.set(expected.key, 'correct');
           cursor++;
-        } else {
-          // Partial/wrong on initial anchor pass
-          if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-          if (sim >= 0.5) {
-            updateWordState(entries[cursor].key, 'amber');
-          } else {
-            updateWordState(entries[cursor].key, 'wrong');
-          }
+        } else if (sim >= 0.5) {
+          if (cursor > bestPos) batch.set(entries[cursor - 1].key, 'revealed');
+          batch.set(expected.key, 'amber');
           cursor++;
         }
+        // If below 0.5, skip this spoken word (might be noise)
       }
 
+      // Apply batch state update
+      setWordStates(prev => {
+        const next = new Map(prev);
+        batch.forEach((state, key) => next.set(key, state));
+        if (cursor < entries.length) next.set(entries[cursor].key, 'current');
+        return next;
+      });
+
       cursorRef.current = cursor;
+      firstMatchDoneRef.current = true;
       lastProcessedRef.current = normalized;
+      lastMatchTimeRef.current = Date.now();
       if (cursor < entries.length) {
         setCurrentWordKey(entries[cursor].key);
-        updateWordState(entries[cursor].key, 'current');
       } else {
-        updateWordState(entries[cursor - 1].key, 'revealed');
         addLog('🎉 Page complete!');
         setStatusMessage('✓ Page complete!');
         onPageComplete?.();
@@ -213,137 +237,143 @@ export function useWordByWordRecitation({
       return;
     }
 
-    // ── Phase 2: Karaoke mode (match only next word) ──
+    // ── Phase 2: Sliding window alignment ──
     let cursor = cursorRef.current;
     if (cursor >= entries.length) return;
 
-    // Check for verse restart: user repeating from earlier in the same verse
-    // Only check on interim results (finals re-confirm interim matches and would false-trigger)
-    // Only trigger if cursor is well into the verse (at least 3 words past verse start)
+    // Verse restart detection (interim only, must be well into verse)
     if (!isFinal && spokenWords.length >= 2 && cursor > 0) {
-      const currentEntry = entries[cursor];
-      const currentVerseKey = currentEntry?.verseKey;
-
-      // Find the start of the current verse
+      const currentVerseKey = entries[cursor]?.verseKey;
       let verseStart = cursor;
       while (verseStart > 0 && entries[verseStart - 1].verseKey === currentVerseKey) {
         verseStart--;
       }
 
-      // Only detect restart if we're at least 3 words into the verse
       if (verseStart + 3 <= cursor) {
-        const sim1 = levenshteinSimilarity(spokenWords[0], entries[verseStart].textNormalized);
-        const sim2 = spokenWords.length > 1 && verseStart + 1 < entries.length
-          ? levenshteinSimilarity(spokenWords[1], entries[verseStart + 1].textNormalized)
-          : 0;
-
-        if (sim1 >= threshold && sim2 >= threshold) {
-          addLog(`  ↩ Verse restart detected at position ${verseStart}`);
-          // Reset from restart point onward to upcoming
-          for (let j = verseStart; j < entries.length; j++) {
-            if (entries[j].verseKey === currentVerseKey) {
-              updateWordState(entries[j].key, 'upcoming');
-            } else {
-              break;
+        const s1 = levenshteinSimilarity(spokenWords[0], entries[verseStart].textNormalized);
+        const s2 = levenshteinSimilarity(spokenWords[1], entries[verseStart + 1].textNormalized);
+        if (s1 >= getThreshold(entries[verseStart].textNormalized, threshold) &&
+            s2 >= getThreshold(entries[verseStart + 1].textNormalized, threshold)) {
+          addLog(`  ↩ Verse restart at ${verseStart}`);
+          setWordStates(prev => {
+            const next = new Map(prev);
+            for (let j = verseStart; j < entries.length; j++) {
+              if (entries[j].verseKey === currentVerseKey) {
+                next.set(entries[j].key, 'upcoming');
+              } else break;
             }
-          }
+            next.set(entries[verseStart].key, 'current');
+            return next;
+          });
           cursor = verseStart;
           cursorRef.current = cursor;
-          updateWordState(entries[cursor].key, 'current');
+          setCurrentWordKey(entries[cursor].key);
+          lastMatchTimeRef.current = Date.now();
+          return;
         }
       }
     }
 
-    // Match spoken words strictly against the next expected word only
-    // For interim results: only check the last 2 words (newest speech)
-    // For final results: only check words we haven't matched yet
-    //   The cursor tracks our position; skip spoken words that correspond to already-matched entries
-    let matched = false;
-    let wordsToProcess: string[];
+    // Sliding window: align spoken words against expected[cursor..cursor+windowSize]
+    // Use the last N spoken words (the freshest recognition frontier)
+    const spokenWindow = spokenWords.slice(-6); // last 6 spoken words
+    const windowSize = Math.min(8, entries.length - cursor); // look ahead up to 8 expected words
     
-    if (isFinal) {
-      // Final result contains all words from this utterance segment.
-      // We only need words beyond what interims already matched.
-      // Use the last few words (same as interim) to avoid re-processing
-      const newWordsCount = Math.max(2, spokenWords.length - lastInterimCountRef.current);
-      wordsToProcess = spokenWords.slice(-newWordsCount);
-      lastInterimCountRef.current = 0;
-    } else {
-      // Interim: only check the last 2 words (the frontier of new speech)
-      wordsToProcess = spokenWords.slice(-2);
-      lastInterimCountRef.current = spokenWords.length;
-    }
+    let matched = false;
+    const batch = new Map<string, WordState>();
 
-    for (const spoken of wordsToProcess) {
+    // Try to find monotonic alignment between spoken window and expected window
+    // Simple greedy: for each spoken word, check expected[cursor], expected[cursor+1], combined
+    for (const spoken of spokenWindow) {
       if (cursor >= entries.length) break;
 
       const expected = entries[cursor];
+      const dynThreshold = getThreshold(expected.textNormalized, threshold);
       const similarity = levenshteinSimilarity(spoken, expected.textNormalized);
 
-      // Also check next word (current+1) to handle slight timing misalignment
+      // Check next word (for timing misalignment, max 1 skip within same verse)
       let nextSim = 0;
       if (cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey) {
         nextSim = levenshteinSimilarity(spoken, entries[cursor + 1].textNormalized);
       }
 
-      // Combined match: spoken word merges current + next (e.g., particle merging)
+      // Combined match: spoken = current + next merged (particle merging like بسم+الله)
       let combinedSim = 0;
       if (cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey) {
         const combined = expected.textNormalized + entries[cursor + 1].textNormalized;
         combinedSim = levenshteinSimilarity(spoken, combined);
       }
 
-      addLog(`  "${spoken}" vs [${cursor}] "${expected.textNormalized}" → ${(similarity * 100).toFixed(0)}%${nextSim > 0 ? ` next:${(nextSim * 100).toFixed(0)}%` : ''}${combinedSim > 0 ? ` combined:${(combinedSim * 100).toFixed(0)}%` : ''}`);
-
-      if (similarity >= threshold) {
-        addLog(`  ✓ MATCH`);
-        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-        updateWordState(expected.key, 'correct');
+      if (similarity >= dynThreshold) {
+        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+        batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
-      } else if (nextSim >= threshold && cursor + 1 < entries.length) {
-        // Spoken matches the next word — mark current as amber and advance
-        addLog(`  ✓ NEXT WORD MATCH — current marked amber`);
-        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-        updateWordState(expected.key, 'amber');
-        updateWordState(entries[cursor + 1].key, 'correct');
+      } else if (nextSim >= getThreshold(entries[cursor + 1]?.textNormalized || '', threshold) && cursor + 1 < entries.length) {
+        // Skip current (mark amber), match next
+        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+        batch.set(expected.key, 'amber');
+        batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-      } else if (combinedSim >= threshold && cursor + 1 < entries.length) {
-        addLog(`  ✓ COMBINED MATCH`);
-        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-        updateWordState(expected.key, 'revealed');
-        updateWordState(entries[cursor + 1].key, 'correct');
+      } else if (combinedSim >= dynThreshold && cursor + 1 < entries.length) {
+        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+        batch.set(expected.key, 'revealed');
+        batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-      } else if (isFinal && similarity >= 0.5) {
-        addLog(`  ⚠ PARTIAL (${(similarity * 100).toFixed(0)}%) — amber`);
-        if (cursor > 0) updateWordState(entries[cursor - 1].key, 'revealed');
-        updateWordState(expected.key, 'amber');
+      } else if (isFinal && similarity >= 0.50) {
+        // Partial match on final — accept as amber
+        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
+        batch.set(expected.key, 'amber');
         cursor++;
         matched = true;
-      } else if (isFinal) {
-        // Can't match — blink the word to indicate user should retry
-        addLog(`  ⚠ stuck — blinking word`);
-        updateWordState(expected.key, 'stuck');
       }
-
-      // Update current word pointer
-      if (matched && cursor < entries.length) {
-        setCurrentWordKey(entries[cursor].key);
-        updateWordState(entries[cursor].key, 'current');
-      }
+      // If no match, don't advance — try next spoken word against same expected position
     }
 
+    // Apply batch updates
     if (matched) {
+      if (cursor < entries.length) {
+        batch.set(entries[cursor].key, 'current');
+      }
+      setWordStates(prev => {
+        const next = new Map(prev);
+        batch.forEach((state, key) => next.set(key, state));
+        return next;
+      });
       cursorRef.current = cursor;
       lastProcessedRef.current = normalized;
+      lastMatchTimeRef.current = Date.now();
 
-      if (cursor >= entries.length) {
-        updateWordState(entries[cursor - 1].key, 'revealed');
+      // Clear stuck timer on successful match
+      if (stuckTimerRef.current) {
+        clearTimeout(stuckTimerRef.current);
+        stuckTimerRef.current = null;
+      }
+
+      if (cursor < entries.length) {
+        setCurrentWordKey(entries[cursor].key);
+      } else {
+        setWordStates(prev => {
+          const next = new Map(prev);
+          next.set(entries[cursor - 1].key, 'revealed');
+          return next;
+        });
         addLog('🎉 Page complete!');
         setStatusMessage('✓ Page complete!');
         onPageComplete?.();
+      }
+    } else if (isFinal && !stuckTimerRef.current) {
+      // No match on final result — start stuck timer (minimum 800ms visible blink)
+      const stuckKey = entries[cursor]?.key;
+      if (stuckKey) {
+        updateWordState(stuckKey, 'stuck');
+        addLog(`  ⚠ stuck — blinking word [${cursor}]`);
+        stuckTimerRef.current = setTimeout(() => {
+          stuckTimerRef.current = null;
+          // Keep stuck visible until next match clears it
+        }, 800);
       }
     }
   }, [threshold, updateWordState, onPageComplete, addLog]);
@@ -358,6 +388,10 @@ export function useWordByWordRecitation({
   const stop = useCallback(() => {
     addLog('Stopped');
     clearSilenceTimer();
+    if (stuckTimerRef.current) {
+      clearTimeout(stuckTimerRef.current);
+      stuckTimerRef.current = null;
+    }
     activeRef.current = false;
     setActive(false);
     if (clientRef.current) {
@@ -417,8 +451,12 @@ export function useWordByWordRecitation({
     setLogs([]);
     cursorRef.current = 0;
     lastProcessedRef.current = '';
-    lastInterimCountRef.current = 0;
+    lastMatchTimeRef.current = 0;
     firstMatchDoneRef.current = false;
+    if (stuckTimerRef.current) {
+      clearTimeout(stuckTimerRef.current);
+      stuckTimerRef.current = null;
+    }
     const initialStates = new Map<string, WordState>();
     entries.forEach((e, i) => {
       initialStates.set(e.key, i === 0 ? 'current' : 'upcoming');
@@ -444,13 +482,11 @@ export function useWordByWordRecitation({
       onRecognizing: (text) => {
         if (!activeRef.current) return;
         resetSilenceTimer();
-        addLog(`… interim: "${text}"`);
         processResult(text, false);
       },
       onRecognized: (text) => {
         if (!activeRef.current) return;
         resetSilenceTimer();
-        addLog(`✓ final: "${text}"`);
         processResult(text, true);
       },
       onError: (error) => {
@@ -475,6 +511,10 @@ export function useWordByWordRecitation({
     return () => {
       activeRef.current = false;
       clearSilenceTimer();
+      if (stuckTimerRef.current) {
+        clearTimeout(stuckTimerRef.current);
+        stuckTimerRef.current = null;
+      }
       if (clientRef.current) {
         clientRef.current.stop();
         clientRef.current = null;

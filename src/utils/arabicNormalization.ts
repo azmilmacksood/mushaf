@@ -21,14 +21,14 @@ export function removeTashkeel(text: string): string {
  */
 export function normalizeArabic(text: string): string {
   let t = removeTashkeel(text).normalize('NFC');
-  t = t.replace(/[\u0640]/g, '');              // tatweel only
-  t = t.replace(/\u0670/g, '\u0627');           // dagger alef → regular alef (represents spoken long vowel in Uthmani)
+  t = t.replace(/[\u0640\u200B-\u200F\uFEFF\u200C\u200D]/g, ''); // tatweel + zero-width chars
+  t = t.replace(/\u0670/g, '\u0627');           // dagger alef → regular alef
   t = t.replace(/[إأآٱ]/g, 'ا');             // all Alef variants → plain Alef
   t = t.replace(/[ؤئء]/g, 'ء');             // Hamza variants → plain Hamza
   t = t.replace(/ى/g, 'ي');                  // Alif Maqsura → Ya
   t = t.replace(/ة/g, 'ه');                  // Ta Marbuta → Ha
-  // Remove non-Arabic characters (numbers, Latin, punctuation) — Whisper sometimes hallucinates these
-  t = t.replace(/[^\u0600-\u06FF\s]/g, '');
+  // Keep only Arabic letters and spaces; remove digits, punctuation, ornamental marks
+  t = t.replace(/[^\u0621-\u064A\u0671-\u06D5\s]/g, '');
   t = t.replace(/\s+/g, ' ');                // collapse whitespace
   return t.trim();
 }

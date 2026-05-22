@@ -53,8 +53,9 @@ export class AzureSpeechClient {
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
     // Keep session alive but segment quickly for real-time matching
+    // 1500ms allows for brief waqf pauses while still giving frequent finals
     speechConfig.setProperty(
-      SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1000'
+      SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1500'
     );
     speechConfig.setProperty(
       SpeechSDK.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs, '5000'
