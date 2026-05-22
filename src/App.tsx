@@ -42,7 +42,7 @@ function App() {
     return 1;
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'favorites'>('surah');
+  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'bookmarked'>('surah');
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
@@ -280,6 +280,8 @@ function App() {
           onSelectPage={handleSelectPage}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
+          verseBookmarks={bookmarks}
+          onRemoveVerseBookmark={toggleBookmark}
           onToggleSettings={() => setSettingsOpen(true)}
           inline={sidebarInline}
         />

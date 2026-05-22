@@ -3,6 +3,8 @@ import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import type { BookmarkedVerse } from '../hooks/useBookmarks';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
 const JUZ_PAGES: Record<number, number> = {
@@ -20,7 +22,7 @@ function getActiveJuz(page: number): number {
   return juz;
 }
 
-type Tab = 'surah' | 'juz' | 'favorites';
+type Tab = 'surah' | 'juz' | 'bookmarked';
 
 interface SidebarProps {
   surahs: SurahMeta[];
@@ -32,11 +34,13 @@ interface SidebarProps {
   onSelectPage: (page: number, verseKey?: string) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
+  verseBookmarks: BookmarkedVerse[];
+  onRemoveVerseBookmark: (verse: BookmarkedVerse) => void;
   onToggleSettings?: () => void;
   inline?: boolean;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, onToggleSettings, inline = false }: SidebarProps) {
+export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, verseBookmarks, onRemoveVerseBookmark, onToggleSettings, inline = false }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
@@ -205,17 +209,20 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             Juz
           </button>
           <button
-            onClick={() => setTab('favorites')}
+            onClick={() => setTab('bookmarked')}
             className={[
               'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'favorites'
+              tab === 'bookmarked'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
           >
-            Favorites
-            {favorites.size > 0 && (
-              <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">{favorites.size}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+              <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
+            </svg>
+            Bookmarked
+            {(favorites.size + verseBookmarks.length) > 0 && (
+              <span className="bg-emerald-600 text-white text-[9px] rounded-full w-4 h-4 inline-flex items-center justify-center">{favorites.size + verseBookmarks.length}</span>
             )}
           </button>
         </div>
@@ -260,13 +267,16 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
-          ) : tab === 'favorites' ? (
-            <FavoritesList
+          ) : tab === 'bookmarked' ? (
+            <BookmarkedList
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
+              verseBookmarks={verseBookmarks}
               onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
               onToggleFavorite={onToggleFavorite}
+              onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey); onClose(); }}
+              onRemoveVerseBookmark={onRemoveVerseBookmark}
             />
           ) : (
             <JuzList
@@ -332,11 +342,11 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
           'px-2.5 py-2.5 shrink-0 transition-colors',
           isFavorite ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
         ].join(' ')}
-        title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-        aria-label={isFavorite ? `Remove ${surah.englishName} from favorites` : `Add ${surah.englishName} to favorites`}
+        title={isFavorite ? 'Remove bookmark' : 'Bookmark surah'}
+        aria-label={isFavorite ? `Remove ${surah.englishName} bookmark` : `Bookmark ${surah.englishName}`}
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-          <path d="M9.653 16.915l-.005-.003-.019-.01a20.759 20.759 0 01-1.162-.682 22.045 22.045 0 01-2.582-2.184C4.032 12.186 2.25 9.84 2.25 7a4.75 4.75 0 018-3.437A4.75 4.75 0 0118.25 7c0 2.84-1.783 5.186-3.635 6.946a22.049 22.049 0 01-3.744 2.876l-.019.01-.005.003h-.002a.739.739 0 01-.63.001l-.002-.001z" />
+          <path fillRule="evenodd" d="M10 2c-1.716 0-3.408.106-5.07.31C3.806 2.45 3 3.414 3 4.517V17.25a.75.75 0 001.075.676L10 15.082l5.925 2.844A.75.75 0 0017 17.25V4.517c0-1.103-.806-2.068-1.93-2.207A41.403 41.403 0 0010 2z" clipRule="evenodd" />
         </svg>
       </button>
     </div>
@@ -375,41 +385,150 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
   );
 }
 
-function FavoritesList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite }: {
+function BookmarkedList({ surahs, activeSurah, favorites, verseBookmarks, onSelect, onToggleFavorite, onNavigateToVerse, onRemoveVerseBookmark }: {
   surahs: SurahMeta[];
   activeSurah: SurahMeta | null;
   favorites: Set<number>;
+  verseBookmarks: BookmarkedVerse[];
   onSelect: (s: SurahMeta) => void;
   onToggleFavorite: (surahNumber: number) => void;
+  onNavigateToVerse: (page: number, verseKey: string) => void;
+  onRemoveVerseBookmark: (verse: BookmarkedVerse) => void;
 }) {
   const favSurahs = surahs.filter((s) => favorites.has(s.number));
+  const hasSurahs = favSurahs.length > 0;
+  const hasVerses = verseBookmarks.length > 0;
 
-  if (favSurahs.length === 0) {
+  if (!hasSurahs && !hasVerses) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center text-gray-400 dark:text-gray-500">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-12 h-12 mb-3 text-gray-200 dark:text-gray-600">
-          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+          <path fillRule="evenodd" d="M6.32 2.577a49.255 49.255 0 0111.36 0c1.497.174 2.57 1.46 2.57 2.93V21a.75.75 0 01-1.085.67L12 18.089l-7.165 3.583A.75.75 0 013.75 21V5.507c0-1.47 1.073-2.756 2.57-2.93z" clipRule="evenodd" />
         </svg>
-        <p className="text-sm font-medium">No favorites yet</p>
-        <p className="text-xs mt-1">Tap the heart icon next to any Surah to add it here</p>
+        <p className="text-sm font-medium">No bookmarks yet</p>
+        <p className="text-xs mt-1">Tap the bookmark icon next to any Surah, or tap a verse to bookmark it</p>
       </div>
     );
   }
 
   return (
-    <ul className="py-1">
-      {favSurahs.map((s) => (
-        <li key={s.number}>
-          <SurahListItem
-            surah={s}
-            isActive={activeSurah?.number === s.number}
-            isFavorite={true}
-            onSelect={onSelect}
-            onToggleFavorite={onToggleFavorite}
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="py-1">
+      {hasSurahs && (
+        <>
+          <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Surahs</div>
+          <ul>
+            {favSurahs.map((s) => (
+              <li key={s.number}>
+                <SurahListItem
+                  surah={s}
+                  isActive={activeSurah?.number === s.number}
+                  isFavorite={true}
+                  onSelect={onSelect}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {hasVerses && (
+        <>
+          <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Verses</div>
+          <ul className="px-3 space-y-1">
+            {verseBookmarks.map((b) => (
+              <BookmarkedVerseItem
+                key={b.verseKey}
+                bookmark={b}
+                surahs={surahs}
+                onNavigate={() => onNavigateToVerse(b.pageNumber, b.verseKey)}
+                onRemove={() => onRemoveVerseBookmark(b)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
+  bookmark: BookmarkedVerse;
+  surahs: SurahMeta[];
+  onNavigate: () => void;
+  onRemove: () => void;
+}) {
+  const [swipeX, setSwipeX] = useState(0);
+  const [swiping, setSwiping] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const confirmed = useRef(false);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    confirmed.current = false;
+    setSwiping(false);
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchStart.current) return;
+    const dx = e.touches[0].clientX - touchStart.current.x;
+    const dy = e.touches[0].clientY - touchStart.current.y;
+    // Only start horizontal swipe if clearly horizontal
+    if (!swiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      setSwiping(true);
+    }
+    if (swiping) {
+      // Only allow left swipe (negative)
+      setSwipeX(Math.min(0, dx));
+    }
+  }, [swiping]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (swipeX < -80) {
+      confirmed.current = true;
+      setSwipeX(-300);
+      setTimeout(onRemove, 200);
+    } else {
+      setSwipeX(0);
+    }
+    setSwiping(false);
+    touchStart.current = null;
+  }, [swipeX, onRemove]);
+
+  const [surahNum, ayahNum] = bookmark.verseKey.split(':').map(Number);
+  const surah = surahs.find((s) => s.number === surahNum);
+  const color = bookmark.color ? BOOKMARK_COLORS[bookmark.color].hex : '#059669';
+
+  return (
+    <li className="relative overflow-hidden rounded-lg">
+      {/* Red background revealed on swipe */}
+      <div className="absolute inset-0 bg-red-500 flex items-center justify-end pr-4 rounded-lg">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-white">
+          <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022 1.005 11.969A2.75 2.75 0 007.77 20h4.46a2.75 2.75 0 002.752-2.58l1.005-11.97.148.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5z" clipRule="evenodd" />
+        </svg>
+      </div>
+      {/* Card content */}
+      <div
+        className="relative bg-gray-50 dark:bg-stone-800/70 rounded-lg p-2.5 cursor-pointer active:bg-gray-100 dark:active:bg-stone-700"
+        style={{
+          transform: `translateX(${swipeX}px)`,
+          transition: swiping ? 'none' : 'transform 0.2s ease',
+        }}
+        onClick={() => { if (!swiping && swipeX === 0) onNavigate(); }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div className="flex items-center gap-2 mb-1">
+          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            {surah?.englishName ?? `Surah ${surahNum}`} · Ayah {ayahNum}
+          </span>
+        </div>
+        <p className="font-arabic text-sm leading-relaxed text-gray-800 dark:text-gray-200 line-clamp-2" dir="rtl">
+          {bookmark.textUthmani}
+        </p>
+      </div>
+    </li>
   );
 }
 
