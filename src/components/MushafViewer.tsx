@@ -149,8 +149,8 @@ export function MushafViewer({
     else pageRefs.current.delete(page);
   }, []);
 
-  // Buffer pages: render current ± LANDSCAPE_BUFFER pages
-  const LANDSCAPE_BUFFER = 2;
+  // Buffer pages: render current ± LANDSCAPE_BUFFER pages for infinite feel
+  const LANDSCAPE_BUFFER = 4;
   const landscapePages = isPhoneLandscape
     ? Array.from({ length: LANDSCAPE_BUFFER * 2 + 1 }, (_, i) => currentPage - LANDSCAPE_BUFFER + i).filter(p => p >= 1 && p <= TOTAL_PAGES)
     : [currentPage];
@@ -459,7 +459,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scroll-smooth' : 'overflow-hidden'} relative`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scroll-smooth scrollbar-hide' : 'overflow-hidden'} relative`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && !isPhoneLandscape && currentPage < TOTAL_PAGES && (
           <div
