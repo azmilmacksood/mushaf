@@ -384,6 +384,7 @@ function App() {
           onRecitationStop={recitation.stop}
           wordByWordActive={wordByWord.active}
           wordByWordStatus={wordByWord.statusMessage}
+          wordByWordLogs={wordByWord.logs}
           onWordByWordStart={wordByWord.start}
           onWordByWordStop={wordByWord.stop}
         />

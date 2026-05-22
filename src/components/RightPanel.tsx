@@ -49,6 +49,7 @@ interface RightPanelProps {
   // Word-by-word recitation
   wordByWordActive?: boolean;
   wordByWordStatus?: string;
+  wordByWordLogs?: string[];
   onWordByWordStart?: () => void;
   onWordByWordStop?: () => void;
 }
@@ -107,6 +108,7 @@ export function RightPanel({
   onRecitationStop,
   wordByWordActive = false,
   wordByWordStatus,
+  wordByWordLogs,
   onWordByWordStart,
   onWordByWordStop,
 }: RightPanelProps) {
@@ -598,6 +600,15 @@ export function RightPanel({
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
               </svg>
             </button>
+          </div>
+        )}
+
+        {/* Word-by-word debug logs */}
+        {wordByWordActive && wordByWordLogs && wordByWordLogs.length > 0 && (
+          <div className="mx-2 mt-1 max-h-32 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-amber-400">
+            {wordByWordLogs.slice(-30).map((log, i) => (
+              <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
+            ))}
           </div>
         )}
 
