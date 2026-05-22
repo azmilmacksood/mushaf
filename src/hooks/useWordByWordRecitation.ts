@@ -323,46 +323,6 @@ export function useWordByWordRecitation({
       const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
       if (baseCursor >= entries.length) return;
 
-      // Verse restart detection (interim only, 3+ words into verse)
-      // Only trigger if spoken words match verse start but NOT the current position
-      // (interim results always contain words from utterance start — don't false-trigger)
-      if (!isFinal && spokenWords.length >= 2 && baseCursor > 0) {
-        const currentVerseKey = entries[baseCursor]?.verseKey;
-        let verseStart = baseCursor;
-        while (verseStart > 0 && entries[verseStart - 1].verseKey === currentVerseKey) {
-          verseStart--;
-        }
-
-        if (verseStart + 3 <= baseCursor) {
-          // Check if last spoken words match verse start (user is restarting)
-          const lastTwo = spokenWords.slice(-2);
-          const s1 = computeSimilarity(lastTwo[0], entries[verseStart].textNormalized);
-          const s2 = computeSimilarity(lastTwo[1], entries[verseStart + 1].textNormalized);
-          // Also check if those same words match the current position (normal progress)
-          const curSim = computeSimilarity(lastTwo[0], entries[baseCursor].textNormalized);
-          
-          if (s1 >= getThreshold(entries[verseStart].textNormalized, threshold) &&
-              s2 >= getThreshold(entries[verseStart + 1].textNormalized, threshold) &&
-              curSim < getThreshold(entries[baseCursor].textNormalized, threshold)) {
-            addLog(`  ↩ Verse restart at ${verseStart}`);
-            setWordStates(prev => {
-              const next = new Map(prev);
-              for (let j = verseStart; j < entries.length; j++) {
-                if (entries[j].verseKey === currentVerseKey) {
-                  next.set(entries[j].key, 'upcoming');
-                } else break;
-              }
-              next.set(entries[verseStart].key, 'current');
-              return next;
-            });
-            confirmedCursorRef.current = verseStart;
-            tentativeCursorRef.current = verseStart;
-            setCurrentWordKey(entries[verseStart].key);
-            return;
-          }
-        }
-      }
-
       // Align the spoken window (last 6 words) against expected
       const spokenWindow = spokenWords.slice(-6);
       const { newCursor, batch, matched } = alignWindow(spokenWindow, entries, baseCursor, isFinal);
