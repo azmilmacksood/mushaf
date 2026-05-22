@@ -9,7 +9,7 @@ import { normalizeArabic } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient } from '../api/azureSpeech';
 
-export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber' | 'revealed';
+export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber' | 'revealed' | 'stuck';
 
 export interface WordByWordState {
   /** Whether recitation mode is active */
@@ -277,8 +277,9 @@ export function useWordByWordRecitation({
         cursor++;
         matched = true;
       } else if (isFinal) {
-        // Don't advance on very low similarity — wait for better input
-        addLog(`  … low similarity, waiting for clearer input`);
+        // Can't match — blink the word to indicate user should retry
+        addLog(`  ⚠ stuck — blinking word`);
+        updateWordState(expected.key, 'stuck');
       }
 
       // Update current word pointer
@@ -413,9 +414,10 @@ export function useWordByWordRecitation({
         addLog('Session stopped');
         clearSilenceTimer();
         if (activeRef.current) {
-          setStatusMessage('Disconnected');
+          setStatusMessage('Disconnected — tap Recite to restart');
           activeRef.current = false;
           setActive(false);
+          clientRef.current = null;
         }
       },
     });

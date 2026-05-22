@@ -48,6 +48,11 @@ body {
   background-color: #e7e5e4; /* stone-200 — matches app bg */
 }
 
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
 .dark body {
   background-color: #1c1917; /* stone-900 — matches dark app bg */
 }

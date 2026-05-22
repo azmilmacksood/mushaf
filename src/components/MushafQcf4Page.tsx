@@ -375,11 +375,13 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         color: wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'amber' ? '#f59e0b'
           : wordHighlight === 'wrong' ? '#ef4444'
+          : wordHighlight === 'stuck' ? '#ef4444'
           : (wordHighlight === 'upcoming' || wordHighlight === 'current') && reciteHideVerses ? 'transparent'
           : wordHighlight === 'revealed' ? undefined
           : isHighlighted ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,
+        animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
         transition: 'color 0.3s',
         WebkitUserSelect: 'none',
         userSelect: 'none',
