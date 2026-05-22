@@ -218,7 +218,9 @@ export function useWordByWordRecitation({
     if (cursor >= entries.length) return;
 
     // Check for verse restart: user repeating from earlier in the same verse
-    if (spokenWords.length >= 2 && cursor > 0) {
+    // Only check on interim results (finals re-confirm interim matches and would false-trigger)
+    // Only trigger if cursor is well into the verse (at least 3 words past verse start)
+    if (!isFinal && spokenWords.length >= 2 && cursor > 0) {
       const currentEntry = entries[cursor];
       const currentVerseKey = currentEntry?.verseKey;
 
@@ -228,8 +230,8 @@ export function useWordByWordRecitation({
         verseStart--;
       }
 
-      // Check if user is restarting from within this verse
-      if (verseStart < cursor) {
+      // Only detect restart if we're at least 3 words into the verse
+      if (verseStart + 3 <= cursor) {
         const sim1 = levenshteinSimilarity(spokenWords[0], entries[verseStart].textNormalized);
         const sim2 = spokenWords.length > 1 && verseStart + 1 < entries.length
           ? levenshteinSimilarity(spokenWords[1], entries[verseStart + 1].textNormalized)
@@ -247,23 +249,29 @@ export function useWordByWordRecitation({
           }
           cursor = verseStart;
           cursorRef.current = cursor;
+          updateWordState(entries[cursor].key, 'current');
         }
       }
     }
 
     // Match spoken words strictly against the next expected word only
-    // For interim results: only check the last 1-2 words (newest speech)
-    // For final results: process all words sequentially
+    // For interim results: only check the last 2 words (newest speech)
+    // For final results: only check words we haven't matched yet
+    //   The cursor tracks our position; skip spoken words that correspond to already-matched entries
     let matched = false;
     let wordsToProcess: string[];
     
     if (isFinal) {
-      // Final result: process all words (some may have been tentatively matched by interim)
-      wordsToProcess = spokenWords;
+      // Final result contains all words from this utterance segment.
+      // We only need words beyond what interims already matched.
+      // Use the last few words (same as interim) to avoid re-processing
+      const newWordsCount = Math.max(2, spokenWords.length - lastInterimCountRef.current);
+      wordsToProcess = spokenWords.slice(-newWordsCount);
       lastInterimCountRef.current = 0;
     } else {
       // Interim: only check the last 2 words (the frontier of new speech)
       wordsToProcess = spokenWords.slice(-2);
+      lastInterimCountRef.current = spokenWords.length;
     }
 
     for (const spoken of wordsToProcess) {
