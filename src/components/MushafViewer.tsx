@@ -131,14 +131,64 @@ export function MushafViewer({
     };
   }, [zoom, isMobile]);
 
-  // Reset zoom when page changes; scroll to top in landscape
+  // Reset zoom when page changes; scroll to top in landscape (only for non-landscape page jumps)
+  const landscapeScrollingRef = useRef(false); // true when scroll-driven page update
   useEffect(() => {
     setZoom(1);
     setPanOffset({ x: 0, y: 0 });
-    if (scrollContainerRef.current) {
+    if (scrollContainerRef.current && !isPhoneLandscape && !landscapeScrollingRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
-  }, [currentPage]);
+    landscapeScrollingRef.current = false;
+  }, [currentPage, isPhoneLandscape]);
+
+  // Continuous scroll in phone landscape: track which page is in view
+  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const setPageRef = useCallback((page: number, el: HTMLDivElement | null) => {
+    if (el) pageRefs.current.set(page, el);
+    else pageRefs.current.delete(page);
+  }, []);
+
+  // Buffer pages: render current ± LANDSCAPE_BUFFER pages
+  const LANDSCAPE_BUFFER = 2;
+  const landscapePages = isPhoneLandscape
+    ? Array.from({ length: LANDSCAPE_BUFFER * 2 + 1 }, (_, i) => currentPage - LANDSCAPE_BUFFER + i).filter(p => p >= 1 && p <= TOTAL_PAGES)
+    : [currentPage];
+
+  // Scroll-based page tracking for landscape continuous scroll
+  useEffect(() => {
+    if (!isPhoneLandscape) return;
+    const scrollEl = scrollContainerRef.current;
+    if (!scrollEl) return;
+
+    const onScroll = () => {
+      const scrollMid = scrollEl.scrollTop + scrollEl.clientHeight / 2;
+      let closestPage = currentPage;
+      let closestDist = Infinity;
+      pageRefs.current.forEach((el, page) => {
+        const elMid = el.offsetTop + el.offsetHeight / 2;
+        const dist = Math.abs(scrollMid - elMid);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestPage = page;
+        }
+      });
+      if (closestPage !== currentPage) {
+        landscapeScrollingRef.current = true;
+        onPageChange(closestPage);
+      }
+
+      // Infinite scroll: load more pages when near edges
+      const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 100;
+      const nearTop = scrollEl.scrollTop <= 100;
+      if (nearBottom || nearTop) {
+        // Pages will naturally extend via the landscapePages array on re-render
+      }
+    };
+
+    scrollEl.addEventListener('scroll', onScroll, { passive: true });
+    return () => scrollEl.removeEventListener('scroll', onScroll);
+  }, [isPhoneLandscape, currentPage, onPageChange]);
 
   // Clear page transition animation after it plays
   useEffect(() => {
@@ -253,25 +303,8 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    // In phone landscape: block horizontal swipe, use vertical swipe at scroll boundaries
+    // In phone landscape: block all swipe navigation (continuous scroll handles it)
     if (isPhoneLandscape) {
-      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-        const scrollEl = scrollContainerRef.current;
-        if (scrollEl) {
-          const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
-          const atTop = scrollEl.scrollTop <= 5;
-          if (dy < 0 && atBottom) {
-            setPageTransition('slide-left');
-            goNext();
-            return;
-          }
-          if (dy > 0 && atTop) {
-            setPageTransition('slide-right');
-            goPrev();
-            return;
-          }
-        }
-      }
       // Simple tap
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
         const target = e.target as HTMLElement;
@@ -426,7 +459,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'items-start' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} relative`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scroll-smooth' : 'overflow-hidden'} relative`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && !isPhoneLandscape && currentPage < TOTAL_PAGES && (
           <div
@@ -448,12 +481,39 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {/* Mushaf page — aspect ratio constrained on desktop, full width on mobile */}
+        {/* Mushaf pages — continuous scroll in landscape, single page otherwise */}
+        {isPhoneLandscape ? (
+          // Continuous scroll: render buffered pages stacked vertically
+          landscapePages.map(pageNum => (
+            <div
+              key={pageNum}
+              ref={(el) => setPageRef(pageNum, el)}
+              className="w-full shrink-0"
+            >
+              <div
+                className="mushaf-font-page__container w-full"
+                dir="rtl"
+              >
+                <MushafQcf4Page
+                  pageNumber={pageNum}
+                  activeVerseKey={activeVerseKey}
+                  selectedVerseKey={selectedVerseKey}
+                  verseGlowActive={verseGlowActive}
+                  interactionsEnabled={!isZoomed}
+                  landscapeScroll={true}
+                  getBookmarkColor={getBookmarkColor}
+                  onVerseSelect={onVerseSelect}
+                  onVerseLongPress={onVerseLongPress}
+                />
+              </div>
+            </div>
+          ))
+        ) : (
         <div
-          className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full md:w-auto md:[aspect-ratio:3/5]'}`}
+          className="h-full w-full md:w-auto md:[aspect-ratio:3/5]"
           style={{
             flexShrink: 0,
-            overflow: isPhoneLandscape ? 'visible' : 'hidden',
+            overflow: 'hidden',
             minWidth: 0,
             animation: pageTransition !== 'none' ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
@@ -473,13 +533,14 @@ export function MushafViewer({
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
             interactionsEnabled={!isZoomed}
-            landscapeScroll={isPhoneLandscape}
+            landscapeScroll={false}
             getBookmarkColor={getBookmarkColor}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}
           />
         </div>
         </div>
+        )}
         {/* Zoom level indicator */}
         {zoom > 1 && (
           <div className="absolute top-3 right-3 z-20 px-2 py-1 rounded-md bg-black/60 text-white text-xs font-medium pointer-events-none">
