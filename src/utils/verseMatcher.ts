@@ -114,27 +114,31 @@ export class RecitationTracker {
 
   /** Process a new transcript segment from speech recognition */
   processTranscript(newText: string): VerseMatch | null {
+    // Only search within current page verses (small lookahead since pages have few verses)
+    const remainingVerses = this.verses.length - this.currentVerseIndex;
+    const lookahead = Math.min(remainingVerses, 5);
+
     // Strategy A: Try matching the new segment alone (fresh utterance = one verse)
     const directMatch = matchVerseToTranscript(
       newText,
       this.verses,
       this.currentVerseIndex,
-      8,
+      lookahead,
       this.threshold,
     );
 
     // Strategy B: Try accumulated text (user reciting across multiple utterances)
     this.accumulatedText = (this.accumulatedText + ' ' + newText).trim();
-    // Keep accumulated text short — max ~120 chars to avoid dilution
-    if (this.accumulatedText.length > 120) {
-      this.accumulatedText = this.accumulatedText.slice(-120);
+    // Keep accumulated text short — max ~80 chars to avoid dilution
+    if (this.accumulatedText.length > 80) {
+      this.accumulatedText = this.accumulatedText.slice(-80);
     }
 
     const accMatch = matchVerseToTranscript(
       this.accumulatedText,
       this.verses,
       this.currentVerseIndex,
-      8,
+      lookahead,
       this.threshold,
     );
 

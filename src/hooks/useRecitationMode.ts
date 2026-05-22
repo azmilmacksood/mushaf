@@ -37,14 +37,14 @@ interface RecitationModeState {
   stop: () => void;
 }
 
-// VAD constants tuned for Quranic recitation
-const VAD_SILENCE_MS = 1200;           // longer pause tolerance (reciters pause between words/phrases)
-const VAD_MIN_SPEECH_MS = 500;         // minimum speech duration to process (avoid short noise bursts)
-const VAD_MAX_SPEECH_S = 30;           // Quran verses can be long
+// VAD constants tuned for Quranic recitation (current page only)
+const VAD_SILENCE_MS = 800;            // end utterance after 800ms silence (verse-level chunks)
+const VAD_MIN_SPEECH_MS = 400;         // minimum speech duration to process
+const VAD_MAX_SPEECH_S = 10;           // max 10s per utterance (single verse on a page)
 const VAD_SPEECH_CONFIRM_FRAMES = 3;   // require N consecutive voiced frames to confirm speech start
-const VAD_SILENCE_CONFIRM_FRAMES = 8;  // require N consecutive silent frames before ending
-const VAD_PRE_ROLL_FRAMES = 5;         // keep N frames before detected speech start (captures onset)
-const VAD_ADAPTIVE_WINDOW = 30;        // frames to average for adaptive noise floor
+const VAD_SILENCE_CONFIRM_FRAMES = 6;  // require N consecutive silent frames before ending
+const VAD_PRE_ROLL_FRAMES = 3;         // keep N frames before detected speech start
+const VAD_ADAPTIVE_WINDOW = 20;        // frames to average for adaptive noise floor
 const GLOBAL_SILENCE_TIMEOUT_MS = 5000; // stop transcribing if no audio for 5 seconds
 
 /**

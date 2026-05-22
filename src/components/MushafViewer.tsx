@@ -131,7 +131,7 @@ export function MushafViewer({
     };
   }, [zoom, isMobile]);
 
-  // Reset zoom when page changes; scroll to top in landscape (only for non-landscape page jumps)
+  // Reset zoom when page changes; scroll to top only for non-landscape explicit navigation
   const landscapeScrollingRef = useRef(false); // true when scroll-driven page update
   useEffect(() => {
     setZoom(1);
@@ -142,23 +142,37 @@ export function MushafViewer({
     landscapeScrollingRef.current = false;
   }, [currentPage, isPhoneLandscape]);
 
-  // Continuous scroll in phone landscape: expanding buffer that never shrinks
+  // Continuous scroll in phone landscape
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const setPageRef = useCallback((page: number, el: HTMLDivElement | null) => {
     if (el) pageRefs.current.set(page, el);
     else pageRefs.current.delete(page);
   }, []);
 
-  const LANDSCAPE_BUFFER = 4;
-  const [landscapeRange, setLandscapeRange] = useState({ start: currentPage, end: currentPage });
-  // Reset range when entering landscape or on explicit navigation (non-scroll)
+  const LANDSCAPE_BUFFER = 6;
+  const landscapeRangeRef = useRef({ start: Math.max(1, currentPage - LANDSCAPE_BUFFER), end: Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER) });
+  const [landscapeRange, setLandscapeRange] = useState(landscapeRangeRef.current);
+  const pendingScrollFixRef = useRef<number>(0); // scroll compensation needed after prepend
+
+  // Reset range only on explicit navigation (sidebar click, not scroll)
   useEffect(() => {
-    if (!landscapeScrollingRef.current) {
-      const start = Math.max(1, currentPage - LANDSCAPE_BUFFER);
-      const end = Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER);
-      setLandscapeRange({ start, end });
-    }
+    if (landscapeScrollingRef.current) return;
+    if (!isPhoneLandscape) return;
+    const newRange = {
+      start: Math.max(1, currentPage - LANDSCAPE_BUFFER),
+      end: Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER),
+    };
+    landscapeRangeRef.current = newRange;
+    setLandscapeRange(newRange);
   }, [currentPage, isPhoneLandscape]);
+
+  // Apply scroll compensation after DOM updates from prepending pages
+  useEffect(() => {
+    if (pendingScrollFixRef.current > 0 && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop += pendingScrollFixRef.current;
+      pendingScrollFixRef.current = 0;
+    }
+  }, [landscapeRange]);
 
   const landscapePages = isPhoneLandscape
     ? Array.from({ length: landscapeRange.end - landscapeRange.start + 1 }, (_, i) => landscapeRange.start + i)
@@ -170,47 +184,55 @@ export function MushafViewer({
     const scrollEl = scrollContainerRef.current;
     if (!scrollEl) return;
 
+    let ticking = false;
     const onScroll = () => {
-      const scrollMid = scrollEl.scrollTop + scrollEl.clientHeight / 2;
-      let closestPage = currentPage;
-      let closestDist = Infinity;
-      pageRefs.current.forEach((el, page) => {
-        const elMid = el.offsetTop + el.offsetHeight / 2;
-        const dist = Math.abs(scrollMid - elMid);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestPage = page;
-        }
-      });
-      if (closestPage !== currentPage) {
-        landscapeScrollingRef.current = true;
-        onPageChange(closestPage);
-      }
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (!scrollEl) return;
 
-      // Expand buffer when near edges (never shrink)
-      const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 200;
-      const nearTop = scrollEl.scrollTop <= 200;
-      setLandscapeRange(prev => {
-        let { start, end } = prev;
-        if (nearBottom && end < TOTAL_PAGES) end = Math.min(TOTAL_PAGES, end + 3);
-        if (nearTop && start > 1) {
-          const expand = Math.max(1, start - 3);
-          // Preserve scroll position when prepending pages
-          const addedPages = start - expand;
-          if (addedPages > 0) {
-            requestAnimationFrame(() => {
-              if (scrollEl) {
-                // Estimate height of new pages (use first page height as reference)
-                const firstPageEl = pageRefs.current.values().next().value;
-                const pageHeight = firstPageEl ? firstPageEl.offsetHeight : 300;
-                scrollEl.scrollTop += pageHeight * addedPages;
-              }
-            });
+        // Update visible page for header labels
+        const scrollMid = scrollEl.scrollTop + scrollEl.clientHeight / 2;
+        let closestPage = currentPage;
+        let closestDist = Infinity;
+        pageRefs.current.forEach((el, page) => {
+          const elMid = el.offsetTop + el.offsetHeight / 2;
+          const dist = Math.abs(scrollMid - elMid);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestPage = page;
           }
-          start = expand;
+        });
+        if (closestPage !== currentPage) {
+          landscapeScrollingRef.current = true;
+          onPageChange(closestPage);
         }
-        if (start === prev.start && end === prev.end) return prev;
-        return { start, end };
+
+        // Expand buffer when near edges
+        const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 300;
+        const nearTop = scrollEl.scrollTop <= 300;
+        const range = landscapeRangeRef.current;
+
+        if (nearBottom && range.end < TOTAL_PAGES) {
+          const newEnd = Math.min(TOTAL_PAGES, range.end + 3);
+          if (newEnd !== range.end) {
+            landscapeRangeRef.current = { ...range, end: newEnd };
+            setLandscapeRange(landscapeRangeRef.current);
+          }
+        }
+        if (nearTop && range.start > 1) {
+          const newStart = Math.max(1, range.start - 3);
+          if (newStart !== range.start) {
+            // Calculate scroll compensation before DOM update
+            const pagesAdded = range.start - newStart;
+            const refPage = pageRefs.current.get(range.start);
+            const avgHeight = refPage ? refPage.offsetHeight : 300;
+            pendingScrollFixRef.current = avgHeight * pagesAdded;
+            landscapeRangeRef.current = { ...range, start: newStart };
+            setLandscapeRange(landscapeRangeRef.current);
+          }
+        }
       });
     };
 
@@ -487,7 +509,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scroll-smooth scrollbar-hide' : 'overflow-hidden'} relative`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scrollbar-hide' : 'overflow-hidden'} relative`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && !isPhoneLandscape && currentPage < TOTAL_PAGES && (
           <div
