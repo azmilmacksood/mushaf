@@ -154,7 +154,8 @@ export function useWordByWordRecitation({
 
   /**
    * Align spoken words against expected words starting at cursor.
-   * Returns new cursor position and a batch of state changes.
+   * STRICT: only matches at cursor or cursor+1 (no forward jumps).
+   * Never crosses verse boundaries — must complete current verse first.
    */
   const alignWindow = useCallback((
     spokenWords: string[],
@@ -173,15 +174,16 @@ export function useWordByWordRecitation({
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
       const similarity = computeSimilarity(spoken, expected.textNormalized);
 
-      // Check next word (timing misalignment, within same verse)
+      // Only check next word if it's in the same verse (no cross-verse jumps)
       let nextSim = 0;
-      if (cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey) {
+      const canCheckNext = cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey;
+      if (canCheckNext) {
         nextSim = computeSimilarity(spoken, entries[cursor + 1].textNormalized);
       }
 
-      // Combined: spoken = current + next merged (particle merging)
+      // Combined: spoken = current + next merged (particle merging), same verse only
       let combinedSim = 0;
-      if (cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey) {
+      if (canCheckNext) {
         const combined = expected.textNormalized + entries[cursor + 1].textNormalized;
         combinedSim = computeSimilarity(spoken, combined);
       }
@@ -191,13 +193,14 @@ export function useWordByWordRecitation({
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
-      } else if (nextSim >= getThreshold(entries[cursor + 1]?.textNormalized || '', threshold) && cursor + 1 < entries.length) {
+      } else if (canCheckNext && nextSim >= getThreshold(entries[cursor + 1].textNormalized, threshold)) {
+        // Skip current word only if next word strongly matches
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-      } else if (combinedSim >= dynThreshold && cursor + 1 < entries.length) {
+      } else if (canCheckNext && combinedSim >= dynThreshold) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'revealed');
         batch.set(entries[cursor + 1].key, 'correct');
@@ -209,7 +212,9 @@ export function useWordByWordRecitation({
         cursor++;
         matched = true;
       }
-      // No match: don't advance cursor, try next spoken word
+
+      // If cursor crossed into a new verse, allow it (we completed the previous verse word)
+      // But never jump ahead: if spoken didn't match, don't advance — try next spoken word
     }
 
     return { newCursor: cursor, batch, matched };
@@ -323,8 +328,8 @@ export function useWordByWordRecitation({
       const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
       if (baseCursor >= entries.length) return;
 
-      // Align the spoken window (last 6 words) against expected
-      const spokenWindow = spokenWords.slice(-6);
+      // Align only the last 2 spoken words (speech frontier) — prevents false jumps
+      const spokenWindow = spokenWords.slice(-2);
       const { newCursor, batch, matched } = alignWindow(spokenWindow, entries, baseCursor, isFinal);
 
       if (matched) {
