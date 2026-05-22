@@ -367,14 +367,12 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, w
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
         color: wordHighlight === 'correct' ? '#10b981'
-          : wordHighlight === 'current' ? '#f59e0b'
           : wordHighlight === 'wrong' ? '#ef4444'
-          : wordHighlight === 'upcoming' ? 'transparent'
+          : wordHighlight === 'upcoming' || wordHighlight === 'current' ? 'transparent'
           : isHighlighted ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,
         transition: 'color 0.3s',
-        animation: wordHighlight === 'current' ? 'wordPulse 1.5s ease-in-out infinite' : undefined,
         WebkitUserSelect: 'none',
         userSelect: 'none',
       }}
