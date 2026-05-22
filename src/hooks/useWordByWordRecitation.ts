@@ -9,7 +9,7 @@ import { normalizeArabic } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient } from '../api/azureSpeech';
 
-export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong';
+export type WordState = 'upcoming' | 'current' | 'correct' | 'wrong' | 'amber';
 
 export interface WordByWordState {
   /** Whether recitation mode is active */
@@ -74,6 +74,7 @@ export function useWordByWordRecitation({
   const activeRef = useRef(false);
   const lastProcessedRef = useRef('');
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstMatchDoneRef = useRef(false);
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -109,10 +110,15 @@ export function useWordByWordRecitation({
 
   /**
    * Process speech result and try to match against expected words.
+   * Supports:
+   * - Start reciting from any position on the page (auto-detect on first match)
+   * - Accuracy-based coloring (green ≥ threshold, amber ≥ 40%, red < 40%)
+   * - Never leaves words transparent when moving forward
+   * - Detects verse restart (user repeating from beginning or mid-verse)
    */
   const processResult = useCallback((transcript: string, isFinal: boolean) => {
     const entries = wordEntriesRef.current;
-    if (cursorRef.current >= entries.length) return;
+    if (entries.length === 0) return;
 
     const normalized = normalizeArabic(transcript);
     if (!normalized || normalized === lastProcessedRef.current) return;
@@ -123,8 +129,53 @@ export function useWordByWordRecitation({
     const spokenWords = normalized.split(/\s+/).filter(w => w.length > 0);
     if (spokenWords.length === 0) return;
 
+    // On first match: scan entire page to find where user is starting
+    if (!firstMatchDoneRef.current && isFinal) {
+      const firstSpoken = spokenWords[0];
+      let bestIdx = -1;
+      let bestSim = 0;
+      for (let i = 0; i < entries.length; i++) {
+        const sim = levenshteinSimilarity(firstSpoken, entries[i].textNormalized);
+        if (sim >= threshold && sim > bestSim) {
+          bestIdx = i;
+          bestSim = sim;
+          break; // Take first match (sequential order)
+        }
+      }
+      if (bestIdx > 0) {
+        addLog(`  🎯 Starting from position ${bestIdx} — revealing words [0..${bestIdx - 1}]`);
+        // Reveal all words before the starting point
+        for (let j = 0; j < bestIdx; j++) {
+          updateWordState(entries[j].key, 'correct');
+        }
+        cursorRef.current = bestIdx;
+        setCurrentWordKey(entries[bestIdx].key);
+        updateWordState(entries[bestIdx].key, 'current');
+      }
+      firstMatchDoneRef.current = true;
+    }
+
+    // Check if user is restarting from an earlier position
+    if (spokenWords.length >= 1 && cursorRef.current > 0 && firstMatchDoneRef.current) {
+      const firstSpoken = spokenWords[0];
+      for (let i = 0; i < cursorRef.current; i++) {
+        const sim = levenshteinSimilarity(firstSpoken, entries[i].textNormalized);
+        if (sim >= threshold) {
+          addLog(`  ↩ Restart detected at position ${i} ("${entries[i].textNormalized}")`);
+          // Reset everything from this position onward to upcoming
+          for (let j = i; j < entries.length; j++) {
+            updateWordState(entries[j].key, j === i ? 'current' : 'upcoming');
+          }
+          cursorRef.current = i;
+          setCurrentWordKey(entries[i].key);
+          break;
+        }
+      }
+    }
+
     let matched = false;
     let cursor = cursorRef.current;
+    if (cursor >= entries.length) return;
 
     for (const spoken of spokenWords) {
       if (cursor >= entries.length) break;
@@ -139,35 +190,62 @@ export function useWordByWordRecitation({
         combinedSim = levenshteinSimilarity(spoken, combined);
       }
 
-      addLog(`  "${spoken}" vs expected[${cursor}] "${expected.textNormalized}" → sim: ${(similarity * 100).toFixed(0)}%${combinedSim > 0 ? `, combined: ${(combinedSim * 100).toFixed(0)}%` : ''}`);
+      // Try matching against next few words (user might skip one)
+      let skipMatch = -1;
+      let skipSim = 0;
+      if (similarity < threshold && cursor + 1 < entries.length) {
+        for (let ahead = 1; ahead <= 2 && cursor + ahead < entries.length; ahead++) {
+          const aheadSim = levenshteinSimilarity(spoken, entries[cursor + ahead].textNormalized);
+          if (aheadSim >= threshold) {
+            skipMatch = cursor + ahead;
+            skipSim = aheadSim;
+            break;
+          }
+        }
+      }
+
+      addLog(`  "${spoken}" vs expected[${cursor}] "${expected.textNormalized}" → sim: ${(similarity * 100).toFixed(0)}%${combinedSim > 0 ? `, combined: ${(combinedSim * 100).toFixed(0)}%` : ''}${skipMatch >= 0 ? `, skip→[${skipMatch}]: ${(skipSim * 100).toFixed(0)}%` : ''}`);
 
       if (similarity >= threshold) {
-        addLog(`  ✓ MATCH (${(similarity * 100).toFixed(0)}% ≥ ${(threshold * 100).toFixed(0)}%)`);
+        // Good match
+        addLog(`  ✓ MATCH (${(similarity * 100).toFixed(0)}%)`);
         updateWordState(expected.key, 'correct');
         cursor++;
         matched = true;
-
-        if (cursor < entries.length) {
-          setCurrentWordKey(entries[cursor].key);
-          updateWordState(entries[cursor].key, 'current');
-        }
       } else if (combinedSim >= threshold && cursor + 1 < entries.length) {
+        // Combined match (particle + noun)
         addLog(`  ✓ COMBINED MATCH (${(combinedSim * 100).toFixed(0)}%)`);
         updateWordState(expected.key, 'correct');
         updateWordState(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-
-        if (cursor < entries.length) {
-          setCurrentWordKey(entries[cursor].key);
-          updateWordState(entries[cursor].key, 'current');
+      } else if (skipMatch >= 0) {
+        // User skipped word(s) — mark skipped as amber/red based on accuracy
+        addLog(`  ⏭ Skip: marking [${cursor}..${skipMatch - 1}] then matching [${skipMatch}]`);
+        for (let s = cursor; s < skipMatch; s++) {
+          // Skipped words get red (they were missed entirely)
+          updateWordState(entries[s].key, 'wrong');
         }
-      } else if (isFinal && similarity < 0.3) {
-        addLog(`  ✗ MISMATCH (${(similarity * 100).toFixed(0)}% < 30%) — flash red`);
-        updateWordState(expected.key, 'wrong');
-        setTimeout(() => {
-          updateWordState(expected.key, 'current');
-        }, 800);
+        updateWordState(entries[skipMatch].key, 'correct');
+        cursor = skipMatch + 1;
+        matched = true;
+      } else if (isFinal) {
+        // Final result with low accuracy — mark and move on
+        if (similarity >= 0.4) {
+          addLog(`  ⚠ PARTIAL (${(similarity * 100).toFixed(0)}%) — amber`);
+          updateWordState(expected.key, 'amber');
+        } else {
+          addLog(`  ✗ WRONG (${(similarity * 100).toFixed(0)}%) — red`);
+          updateWordState(expected.key, 'wrong');
+        }
+        cursor++;
+        matched = true;
+      }
+
+      // Update current word pointer
+      if (matched && cursor < entries.length) {
+        setCurrentWordKey(entries[cursor].key);
+        updateWordState(entries[cursor].key, 'current');
       }
     }
 
@@ -231,6 +309,7 @@ export function useWordByWordRecitation({
     setLogs([]);
     cursorRef.current = 0;
     lastProcessedRef.current = '';
+    firstMatchDoneRef.current = false;
     const initialStates = new Map<string, WordState>();
     entries.forEach((e, i) => {
       initialStates.set(e.key, i === 0 ? 'current' : 'upcoming');

@@ -367,6 +367,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, w
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
         color: wordHighlight === 'correct' ? '#10b981'
+          : wordHighlight === 'amber' ? '#f59e0b'
           : wordHighlight === 'wrong' ? '#ef4444'
           : wordHighlight === 'upcoming' || wordHighlight === 'current' ? 'transparent'
           : isHighlighted ? '#10b981'
