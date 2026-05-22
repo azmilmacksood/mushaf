@@ -154,8 +154,8 @@ export function useWordByWordRecitation({
 
   /**
    * Align spoken words against expected words starting at cursor.
-   * STRICT: only matches at cursor or cursor+1 (no forward jumps).
-   * Never crosses verse boundaries — must complete current verse first.
+   * STRICT SEQUENTIAL: only matches at the exact cursor position.
+   * No skipping, no forward jumps — pure karaoke progression.
    */
   const alignWindow = useCallback((
     spokenWords: string[],
@@ -174,16 +174,9 @@ export function useWordByWordRecitation({
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
       const similarity = computeSimilarity(spoken, expected.textNormalized);
 
-      // Only check next word if it's in the same verse (no cross-verse jumps)
-      let nextSim = 0;
-      const canCheckNext = cursor + 1 < entries.length && entries[cursor + 1].verseKey === expected.verseKey;
-      if (canCheckNext) {
-        nextSim = computeSimilarity(spoken, entries[cursor + 1].textNormalized);
-      }
-
-      // Combined: spoken = current + next merged (particle merging), same verse only
+      // Also check if spoken is a merged form of current + next (e.g., "ولم" = "و" + "لم")
       let combinedSim = 0;
-      if (canCheckNext) {
+      if (cursor + 1 < entries.length) {
         const combined = expected.textNormalized + entries[cursor + 1].textNormalized;
         combinedSim = computeSimilarity(spoken, combined);
       }
@@ -193,28 +186,21 @@ export function useWordByWordRecitation({
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
-      } else if (canCheckNext && nextSim >= getThreshold(entries[cursor + 1].textNormalized, threshold)) {
-        // Skip current word only if next word strongly matches
+      } else if (combinedSim >= dynThreshold && cursor + 1 < entries.length) {
+        // Spoken word merges current + next (particle merging like "ولم")
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         batch.set(entries[cursor + 1].key, 'correct');
         cursor += 2;
         matched = true;
-      } else if (canCheckNext && combinedSim >= dynThreshold) {
-        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
-        batch.set(expected.key, 'revealed');
-        batch.set(entries[cursor + 1].key, 'correct');
-        cursor += 2;
-        matched = true;
       } else if (isFinal && similarity >= 0.50) {
+        // Lenient match on final only
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
       }
-
-      // If cursor crossed into a new verse, allow it (we completed the previous verse word)
-      // But never jump ahead: if spoken didn't match, don't advance — try next spoken word
+      // No match: don't advance, try next spoken word against same cursor
     }
 
     return { newCursor: cursor, batch, matched };
