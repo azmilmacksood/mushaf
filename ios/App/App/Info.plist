@@ -45,6 +45,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Al-Qari needs microphone access for Quran recitation practice — your voice is used to provide real-time word-by-word feedback.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Al-Qari uses speech recognition to match your recitation against the Quran text for word-by-word feedback.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>UIBackgroundModes</key>

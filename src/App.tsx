@@ -89,15 +89,16 @@ function App() {
   const wordByWordRef = useRef<any>(null);
 
   const selectVerse = useCallback((key: string | null) => {
+    // During recitation, only reveal the tapped verse — don't select/glow
+    if (wordByWordRef.current?.active) {
+      if (key) wordByWordRef.current.revealVerse(key);
+      return;
+    }
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
     setVerseGlowActive(!!key);
     if (key) {
       selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
-      // During Hifz mode, reveal the clicked verse
-      if (wordByWordRef.current?.active) {
-        wordByWordRef.current.revealVerse(key);
-      }
     }
   }, []);
 
@@ -280,7 +281,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
-            reciteHideVerses={settings.reciteHideVerses}
+            reciteHideVerses={wordByWord.active}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             onPageChange={handleSelectPage}
@@ -332,7 +333,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
-            reciteHideVerses={settings.reciteHideVerses}
+            reciteHideVerses={wordByWord.active}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             isPwa={isPwa}
@@ -378,13 +379,13 @@ function App() {
           wordByWordActive={wordByWord.active}
           wordByWordStatus={wordByWord.statusMessage}
           wordByWordLogs={wordByWord.logs}
-          onWordByWordStart={wordByWord.start}
+          onWordByWordStart={settings.experimentalFeatures ? wordByWord.start : undefined}
           onWordByWordStop={wordByWord.stop}
           speechEngine={speechEngine}
-          onSpeechEngineChange={(engine) => {
+          onSpeechEngineChange={settings.experimentalFeatures ? (engine) => {
             setSpeechEngine(engine);
             localStorage.setItem('speechEngine', engine);
-          }}
+          } : undefined}
         />
       </div>
 

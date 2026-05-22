@@ -696,6 +696,20 @@ function UnifiedVerseList({
   const [tafsirLoading, setTafsirLoading] = useState<Set<string>>(new Set());
   const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set());
 
+  // Retry loading failed tafsir/translation for a verse
+  const retryLoad = useCallback(async (cacheKey: string, verseKey: string, tafsirId: number) => {
+    setTafsirText(prev => { const next = { ...prev }; delete next[cacheKey]; return next; });
+    setTafsirLoading(prev => new Set(prev).add(verseKey));
+    try {
+      const text = await fetchVerseTafsir(verseKey, tafsirId);
+      setTafsirText(prev => ({ ...prev, [cacheKey]: text }));
+    } catch {
+      setTafsirText(prev => ({ ...prev, [cacheKey]: 'Failed to load tafsir.' }));
+    } finally {
+      setTafsirLoading(prev => { const next = new Set(prev); next.delete(verseKey); return next; });
+    }
+  }, []);
+
   useEffect(() => {
     if (selectedVerseKey && verseRefs.current[selectedVerseKey]) {
       verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -966,6 +980,16 @@ function UnifiedVerseList({
                   <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-gray-400">Loading tafsir…</span>
                 </div>
+              ) : tafsir?.startsWith('Failed') ? (
+                <div className="flex items-center gap-2 py-2">
+                  <span className="text-xs text-gray-400 italic">{tafsir}</span>
+                  <button
+                    onClick={() => retryLoad(cacheKey, v.verseKey, resource.id)}
+                    className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
+                  >
+                    ↻ Retry
+                  </button>
+                </div>
               ) : tafsir ? (
                 <>
                   <div
@@ -1013,7 +1037,20 @@ function UnifiedVerseList({
               return (
                 <div key={resKey} className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
                   <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{label}</p>
-                  {addText ? (
+                  {addText?.startsWith('Failed') ? (
+                    <div className="flex items-center gap-2 py-1">
+                      <span className="text-[11px] text-gray-400 italic">{addText}</span>
+                      <button
+                        onClick={() => {
+                          setTafsirText(prev => { const next = { ...prev }; delete next[cacheKey]; return next; });
+                          if (kind === 'tafsir') retryLoad(cacheKey, v.verseKey, id);
+                        }}
+                        className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
+                      >
+                        ↻ Retry
+                      </button>
+                    </div>
+                  ) : addText ? (
                     <div
                       className={[
                         'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1 dark:[&_*]:!text-gray-300',
