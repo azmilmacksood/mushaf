@@ -207,6 +207,7 @@ export function MushafQcf4Page({
             centered={centered}
             highlightKey={highlightKey}
             interactionsEnabled={effectiveInteractions}
+            reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             onWordClick={handleWordClick}
@@ -223,13 +224,14 @@ interface MushafLineProps {
   centered: boolean;
   highlightKey: string | null;
   interactionsEnabled: boolean;
+  reciteHideVerses: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, interactionsEnabled, getBookmarkColor, getWordHighlight, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -250,6 +252,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, getBook
           word={word}
           isHighlighted={!!highlightKey && word.verse_key === highlightKey}
           interactionsEnabled={interactionsEnabled}
+          reciteHideVerses={reciteHideVerses}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
           onClick={onWordClick}
@@ -264,13 +267,14 @@ interface MushafWordProps {
   word: Qcf4Word;
   isHighlighted: boolean;
   interactionsEnabled: boolean;
+  reciteHideVerses: boolean;
   bookmarkColor?: BookmarkColor;
-  wordHighlight?: string; // 'correct' | 'current' | 'wrong' | 'upcoming' | undefined
+  wordHighlight?: string;
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, bookmarkColor, wordHighlight, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
