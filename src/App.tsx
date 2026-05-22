@@ -7,6 +7,7 @@ import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { useSettings } from './hooks/useSettings';
+import { useRecitationMode } from './hooks/useRecitationMode';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -139,6 +140,20 @@ function App() {
 
   // Effective active verse: whichever player is currently active
   const effectiveActiveVerseKey = chapterAudio.activeVerseKey ?? audio.activeVerseKey;
+
+  // Recitationmode (live speech recognition → verse navigation)
+  const handleRecitationVerseMatch = useCallback((verseKey: string) => {
+    setSelectedVerseKey(verseKey);
+    // Auto-advance page if needed
+    fetchVersePageNumber(verseKey).then(page => {
+      setCurrentPage(prev => prev !== page ? page : prev);
+    });
+  }, []);
+  const recitation = useRecitationMode({
+    verses,
+    onVerseMatch: handleRecitationVerseMatch,
+    onPageEnd: handlePageEnd,
+  });
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -341,6 +356,12 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
           inline={panelInline}
+          recitationStatus={recitation.status}
+          recitationMatch={recitation.currentMatch}
+          recitationLastTranscript={recitation.lastTranscript}
+          recitationLogs={recitation.logs}
+          onRecitationStart={recitation.start}
+          onRecitationStop={recitation.stop}
         />
       </div>
 
