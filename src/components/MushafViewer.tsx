@@ -41,6 +41,7 @@ export function MushafViewer({
   onToggleSidebar,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
@@ -53,6 +54,7 @@ export function MushafViewer({
   const [isPhoneLandscape, setIsPhoneLandscape] = useState(() =>
     window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches
   );
+  const [pageTransition, setPageTransition] = useState<'none' | 'slide-left' | 'slide-right'>('none');
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
     const handler = (e: MediaQueryListEvent) => setIsPhoneLandscape(e.matches);
@@ -129,11 +131,21 @@ export function MushafViewer({
     };
   }, [zoom, isMobile]);
 
-  // Reset zoom when page changes
+  // Reset zoom when page changes; scroll to top in landscape
   useEffect(() => {
     setZoom(1);
     setPanOffset({ x: 0, y: 0 });
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
   }, [currentPage]);
+
+  // Clear page transition animation after it plays
+  useEffect(() => {
+    if (pageTransition === 'none') return;
+    const timer = setTimeout(() => setPageTransition('none'), 300);
+    return () => clearTimeout(timer);
+  }, [pageTransition]);
 
   // Ctrl+Wheel zoom on desktop
   useEffect(() => {
@@ -241,14 +253,43 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    if (swipeDirection === 'vertical' && !isPhoneLandscape) {
+    // In phone landscape: block horizontal swipe, use vertical swipe at scroll boundaries
+    if (isPhoneLandscape) {
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+        const scrollEl = scrollContainerRef.current;
+        if (scrollEl) {
+          const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 5;
+          const atTop = scrollEl.scrollTop <= 5;
+          if (dy < 0 && atBottom) {
+            setPageTransition('slide-left');
+            goNext();
+            return;
+          }
+          if (dy > 0 && atTop) {
+            setPageTransition('slide-right');
+            goPrev();
+            return;
+          }
+        }
+      }
+      // Simple tap
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        const target = e.target as HTMLElement;
+        if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
+          showLabels();
+        }
+      }
+      return;
+    }
+
+    if (swipeDirection === 'vertical') {
       if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         if (dy < 0) goNext();
         else goPrev();
         return;
       }
     }
-    // Horizontal swipe always navigates pages
+    // Horizontal swipe navigates pages
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       if (dx > 0) goNext();
       else goPrev();
@@ -385,9 +426,9 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'items-start' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} relative`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'items-start' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'} relative`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
-        {!isZoomed && currentPage < TOTAL_PAGES && (
+        {!isZoomed && !isPhoneLandscape && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
             className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
@@ -397,7 +438,7 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {!isZoomed && currentPage > 1 && (
+        {!isZoomed && !isPhoneLandscape && currentPage > 1 && (
           <div
             data-nav-zone="prev"
             className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
@@ -408,7 +449,15 @@ export function MushafViewer({
           </div>
         )}
         {/* Mushaf page — aspect ratio constrained on desktop, full width on mobile */}
-        <div className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full'} md:w-auto md:[aspect-ratio:3/5]`} style={{ flexShrink: 0, overflow: isPhoneLandscape ? 'visible' : 'hidden', minWidth: 0 }}>
+        <div
+          className={`${isPhoneLandscape ? 'w-full' : 'h-full w-full'} md:w-auto md:[aspect-ratio:3/5]`}
+          style={{
+            flexShrink: 0,
+            overflow: isPhoneLandscape ? 'visible' : 'hidden',
+            minWidth: 0,
+            animation: pageTransition !== 'none' ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
+          }}
+        >
           <div
             className="mushaf-font-page__container w-full h-full"
             dir="rtl"
