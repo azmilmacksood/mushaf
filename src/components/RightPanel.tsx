@@ -562,7 +562,7 @@ export function RightPanel({
                     value={speechEngine}
                     onChange={(e) => onSpeechEngineChange?.(e.target.value as SpeechEngine)}
                     disabled={wordByWordActive}
-                    className="text-[11px] font-medium h-7 px-2 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-600 dark:text-gray-300 outline-none cursor-pointer disabled:opacity-50"
+                    className="text-[11px] h-7 px-1 rounded-lg text-gray-500 dark:text-gray-400 bg-transparent outline-none cursor-pointer disabled:opacity-50"
                     title="Speech recognition engine"
                   >
                     <option value="azure">Azure</option>
