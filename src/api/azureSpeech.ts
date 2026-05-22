@@ -52,9 +52,9 @@ export class AzureSpeechClient {
     speechConfig.speechRecognitionLanguage = 'ar-SA';
     speechConfig.requestWordLevelTimestamps();
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
-    // Keep session alive during natural pauses between verses
+    // Keep session alive but segment quickly for real-time matching
     speechConfig.setProperty(
-      SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '3000'
+      SpeechSDK.PropertyId.Speech_SegmentationSilenceTimeoutMs, '1000'
     );
     speechConfig.setProperty(
       SpeechSDK.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs, '5000'

@@ -252,10 +252,19 @@ export function useWordByWordRecitation({
     }
 
     // Match spoken words strictly against the next expected word only
-    // For interim results, skip words we've already processed
+    // For interim results: only check the last 1-2 words (newest speech)
+    // For final results: process all words sequentially
     let matched = false;
-    const startIdx = isFinal ? 0 : lastInterimCountRef.current;
-    const wordsToProcess = spokenWords.slice(startIdx);
+    let wordsToProcess: string[];
+    
+    if (isFinal) {
+      // Final result: process all words (some may have been tentatively matched by interim)
+      wordsToProcess = spokenWords;
+      lastInterimCountRef.current = 0;
+    } else {
+      // Interim: only check the last 2 words (the frontier of new speech)
+      wordsToProcess = spokenWords.slice(-2);
+    }
 
     for (const spoken of wordsToProcess) {
       if (cursor >= entries.length) break;
@@ -316,13 +325,6 @@ export function useWordByWordRecitation({
         setCurrentWordKey(entries[cursor].key);
         updateWordState(entries[cursor].key, 'current');
       }
-    }
-
-    // Track how many words we've processed from this interim batch
-    if (!isFinal) {
-      lastInterimCountRef.current = spokenWords.length;
-    } else {
-      lastInterimCountRef.current = 0;
     }
 
     if (matched) {
