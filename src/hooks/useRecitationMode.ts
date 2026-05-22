@@ -437,6 +437,46 @@ export function useRecitationMode({
     };
   }, []);
 
+  // Persist crash breadcrumb — if page is killed by OS, user sees last state on reload
+  useEffect(() => {
+    if (status === 'idle') return;
+    try {
+      sessionStorage.setItem('recitation_last_status', JSON.stringify({
+        status,
+        message: localWhisperMessage,
+        logs: logs.slice(-10),
+        timestamp: new Date().toISOString(),
+      }));
+    } catch { /* quota or private browsing */ }
+  }, [status, localWhisperMessage, logs]);
+
+  // Global error handler: catch unhandled rejections while recitation is active
+  useEffect(() => {
+    const onError = (e: ErrorEvent) => {
+      if (!isActiveRef.current) return;
+      const msg = `Global error: ${e.message} (${e.filename}:${e.lineno})`;
+      console.error('[Recitation]', msg);
+      addLog(msg);
+      setStatus('error');
+      setInterimText(msg);
+    };
+    const onRejection = (e: PromiseRejectionEvent) => {
+      if (!isActiveRef.current) return;
+      const reason = e.reason instanceof Error ? e.reason.message : String(e.reason);
+      const msg = `Unhandled rejection: ${reason}`;
+      console.error('[Recitation]', msg);
+      addLog(msg);
+      setStatus('error');
+      setInterimText(msg);
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
+  }, [addLog]);
+
   return {
     status,
     currentMatch,

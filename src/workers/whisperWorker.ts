@@ -124,6 +124,25 @@ async function transcribe(audio: Float32Array, sampleRate: number, id: string) {
   }
 }
 
+// Global error handler to catch any unhandled errors in the worker
+self.addEventListener('error', (e) => {
+  console.error('[WhisperWorker] Unhandled error:', e.message, e.filename, e.lineno);
+  self.postMessage({
+    type: 'status',
+    status: 'error',
+    message: `Worker crash: ${e.message} (${e.filename}:${e.lineno})`,
+  });
+});
+
+self.addEventListener('unhandledrejection', (e: PromiseRejectionEvent) => {
+  console.error('[WhisperWorker] Unhandled rejection:', e.reason);
+  self.postMessage({
+    type: 'status',
+    status: 'error',
+    message: `Worker unhandled rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`,
+  });
+});
+
 self.onmessage = (e: MessageEvent<WorkerMessage>) => {
   const msg = e.data;
   if (msg.type === 'load') {

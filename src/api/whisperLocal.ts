@@ -48,8 +48,14 @@ export class WhisperLocalClient {
       return;
     }
     if (this.status === 'loading') {
-      console.log('[WhisperClient] Already loading, returning');
-      return;
+      console.log('[WhisperClient] Already loading, waiting for existing load...');
+      // Wait for existing load to finish
+      return new Promise<void>((resolve, reject) => {
+        const unsub = this.onStatus((s) => {
+          if (s === 'ready') { unsub(); resolve(); }
+          else if (s === 'error') { unsub(); reject(new Error('Model load failed')); }
+        });
+      });
     }
 
     // Dispose previous failed worker so we can retry
@@ -104,10 +110,19 @@ export class WhisperLocalClient {
 
       this.worker.onerror = (err) => {
         console.error('[WhisperClient] Worker onerror:', err.message, err);
-        this.notifyStatus('error', err.message);
+        this.notifyStatus('error', `Worker error: ${err.message || 'Unknown error'}`);
         if (!resolved) {
           resolved = true;
-          reject(new Error(err.message));
+          reject(new Error(`Worker error: ${err.message || 'Unknown error'}`));
+        }
+      };
+
+      this.worker.onmessageerror = (err) => {
+        console.error('[WhisperClient] Worker onmessageerror:', err);
+        this.notifyStatus('error', 'Worker message deserialization failed');
+        if (!resolved) {
+          resolved = true;
+          reject(new Error('Worker message deserialization failed'));
         }
       };
 
