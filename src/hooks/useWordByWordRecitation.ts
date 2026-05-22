@@ -73,6 +73,7 @@ export function useWordByWordRecitation({
   const clientRef = useRef<AzureSpeechClient | null>(null);
   const activeRef = useRef(false);
   const lastProcessedRef = useRef('');
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -182,8 +183,16 @@ export function useWordByWordRecitation({
     }
   }, [threshold, updateWordState, onPageComplete, addLog]);
 
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
   const stop = useCallback(() => {
     addLog('Stopped');
+    clearSilenceTimer();
     activeRef.current = false;
     setActive(false);
     if (clientRef.current) {
@@ -192,7 +201,17 @@ export function useWordByWordRecitation({
     }
     setStatusMessage('');
     setCurrentWordKey(null);
-  }, [addLog]);
+  }, [addLog, clearSilenceTimer]);
+
+  const resetSilenceTimer = useCallback(() => {
+    clearSilenceTimer();
+    silenceTimerRef.current = setTimeout(() => {
+      if (activeRef.current) {
+        addLog('⏱ No speech detected for 10s — auto-stopping');
+        stop();
+      }
+    }, 10000);
+  }, [clearSilenceTimer, addLog, stop]);
 
   const start = useCallback(() => {
     if (!isSupported) {
@@ -233,14 +252,17 @@ export function useWordByWordRecitation({
       onStarted: () => {
         addLog('🎤 Azure Speech session started');
         setStatusMessage('Listening…');
+        resetSilenceTimer();
       },
       onRecognizing: (text) => {
         if (!activeRef.current) return;
+        resetSilenceTimer();
         addLog(`… interim: "${text}"`);
         processResult(text, false);
       },
       onRecognized: (text) => {
         if (!activeRef.current) return;
+        resetSilenceTimer();
         addLog(`✓ final: "${text}"`);
         processResult(text, true);
       },
@@ -250,6 +272,7 @@ export function useWordByWordRecitation({
       },
       onStopped: () => {
         addLog('Session stopped');
+        clearSilenceTimer();
         if (activeRef.current) {
           // Unexpected stop — update UI
           setStatusMessage('Disconnected');
@@ -258,18 +281,19 @@ export function useWordByWordRecitation({
         }
       },
     });
-  }, [isSupported, processResult, stop, addLog]);
+  }, [isSupported, processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       activeRef.current = false;
+      clearSilenceTimer();
       if (clientRef.current) {
         clientRef.current.stop();
         clientRef.current = null;
       }
     };
-  }, []);
+  }, [clearSilenceTimer]);
 
   // Track words identity to detect actual page changes (not just re-renders)
   const wordsIdentityRef = useRef('');

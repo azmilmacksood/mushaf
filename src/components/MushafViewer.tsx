@@ -52,16 +52,14 @@ export function MushafViewer({
   const [labelsActive, setLabelsActive] = useState(false);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Detect phone-landscape: landscape orientation with limited height
-  const [isPhoneLandscape, setIsPhoneLandscape] = useState(() =>
-    window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches
-  );
   const [pageTransition, setPageTransition] = useState<'none' | 'slide-left' | 'slide-right'>('none');
+
+  // Lock to portrait on mobile devices
   useEffect(() => {
-    const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-    const handler = (e: MediaQueryListEvent) => setIsPhoneLandscape(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobileDevice && screen.orientation?.lock) {
+      screen.orientation.lock('portrait').catch(() => {});
+    }
   }, []);
 
   const showLabels = useCallback(() => {
@@ -133,114 +131,14 @@ export function MushafViewer({
     };
   }, [zoom, isMobile]);
 
-  // Reset zoom when page changes; scroll to top only for non-landscape explicit navigation
-  const landscapeScrollingRef = useRef(false); // true when scroll-driven page update
+  // Reset zoom when page changes; scroll to top
   useEffect(() => {
     setZoom(1);
     setPanOffset({ x: 0, y: 0 });
-    if (scrollContainerRef.current && !isPhoneLandscape && !landscapeScrollingRef.current) {
+    if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
-    landscapeScrollingRef.current = false;
-  }, [currentPage, isPhoneLandscape]);
-
-  // Continuous scroll in phone landscape
-  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
-  const setPageRef = useCallback((page: number, el: HTMLDivElement | null) => {
-    if (el) pageRefs.current.set(page, el);
-    else pageRefs.current.delete(page);
-  }, []);
-
-  const LANDSCAPE_BUFFER = 6;
-  const landscapeRangeRef = useRef({ start: Math.max(1, currentPage - LANDSCAPE_BUFFER), end: Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER) });
-  const [landscapeRange, setLandscapeRange] = useState(landscapeRangeRef.current);
-  const pendingScrollFixRef = useRef<number>(0); // scroll compensation needed after prepend
-
-  // Reset range only on explicit navigation (sidebar click, not scroll)
-  useEffect(() => {
-    if (landscapeScrollingRef.current) return;
-    if (!isPhoneLandscape) return;
-    const newRange = {
-      start: Math.max(1, currentPage - LANDSCAPE_BUFFER),
-      end: Math.min(TOTAL_PAGES, currentPage + LANDSCAPE_BUFFER),
-    };
-    landscapeRangeRef.current = newRange;
-    setLandscapeRange(newRange);
-  }, [currentPage, isPhoneLandscape]);
-
-  // Apply scroll compensation after DOM updates from prepending pages
-  useEffect(() => {
-    if (pendingScrollFixRef.current > 0 && scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTop += pendingScrollFixRef.current;
-      pendingScrollFixRef.current = 0;
-    }
-  }, [landscapeRange]);
-
-  const landscapePages = isPhoneLandscape
-    ? Array.from({ length: landscapeRange.end - landscapeRange.start + 1 }, (_, i) => landscapeRange.start + i)
-    : [currentPage];
-
-  // Scroll-based page tracking for landscape continuous scroll
-  useEffect(() => {
-    if (!isPhoneLandscape) return;
-    const scrollEl = scrollContainerRef.current;
-    if (!scrollEl) return;
-
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        if (!scrollEl) return;
-
-        // Update visible page for header labels
-        const scrollMid = scrollEl.scrollTop + scrollEl.clientHeight / 2;
-        let closestPage = currentPage;
-        let closestDist = Infinity;
-        pageRefs.current.forEach((el, page) => {
-          const elMid = el.offsetTop + el.offsetHeight / 2;
-          const dist = Math.abs(scrollMid - elMid);
-          if (dist < closestDist) {
-            closestDist = dist;
-            closestPage = page;
-          }
-        });
-        if (closestPage !== currentPage) {
-          landscapeScrollingRef.current = true;
-          onPageChange(closestPage);
-        }
-
-        // Expand buffer when near edges
-        const nearBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 300;
-        const nearTop = scrollEl.scrollTop <= 300;
-        const range = landscapeRangeRef.current;
-
-        if (nearBottom && range.end < TOTAL_PAGES) {
-          const newEnd = Math.min(TOTAL_PAGES, range.end + 3);
-          if (newEnd !== range.end) {
-            landscapeRangeRef.current = { ...range, end: newEnd };
-            setLandscapeRange(landscapeRangeRef.current);
-          }
-        }
-        if (nearTop && range.start > 1) {
-          const newStart = Math.max(1, range.start - 3);
-          if (newStart !== range.start) {
-            // Calculate scroll compensation before DOM update
-            const pagesAdded = range.start - newStart;
-            const refPage = pageRefs.current.get(range.start);
-            const avgHeight = refPage ? refPage.offsetHeight : 300;
-            pendingScrollFixRef.current = avgHeight * pagesAdded;
-            landscapeRangeRef.current = { ...range, start: newStart };
-            setLandscapeRange(landscapeRangeRef.current);
-          }
-        }
-      });
-    };
-
-    scrollEl.addEventListener('scroll', onScroll, { passive: true });
-    return () => scrollEl.removeEventListener('scroll', onScroll);
-  }, [isPhoneLandscape, currentPage, onPageChange]);
+  }, [currentPage]);
 
   // Clear page transition animation after it plays
   useEffect(() => {
@@ -355,18 +253,6 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    // In phone landscape: block all swipe navigation (continuous scroll handles it)
-    if (isPhoneLandscape) {
-      // Simple tap
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-        const target = e.target as HTMLElement;
-        if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
-          showLabels();
-        }
-      }
-      return;
-    }
-
     if (swipeDirection === 'vertical') {
       if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         if (dy < 0) goNext();
@@ -388,7 +274,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, isPhoneLandscape, showLabels]);
+  }, [goPrev, goNext, swipeDirection, showLabels]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -511,9 +397,9 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex ${isPhoneLandscape ? 'flex-col items-stretch' : 'items-center'} justify-center w-full ${isPhoneLandscape ? 'overflow-y-auto overflow-x-hidden scrollbar-hide' : 'overflow-hidden'} relative`}>
+      <div ref={scrollContainerRef} className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
         {/* Desktop navigation zones — visible on xl+ screens */}
-        {!isZoomed && !isPhoneLandscape && currentPage < TOTAL_PAGES && (
+        {!isZoomed && currentPage < TOTAL_PAGES && (
           <div
             data-nav-zone="next"
             className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-r from-black/5 dark:from-white/5 to-transparent"
@@ -523,7 +409,7 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {!isZoomed && !isPhoneLandscape && currentPage > 1 && (
+        {!isZoomed && currentPage > 1 && (
           <div
             data-nav-zone="prev"
             className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 items-center justify-center z-10 opacity-20 hover:opacity-70 transition-opacity cursor-pointer bg-gradient-to-l from-black/5 dark:from-white/5 to-transparent"
@@ -533,35 +419,6 @@ export function MushafViewer({
             </svg>
           </div>
         )}
-        {/* Mushaf pages — continuous scroll in landscape, single page otherwise */}
-        {isPhoneLandscape ? (
-          // Continuous scroll: render buffered pages stacked vertically
-          landscapePages.map(pageNum => (
-            <div
-              key={pageNum}
-              ref={(el) => setPageRef(pageNum, el)}
-              className="w-full shrink-0"
-            >
-              <div
-                className="mushaf-font-page__container w-full"
-                dir="rtl"
-              >
-                <MushafQcf4Page
-                  pageNumber={pageNum}
-                  activeVerseKey={activeVerseKey}
-                  selectedVerseKey={null}
-                  verseGlowActive={verseGlowActive}
-                  interactionsEnabled={false}
-                  landscapeScroll={true}
-                  getBookmarkColor={getBookmarkColor}
-                  getWordHighlight={getWordHighlight}
-                  onVerseSelect={() => {}}
-                  onVerseLongPress={undefined}
-                />
-              </div>
-            </div>
-          ))
-        ) : (
         <div
           className="h-full w-full md:w-auto md:[aspect-ratio:3/5]"
           style={{
@@ -586,7 +443,6 @@ export function MushafViewer({
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
             interactionsEnabled={!isZoomed}
-            landscapeScroll={false}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             onVerseSelect={onVerseSelect}
@@ -594,7 +450,6 @@ export function MushafViewer({
           />
         </div>
         </div>
-        )}
         {/* Zoom level indicator */}
         {zoom > 1 && (
           <div className="absolute top-3 right-3 z-20 px-2 py-1 rounded-md bg-black/60 text-white text-xs font-medium pointer-events-none">

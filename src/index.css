@@ -317,15 +317,6 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Hide scrollbar for continuous scroll */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
 /* Word-by-word recitation: current word pulse */
 @keyframes wordPulse {
   0%, 100% { opacity: 1; }

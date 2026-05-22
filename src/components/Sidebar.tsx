@@ -2,7 +2,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
-import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
 
 // Standard Juz → starting page mapping (Medina Mushaf)
@@ -83,12 +82,6 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
     }
   }, []);
 
-  // Voice search — when transcript received, put in search box and trigger search
-  const voiceSearch = useVoiceSearch(useCallback((transcript: string) => {
-    setSearchQuery(transcript);
-    handleSearch(transcript);
-  }, [handleSearch]));
-
   const handleSearchResultClick = useCallback(async (verseKey: string) => {
     try {
       const page = await fetchVersePageNumber(verseKey);
@@ -131,8 +124,8 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
-              placeholder={voiceSearch.status === 'listening' ? 'Listening…' : voiceSearch.status === 'processing' ? 'Processing…' : 'Search Quran…'}
-              className={`w-full text-sm rounded-xl pl-9 pr-16 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border ${voiceSearch.status === 'listening' ? 'border-red-400 ring-2 ring-red-400/30' : 'border-transparent dark:border-stone-700'} focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow`}
+              placeholder="Search Quran…"
+              className="w-full text-sm rounded-xl pl-9 pr-16 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
@@ -147,45 +140,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                 </svg>
               </button>
             )}
-            {/* Voice search button */}
-            <button
-              onClick={() => {
-                if (voiceSearch.status === 'listening') {
-                  voiceSearch.stop();
-                } else if (voiceSearch.status === 'idle' || voiceSearch.status === 'error') {
-                  setSearchQuery('');
-                  setSearchResults([]);
-                  setSearchTotal(0);
-                  voiceSearch.start();
-                }
-              }}
-              disabled={voiceSearch.status === 'processing' || voiceSearch.status === 'loading-model'}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition-colors ${
-                voiceSearch.status === 'listening'
-                  ? 'text-red-500 bg-red-50 dark:bg-red-900/30 animate-pulse'
-                  : voiceSearch.status === 'processing' || voiceSearch.status === 'loading-model'
-                    ? 'text-gray-300 dark:text-stone-600'
-                    : 'text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20'
-              }`}
-              aria-label={voiceSearch.status === 'listening' ? 'Stop voice search' : 'Voice search'}
-              title={voiceSearch.status === 'listening' ? 'Stop' : voiceSearch.status === 'loading-model' ? 'Loading model…' : 'Search by voice'}
-            >
-              {voiceSearch.status === 'loading-model' || voiceSearch.status === 'processing' ? (
-                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" opacity="0.3" />
-                  <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-                  <path d="M8.25 4.5a3.75 3.75 0 117.5 0v8.25a3.75 3.75 0 11-7.5 0V4.5z" />
-                  <path d="M6 10.5a.75.75 0 01.75.75v1.5a5.25 5.25 0 1010.5 0v-1.5a.75.75 0 011.5 0v1.5a6.751 6.751 0 01-6 6.709v2.291h3a.75.75 0 010 1.5h-7.5a.75.75 0 010-1.5h3v-2.291a6.751 6.751 0 01-6-6.709v-1.5A.75.75 0 016 10.5z" />
-                </svg>
-              )}
-            </button>
           </div>
-          {voiceSearch.status === 'error' && voiceSearch.errorMessage && (
-            <p className="text-xs text-red-500 mt-1 px-1">{voiceSearch.errorMessage}</p>
-          )}
         </div>
 
         {/* Tabs — pill style */}

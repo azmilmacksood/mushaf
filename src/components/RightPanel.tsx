@@ -4,8 +4,6 @@ import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/qu
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import { AiChat } from './AiChat';
-import type { RecitationStatus } from '../hooks/useRecitationMode';
-import type { VerseMatch } from '../utils/verseMatcher';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
 
@@ -39,13 +37,6 @@ interface RightPanelProps {
   onTabShown?: () => void;
   aiTier?: string;
   inline?: boolean;
-  // Recitation props
-  recitationStatus?: RecitationStatus;
-  recitationMatch?: VerseMatch | null;
-  recitationLastTranscript?: string;
-  recitationLogs?: string[];
-  onRecitationStart?: () => void;
-  onRecitationStop?: () => void;
   // Word-by-word recitation
   wordByWordActive?: boolean;
   wordByWordStatus?: string;
@@ -100,12 +91,6 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
-  recitationStatus = 'idle',
-  recitationMatch,
-  recitationLastTranscript,
-  recitationLogs,
-  onRecitationStart,
-  onRecitationStop,
   wordByWordActive = false,
   wordByWordStatus,
   wordByWordLogs,
@@ -550,29 +535,6 @@ export function RightPanel({
               >
                 WBW
               </button>
-              {onRecitationStart && (
-                <>
-                <button
-                  onClick={recitationStatus === 'listening' || recitationStatus === 'processing' || recitationStatus === 'loading-model' ? onRecitationStop : onRecitationStart}
-                  className={[
-                    'flex items-center gap-1 text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
-                    recitationStatus === 'listening' || recitationStatus === 'processing' || recitationStatus === 'loading-model'
-                      ? 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 animate-pulse'
-                      : recitationStatus === 'unsupported'
-                        ? 'bg-gray-100 dark:bg-stone-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
-                        : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-red-50',
-                  ].join(' ')}
-                  title={recitationStatus === 'listening' ? 'Stop recitation mode' : 'Start recitation mode — recite aloud to navigate'}
-                  disabled={recitationStatus === 'unsupported'}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-                    <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
-                    <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
-                  </svg>
-                  {recitationStatus === 'processing' ? '…' : recitationStatus === 'listening' ? 'Stop' : recitationStatus === 'loading-model' ? '⏳' : 'Recite'}
-                </button>
-                </>
-              )}
               {onWordByWordStart && (
                 <button
                   onClick={wordByWordActive ? onWordByWordStop : onWordByWordStart}
@@ -585,7 +547,8 @@ export function RightPanel({
                   title={wordByWordActive ? `Stop word-by-word mode${wordByWordStatus ? ` — ${wordByWordStatus}` : ''}` : 'Start word-by-word recitation — words highlight as you recite'}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-                    <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1.323l3.954 1.582 1.599-.8a1 1 0 01.894 1.79l-1.233.617 1.738 5.42a1 1 0 01-.285 1.05A3.989 3.989 0 0115 15a3.989 3.989 0 01-2.667-1.018 1 1 0 01-.285-1.05l1.715-5.349L11 6.477V16h2a1 1 0 110 2H7a1 1 0 110-2h2V6.477L6.237 7.582l1.715 5.349a1 1 0 01-.285 1.05A3.989 3.989 0 015 15a3.989 3.989 0 01-2.667-1.018 1 1 0 01-.285-1.05l1.738-5.42-1.233-.617a1 1 0 01.894-1.79l1.599.8L9 4.323V3a1 1 0 011-1z" clipRule="evenodd" />
+                    <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
+                    <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
                   </svg>
                   {wordByWordActive ? 'Stop' : 'Hifz'}
                 </button>
@@ -666,10 +629,6 @@ export function RightPanel({
               setNote={setNote}
               hasNote={hasNote}
               wordByWord={wordByWord}
-              recitationStatus={recitationStatus}
-              recitationMatch={recitationMatch}
-              recitationLogs={recitationLogs}
-              recitationLastTranscript={recitationLastTranscript}
             />
           )}
         </div>
@@ -698,10 +657,6 @@ function UnifiedVerseList({
   setNote,
   hasNote,
   wordByWord,
-  recitationStatus,
-  recitationMatch,
-  recitationLogs,
-  recitationLastTranscript,
 }: {
   verses: PageVerse[];
   activeVerseKey: string | null;
@@ -718,13 +673,8 @@ function UnifiedVerseList({
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
   wordByWord: boolean;
-  recitationStatus?: RecitationStatus;
-  recitationMatch?: VerseMatch | null;
-  recitationLogs?: string[];
-  recitationLastTranscript?: string;
 }){
   const verseRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const logEndRef = useRef<HTMLDivElement>(null);
   const [tafsirText, setTafsirText] = useState<Record<string, string>>({});
   const [tafsirLoading, setTafsirLoading] = useState<Set<string>>(new Set());
   const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set());
@@ -734,11 +684,6 @@ function UnifiedVerseList({
       verseRefs.current[selectedVerseKey].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [selectedVerseKey]);
-
-  // Auto-scroll log pane
-  useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [recitationLogs]);
 
   const isArabicTafsir = useMemo(
     () => resource.kind === 'tafsir' && FAMOUS_TAFSIRS.find((t) => t.id === resource.id)?.languageName === 'arabic',
@@ -859,58 +804,8 @@ function UnifiedVerseList({
 
   return (
     <div className="px-3 py-2 space-y-2">
-      {/* Recitation mode status bar */}
-      {(recitationStatus === 'listening' || recitationStatus === 'processing' || recitationStatus === 'loading-model') && (
-        <div className="rounded-xl p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-          <div className="flex items-center gap-2 mb-1">
-            {recitationStatus === 'processing' || recitationStatus === 'loading-model' ? (
-              <span className="w-3 h-3 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            )}
-            <span className="text-xs font-medium text-red-600 dark:text-red-400">
-              {recitationStatus === 'loading-model' ? 'Loading Whisper model…' : recitationStatus === 'processing' ? 'Processing…' : 'Recitation Mode Active'}
-            </span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400">
-              🧠 In-Browser
-            </span>
-            {recitationMatch && (
-              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400">
-                {Math.round(recitationMatch.confidence * 100)}% match
-              </span>
-            )}
-          </div>
-          {recitationLastTranscript && (
-            <p className="text-sm text-gray-700 dark:text-gray-200 font-arabic leading-relaxed" dir="rtl">
-              {recitationLastTranscript}
-            </p>
-          )}
-          {/* Debug log stream */}
-          {recitationLogs && recitationLogs.length > 0 && (
-            <div className="mt-2 max-h-48 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-green-400">
-              {recitationLogs.map((log, i) => (
-                <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
-              ))}
-              <div ref={logEndRef} />
-            </div>
-          )}
-        </div>
-      )}
-      {recitationStatus === 'error' && (
-        <div className="rounded-xl p-3 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-800">
-          {recitationLogs && recitationLogs.length > 0 && (
-            <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-red-400">
-              {recitationLogs.map((log, i) => (
-                <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {displayVerses.map((v) => {
         const isActive = v.verseKey === activeVerseKey;
-        const isReciting = recitationMatch?.verseKey === v.verseKey;
         const bookmarked = isBookmarked(v.verseKey);
 
         // Content below verse depends on resource type
@@ -925,7 +820,6 @@ function UnifiedVerseList({
             ref={(el) => { verseRefs.current[v.verseKey] = el; }}
             className={[
               'rounded-xl p-3 transition-colors min-w-0',
-              isReciting ? 'bg-red-50 dark:bg-red-900/20 ring-2 ring-red-300 dark:ring-red-700' :
               isActive ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'bg-gray-50 dark:bg-stone-800/50',
             ].join(' ')}
           >
