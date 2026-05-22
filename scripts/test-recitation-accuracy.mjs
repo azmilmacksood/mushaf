@@ -115,7 +115,6 @@ async function transcribeAudio(filePath, token, region, phraseHints = []) {
     const speechConfig = sdk.SpeechConfig.fromAuthorizationToken(token, region);
     speechConfig.speechRecognitionLanguage = 'ar-SA';
     speechConfig.outputFormat = sdk.OutputFormat.Detailed;
-    // No custom endpoint — base model outperforms
 
     const audioConfig = sdk.AudioConfig.fromWavFileInput(readFileSync(wavPath));
     const recognizer = new sdk.SpeechRecognizer(speechConfig, audioConfig);
@@ -143,7 +142,6 @@ async function transcribeAudio(filePath, token, region, phraseHints = []) {
       if (e.reason === sdk.CancellationReason.Error) {
         reject(new Error(`${e.errorCode}: ${e.errorDetails}`));
       } else {
-        // EndOfStream cancellation — normal completion
         recognizer.close();
         if (existsSync(wavPath)) unlinkSync(wavPath);
         resolvePromise(results);
@@ -157,6 +155,74 @@ async function transcribeAudio(filePath, token, region, phraseHints = []) {
         recognizer.close();
         if (existsSync(wavPath)) unlinkSync(wavPath);
         resolvePromise(results);
+      });
+    };
+
+    recognizer.startContinuousRecognitionAsync(
+      () => {},
+      (err) => reject(new Error(err))
+    );
+  });
+}
+
+/**
+ * Transcribe with Pronunciation Assessment — returns per-word accuracy scores.
+ * referenceText is what we expect the speaker to say.
+ */
+async function transcribeWithPronAssessment(filePath, token, region, referenceText) {
+  const wavPath = filePath.replace('.mp3', '.wav');
+  execSync(`"${FFMPEG}" -y -i "${filePath}" -ar 16000 -ac 1 -f wav "${wavPath}"`, { stdio: 'ignore' });
+
+  return new Promise((resolvePromise, reject) => {
+    const speechConfig = sdk.SpeechConfig.fromAuthorizationToken(token, region);
+    speechConfig.speechRecognitionLanguage = 'ar-SA';
+    speechConfig.outputFormat = sdk.OutputFormat.Detailed;
+
+    const audioConfig = sdk.AudioConfig.fromWavFileInput(readFileSync(wavPath));
+    const recognizer = new sdk.SpeechRecognizer(speechConfig, audioConfig);
+
+    // Configure Pronunciation Assessment
+    const pronConfig = new sdk.PronunciationAssessmentConfig(
+      referenceText,
+      sdk.PronunciationAssessmentGradingSystem.HundredMark,
+      sdk.PronunciationAssessmentGranularity.Word,
+      true // enableMiscue
+    );
+    pronConfig.applyTo(recognizer);
+
+    const allWords = [];
+    let done = false;
+
+    recognizer.recognized = (_, e) => {
+      if (e.result.reason === sdk.ResultReason.RecognizedSpeech) {
+        try {
+          const json = e.result.properties.getProperty(sdk.PropertyId.SpeechServiceResponse_JsonResult);
+          const parsed = JSON.parse(json);
+          const words = parsed?.NBest?.[0]?.Words || [];
+          allWords.push(...words);
+        } catch {}
+      }
+    };
+
+    recognizer.canceled = (_, e) => {
+      if (done) return;
+      done = true;
+      if (e.reason === sdk.CancellationReason.Error) {
+        reject(new Error(`${e.errorCode}: ${e.errorDetails}`));
+      } else {
+        recognizer.close();
+        if (existsSync(wavPath)) unlinkSync(wavPath);
+        resolvePromise(allWords);
+      }
+    };
+
+    recognizer.sessionStopped = () => {
+      if (done) return;
+      done = true;
+      recognizer.stopContinuousRecognitionAsync(() => {
+        recognizer.close();
+        if (existsSync(wavPath)) unlinkSync(wavPath);
+        resolvePromise(allWords);
       });
     };
 
@@ -215,10 +281,37 @@ function matchWords(expectedWords, transcribedText) {
   return { matched, total: expectedWords.length, cursor };
 }
 
+// ─── Pronunciation Assessment Matching ───────────────────────────────────────
+
+function matchWithPronAssessment(expectedWords, pronWords) {
+  let matched = 0;
+  let cursor = 0;
+
+  for (const pw of pronWords) {
+    if (cursor >= expectedWords.length) break;
+    const errorType = pw.PronunciationAssessment?.ErrorType || 'None';
+    const accuracy = pw.PronunciationAssessment?.AccuracyScore ?? 0;
+
+    if (errorType === 'Insertion') continue; // extra word, skip
+    if (errorType === 'Omission') {
+      cursor++; // expected word was skipped
+      continue;
+    }
+    // 'None' or 'Mispronunciation'
+    if (accuracy >= 40) matched++;
+    cursor++;
+  }
+
+  return { matched, total: expectedWords.length };
+}
+
 // ─── Main ───────────────────────────────────────────────────────────────────
 
+const USE_PRON_ASSESSMENT = process.argv.includes('--pa');
+
 async function main() {
-  console.log(`=== Recitation Accuracy Test: Page 582 (Reciter ID: ${RECITER_ID}) ===\n`);
+  console.log(`=== Recitation Accuracy Test: Page 582 (Reciter ID: ${RECITER_ID}) ===`);
+  console.log(`  Mode: ${USE_PRON_ASSESSMENT ? 'Pronunciation Assessment' : 'STT + Fuzzy Matching'}\n`);
 
   // 1. Fetch page words
   console.log('Fetching word data for page 582...');
@@ -244,30 +337,43 @@ async function main() {
       continue;
     }
 
-    // Build phrase hints: individual words + full verse text
-    const phraseHints = [
-      ...verseWords.map(w => w.text),           // Original Uthmani words
-      verseWords.map(w => w.text).join(' '),    // Full verse
-      ...verseWords.map(w => w.normalized),     // Normalized words
-    ];
-
     // Download
     const tmpFile = resolve(`temp_${verseKey.replace(':', '_')}.mp3`);
     await downloadAudio(audioUrl, tmpFile);
 
     try {
-      // Transcribe with phrase hints
-      const results = await transcribeAudio(tmpFile, token, region, phraseHints);
-      const transcription = results.join(' ');
+      if (USE_PRON_ASSESSMENT) {
+        // Pronunciation Assessment mode
+        const referenceText = verseWords.map(w => w.normalized).join(' ');
+        const pronWords = await transcribeWithPronAssessment(tmpFile, token, region, referenceText);
+        const { matched, total } = matchWithPronAssessment(verseWords, pronWords);
+        const pct = ((matched / total) * 100).toFixed(0);
+        const icon = matched === total ? '✅' : matched >= total * 0.7 ? '🟡' : '❌';
+        const wordDetails = pronWords
+          .filter(w => (w.PronunciationAssessment?.ErrorType || 'None') !== 'Insertion')
+          .map(w => `${w.Word}:${w.PronunciationAssessment?.AccuracyScore ?? 0}`)
+          .join(' ');
+        console.log(`  ${icon} ${verseKey}: ${matched}/${total} words (${pct}%) — ${wordDetails.slice(0, 80)}`);
 
-      // Match
-      const { matched, total } = matchWords(verseWords, transcription);
-      const pct = ((matched / total) * 100).toFixed(0);
-      const icon = matched === total ? '✅' : matched >= total * 0.7 ? '🟡' : '❌';
-      console.log(`  ${icon} ${verseKey}: ${matched}/${total} words (${pct}%) — "${transcription.slice(0, 60)}..."`);
+        totalMatched += matched;
+        totalWords += total;
+      } else {
+        // STT + fuzzy matching mode
+        const phraseHints = [
+          ...verseWords.map(w => w.text),
+          verseWords.map(w => w.text).join(' '),
+          ...verseWords.map(w => w.normalized),
+        ];
+        const results = await transcribeAudio(tmpFile, token, region, phraseHints);
+        const transcription = results.join(' ');
+        const { matched, total } = matchWords(verseWords, transcription);
+        const pct = ((matched / total) * 100).toFixed(0);
+        const icon = matched === total ? '✅' : matched >= total * 0.7 ? '🟡' : '❌';
+        console.log(`  ${icon} ${verseKey}: ${matched}/${total} words (${pct}%) — "${transcription.slice(0, 60)}..."`);
 
-      totalMatched += matched;
-      totalWords += total;
+        totalMatched += matched;
+        totalWords += total;
+      }
     } catch (err) {
       console.log(`  ❌ ${verseKey}: Error — ${err.message}`);
     } finally {
