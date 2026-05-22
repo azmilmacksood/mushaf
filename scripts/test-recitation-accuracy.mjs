@@ -14,7 +14,7 @@ const API_BASE = 'https://api.quran.com/api/v4';
 const TOKEN_URL = 'https://orange-forest-06e91030f.7.azurestaticapps.net/api/speech-token';
 const CUSTOM_ENDPOINT_ID = ''; // Disabled — base model outperforms custom endpoint
 const FFMPEG = process.env.FFMPEG_PATH || 'C:\\Users\\mazmil\\AppData\\Local\\Microsoft\\WinGet\\Links\\ffmpeg.exe';
-const RECITER_ID = 6; // Sheikh Husary
+const RECITER_ID = parseInt(process.argv[2] || '6', 10); // Default: Sheikh Husary
 
 // ─── Normalization (mirrors src/utils/arabicNormalization.ts) ────────────────
 
@@ -174,8 +174,9 @@ function matchWords(expectedWords, transcribedText) {
   let cursor = 0;
   let matched = 0;
 
-  for (const spoken of spokenWords) {
+  for (let i = 0; i < spokenWords.length; i++) {
     if (cursor >= expectedWords.length) break;
+    const spoken = spokenWords[i];
     const expected = expectedWords[cursor].normalized;
     const sim = levenshteinSimilarity(spoken, expected);
     const threshold = expected.length <= 2 ? 0.90
@@ -187,13 +188,27 @@ function matchWords(expectedWords, transcribedText) {
       matched++;
       cursor++;
     } else if (expected.length <= 2 && spoken.startsWith(expected)) {
-      // Short word prefix match (e.g., "عم" in "عما")
       matched++;
       cursor++;
     } else if (expected.length >= 5 && sim >= Math.max(0.50, threshold - 0.10)) {
-      // Lenient fallback for long words
       matched++;
       cursor++;
+    } else {
+      // Recovery: try skipping 1-2 expected words (handles missed words)
+      for (let skip = 1; skip <= 2 && cursor + skip < expectedWords.length; skip++) {
+        const next = expectedWords[cursor + skip].normalized;
+        const nextSim = levenshteinSimilarity(spoken, next);
+        const nextThreshold = next.length <= 2 ? 0.90
+          : next.length === 3 ? 0.65
+          : next.length >= 7 ? 0.50
+          : 0.55;
+        if (nextSim >= nextThreshold || (next.length <= 2 && spoken.startsWith(next))) {
+          cursor += skip; // skip missed words
+          matched++;
+          cursor++;
+          break;
+        }
+      }
     }
   }
 
@@ -203,7 +218,7 @@ function matchWords(expectedWords, transcribedText) {
 // ─── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
-  console.log('=== Recitation Accuracy Test: Surah An-Naba (Sheikh Husary) ===\n');
+  console.log(`=== Recitation Accuracy Test: Page 582 (Reciter ID: ${RECITER_ID}) ===\n`);
 
   // 1. Fetch page words
   console.log('Fetching word data for page 582...');
