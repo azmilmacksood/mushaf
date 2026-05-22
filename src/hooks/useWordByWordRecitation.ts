@@ -133,7 +133,7 @@ export function useWordByWordRecitation({
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
     console.log(`[Hifz] ${msg}`);
-    setLogs(prev => [...prev.slice(-50), `${ts} ${msg}`]);
+    setLogs(prev => [...prev.slice(-100), `${ts} ${msg}`]);
   }, []);
 
   const isSupported = true;
@@ -323,6 +323,8 @@ export function useWordByWordRecitation({
       if (baseCursor >= entries.length) return;
 
       // Verse restart detection (interim only, 3+ words into verse)
+      // Only trigger if spoken words match verse start but NOT the current position
+      // (interim results always contain words from utterance start — don't false-trigger)
       if (!isFinal && spokenWords.length >= 2 && baseCursor > 0) {
         const currentVerseKey = entries[baseCursor]?.verseKey;
         let verseStart = baseCursor;
@@ -331,10 +333,16 @@ export function useWordByWordRecitation({
         }
 
         if (verseStart + 3 <= baseCursor) {
-          const s1 = computeSimilarity(spokenWords[0], entries[verseStart].textNormalized);
-          const s2 = computeSimilarity(spokenWords[1], entries[verseStart + 1].textNormalized);
+          // Check if last spoken words match verse start (user is restarting)
+          const lastTwo = spokenWords.slice(-2);
+          const s1 = computeSimilarity(lastTwo[0], entries[verseStart].textNormalized);
+          const s2 = computeSimilarity(lastTwo[1], entries[verseStart + 1].textNormalized);
+          // Also check if those same words match the current position (normal progress)
+          const curSim = computeSimilarity(lastTwo[0], entries[baseCursor].textNormalized);
+          
           if (s1 >= getThreshold(entries[verseStart].textNormalized, threshold) &&
-              s2 >= getThreshold(entries[verseStart + 1].textNormalized, threshold)) {
+              s2 >= getThreshold(entries[verseStart + 1].textNormalized, threshold) &&
+              curSim < getThreshold(entries[baseCursor].textNormalized, threshold)) {
             addLog(`  ↩ Verse restart at ${verseStart}`);
             setWordStates(prev => {
               const next = new Map(prev);

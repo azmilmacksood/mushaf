@@ -568,8 +568,8 @@ export function RightPanel({
 
         {/* Word-by-word debug logs */}
         {wordByWordActive && wordByWordLogs && wordByWordLogs.length > 0 && (
-          <div className="mx-2 mt-1 max-h-32 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-2 font-mono text-[10px] leading-relaxed text-amber-400">
-            {wordByWordLogs.slice(-30).map((log, i) => (
+          <div className="mx-2 mt-1 max-h-80 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-3 font-mono text-xs leading-relaxed text-amber-400">
+            {wordByWordLogs.slice(-50).map((log, i) => (
               <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
             ))}
           </div>
