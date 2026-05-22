@@ -84,9 +84,8 @@ export function useWordByWordRecitation({
   }, []);
 
   // Check support (Azure key configured)
-  const isSupported = Boolean(
-    import.meta.env.VITE_AZURE_SPEECH_KEY && import.meta.env.VITE_AZURE_SPEECH_REGION
-  );
+  // Always supported — token endpoint is built into the app
+  const isSupported = true;
 
   // Build word entries when words change
   useEffect(() => {
@@ -292,12 +291,6 @@ export function useWordByWordRecitation({
   }, [clearSilenceTimer, addLog, stop]);
 
   const start = useCallback(() => {
-    if (!isSupported) {
-      setStatusMessage('Azure Speech not configured');
-      addLog('ERROR: Missing VITE_AZURE_SPEECH_KEY or VITE_AZURE_SPEECH_REGION');
-      return;
-    }
-
     const entries = wordEntriesRef.current;
     if (entries.length === 0) {
       setStatusMessage('No words loaded');
@@ -320,7 +313,6 @@ export function useWordByWordRecitation({
 
     addLog(`Starting — ${entries.length} words on page`);
     addLog(`First expected: "${entries[0].textNormalized}" (${entries[0].key})`);
-    addLog(`Region: ${import.meta.env.VITE_AZURE_SPEECH_REGION}`);
 
     const client = new AzureSpeechClient();
     clientRef.current = client;
@@ -353,14 +345,13 @@ export function useWordByWordRecitation({
         addLog('Session stopped');
         clearSilenceTimer();
         if (activeRef.current) {
-          // Unexpected stop — update UI
           setStatusMessage('Disconnected');
           activeRef.current = false;
           setActive(false);
         }
       },
     });
-  }, [isSupported, processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer]);
+  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer]);
 
   // Cleanup on unmount
   useEffect(() => {

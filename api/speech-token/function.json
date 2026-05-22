@@ -1,0 +1,10 @@
+{
+  "version": "2.0",
+  "functions": [
+    {
+      "route": "speech-token",
+      "methods": ["GET"],
+      "authLevel": "anonymous"
+    }
+  ]
+}

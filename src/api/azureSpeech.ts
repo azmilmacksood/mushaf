@@ -1,8 +1,5 @@
 import * as SpeechSDK from 'microsoft-cognitiveservices-speech-sdk';
 
-const SPEECH_KEY = import.meta.env.VITE_AZURE_SPEECH_KEY as string;
-const SPEECH_REGION = import.meta.env.VITE_AZURE_SPEECH_REGION as string;
-
 export interface AzureSpeechCallbacks {
   onRecognizing?: (text: string) => void;  // interim results
   onRecognized?: (text: string) => void;   // final results
@@ -11,27 +8,45 @@ export interface AzureSpeechCallbacks {
   onStopped?: () => void;
 }
 
+/**
+ * Fetch a short-lived auth token from our serverless API.
+ * The API holds the secret key; the client never sees it.
+ */
+async function fetchSpeechToken(): Promise<{ token: string; region: string }> {
+  const res = await fetch('/api/speech-token');
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Token fetch failed (${res.status}): ${body}`);
+  }
+  return res.json();
+}
+
 export class AzureSpeechClient {
   private recognizer: SpeechSDK.SpeechRecognizer | null = null;
   private callbacks: AzureSpeechCallbacks = {};
 
   get isConfigured(): boolean {
-    return Boolean(SPEECH_KEY && SPEECH_REGION);
+    // Always configured — token endpoint is built into the app
+    return true;
   }
 
-  start(callbacks: AzureSpeechCallbacks): void {
-    if (!this.isConfigured) {
-      callbacks.onError?.('Azure Speech not configured (missing key/region)');
+  async start(callbacks: AzureSpeechCallbacks): Promise<void> {
+    this.callbacks = callbacks;
+
+    let token: string;
+    let region: string;
+    try {
+      const result = await fetchSpeechToken();
+      token = result.token;
+      region = result.region;
+    } catch (err) {
+      callbacks.onError?.(`Auth failed: ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
 
-    this.callbacks = callbacks;
-
-    const speechConfig = SpeechSDK.SpeechConfig.fromSubscription(SPEECH_KEY, SPEECH_REGION);
+    const speechConfig = SpeechSDK.SpeechConfig.fromAuthorizationToken(token, region);
     speechConfig.speechRecognitionLanguage = 'ar-SA';
-    // Enable word-level timestamps for precise matching
     speechConfig.requestWordLevelTimestamps();
-    // Use detailed output for confidence scores
     speechConfig.outputFormat = SpeechSDK.OutputFormat.Detailed;
 
     const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
@@ -48,8 +63,6 @@ export class AzureSpeechClient {
     this.recognizer.recognized = (_s, e) => {
       if (e.result.reason === SpeechSDK.ResultReason.RecognizedSpeech) {
         this.callbacks.onRecognized?.(e.result.text);
-      } else if (e.result.reason === SpeechSDK.ResultReason.NoMatch) {
-        // No speech recognized in this segment — ignore
       }
     };
 
