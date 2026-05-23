@@ -37,6 +37,7 @@ interface MushafViewerProps {
   onPause?: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
+  onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
 }
 
@@ -64,6 +65,7 @@ export function MushafViewer({
   onPause,
   onReciteStart,
   onReciteStop,
+  onFabModeChange,
   onRevealNextWord,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -510,6 +512,7 @@ export function MushafViewer({
           onPause={onPause ?? (() => {})}
           onReciteStart={onReciteStart}
           onReciteStop={onReciteStop}
+          onModeChange={onFabModeChange}
         />
       )}
 

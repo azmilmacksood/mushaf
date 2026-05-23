@@ -221,6 +221,16 @@ function App() {
   const handleFabReciteStop = useCallback(() => {
     wordByWord.stop();
   }, [wordByWord]);
+
+  const handleFabModeChange = useCallback((mode: 'play' | 'recite') => {
+    if (mode === 'play') {
+      // Switching to play mode: reveal all verses and stop recitation
+      wordByWord.stop();
+      setVersesHidden(false);
+      versesHiddenRef.current = false;
+    }
+  }, [wordByWord]);
+
   // Persist right panel width
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
@@ -333,6 +343,7 @@ function App() {
             onPause={handleFabPause}
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
+            onFabModeChange={handleFabModeChange}
             onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>
@@ -395,6 +406,7 @@ function App() {
             onPause={handleFabPause}
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
+            onFabModeChange={handleFabModeChange}
             onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>

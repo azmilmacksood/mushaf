@@ -14,6 +14,7 @@ interface ReciteFabProps {
   onPause: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
+  onModeChange?: (mode: FabMode) => void;
 }
 
 const LONG_PRESS_MS = 500;
@@ -27,6 +28,7 @@ export function ReciteFab({
   onPause,
   onReciteStart,
   onReciteStop,
+  onModeChange,
 }: ReciteFabProps) {
   const canRecite = !!onReciteStart;
   const [mode, setMode] = useState<FabMode>(() => {
@@ -56,10 +58,11 @@ export function ReciteFab({
       setMode(prev => {
         const next = prev === 'play' ? 'recite' : 'play';
         if (navigator.vibrate) navigator.vibrate(50);
+        onModeChange?.(next);
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite, reciting]);
+  }, [canRecite, reciting, onModeChange]);
 
   const handleTouchEnd = useCallback(() => {
     lastTouchTime.current = Date.now();
@@ -88,10 +91,11 @@ export function ReciteFab({
       setMode(prev => {
         const next = prev === 'play' ? 'recite' : 'play';
         if (navigator.vibrate) navigator.vibrate(50);
+        onModeChange?.(next);
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite, reciting]);
+  }, [canRecite, reciting, onModeChange]);
 
   const handleMouseUp = useCallback(() => {
     if (Date.now() - lastTouchTime.current < 500) return;
