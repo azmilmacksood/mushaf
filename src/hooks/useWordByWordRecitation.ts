@@ -440,7 +440,7 @@ export function useWordByWordRecitation({
       const symbol = matched ? '✓' : '✗';
       const reason = matched
         ? `acc=${pw.accuracyScore} ≥ ${PA_THRESHOLD} → MATCH`
-        : `acc=${pw.accuracyScore} < ${PA_THRESHOLD} → below threshold, STOP`;
+        : `acc=${pw.accuracyScore} < ${PA_THRESHOLD} → below threshold`;
       details.push(`  [${newCursor}] ${symbol} "${pw.word}" vs "${expected}" | ${reason} | err=${pw.errorType}`);
 
       if (matched) {
@@ -448,9 +448,9 @@ export function useWordByWordRecitation({
         lastCorrectIdx = newCursor;
         newCursor++;
       } else {
-        // Below threshold or mispronunciation — blink the word and stop advancing
-        batch.set(entries[newCursor].key, 'stuck');
-        break;
+        // Below threshold — still advance but mark as revealed
+        batch.set(entries[newCursor].key, 'revealed');
+        newCursor++;
       }
     }
 
