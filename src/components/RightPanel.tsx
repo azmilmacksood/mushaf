@@ -20,8 +20,6 @@ interface RightPanelProps {
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   onTranslationChange: (id: number) => void;
-  onPlayFrom: (verseKey: string) => void;
-  onStop: () => void;
   onNavigateToPage: (page: number, verseKey?: string) => void;
   onVerseSelect: (verseKey: string) => void;
   fullscreen: boolean;
@@ -37,12 +35,6 @@ interface RightPanelProps {
   onTabShown?: () => void;
   aiTier?: string;
   inline?: boolean;
-  // Word-by-word recitation
-  wordByWordActive?: boolean;
-  wordByWordStatus?: string;
-  wordByWordLogs?: string[];
-  onWordByWordStart?: () => void;
-  onWordByWordStop?: () => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -74,8 +66,6 @@ export function RightPanel({
   onToggleBookmark,
   onSetBookmarkColor,
   onTranslationChange,
-  onPlayFrom,
-  onStop,
   onNavigateToPage,
   onVerseSelect,
   fullscreen,
@@ -91,11 +81,6 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
-  wordByWordActive = false,
-  wordByWordStatus,
-  wordByWordLogs,
-  onWordByWordStart,
-  onWordByWordStop,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -595,8 +580,6 @@ export function RightPanel({
               isBookmarked={isBookmarked}
               onToggleBookmark={onToggleBookmark}
               onSetBookmarkColor={onSetBookmarkColor}
-              onPlayFrom={onPlayFrom}
-              onStop={onStop}
               resource={resource}
               additionalResources={additionalResources}
               getNote={getNote}
@@ -623,8 +606,6 @@ function UnifiedVerseList({
   isBookmarked,
   onToggleBookmark,
   onSetBookmarkColor: _onSetBookmarkColor,
-  onPlayFrom,
-  onStop,
   resource,
   additionalResources,
   getNote,
@@ -639,8 +620,6 @@ function UnifiedVerseList({
   isBookmarked: (verseKey: string) => boolean;
   onToggleBookmark: (verse: BookmarkedVerse) => void;
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
-  onPlayFrom: (k: string) => void;
-  onStop: () => void;
   resource: ResourceSelection;
   additionalResources: string[];
   getNote: (verseKey: string) => string;

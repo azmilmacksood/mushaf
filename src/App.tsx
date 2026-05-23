@@ -396,8 +396,6 @@ function App() {
           onToggleBookmark={toggleBookmark}
           onSetBookmarkColor={setBookmarkColor}
           onTranslationChange={setTranslationId}
-          onPlayFrom={audio.playFrom}
-          onStop={audio.stop}
           onNavigateToPage={handleSelectPage}
           onVerseSelect={selectVerse}
           fullscreen={rightPanelFullscreen}
@@ -413,11 +411,6 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
           inline={panelInline}
-          wordByWordActive={wordByWord.active}
-          wordByWordStatus={wordByWord.statusMessage}
-          wordByWordLogs={wordByWord.logs}
-          onWordByWordStart={settings.experimentalFeatures ? wordByWord.start : undefined}
-          onWordByWordStop={wordByWord.stop}
         />
       </div>
 
