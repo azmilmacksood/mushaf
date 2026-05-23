@@ -310,8 +310,8 @@ function App() {
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onPlay={handleFabPlay}
             onPause={handleFabPause}
-            onReciteStart={handleFabReciteStart}
-            onReciteStop={handleFabReciteStop}
+            onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
+            onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
           />
         </main>
       </div>
@@ -370,8 +370,8 @@ function App() {
             onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
             onPlay={handleFabPlay}
             onPause={handleFabPause}
-            onReciteStart={handleFabReciteStart}
-            onReciteStop={handleFabReciteStop}
+            onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
+            onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
           />
         </main>
 

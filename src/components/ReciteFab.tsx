@@ -10,8 +10,8 @@ interface ReciteFabProps {
   reciting: boolean;
   onPlay: () => void;
   onPause: () => void;
-  onReciteStart: () => void;
-  onReciteStop: () => void;
+  onReciteStart?: () => void;
+  onReciteStop?: () => void;
 }
 
 const LONG_PRESS_MS = 500;
@@ -25,11 +25,18 @@ export function ReciteFab({
   onReciteStart,
   onReciteStop,
 }: ReciteFabProps) {
+  const canRecite = !!onReciteStart;
   const [mode, setMode] = useState<FabMode>(() => {
-    return (localStorage.getItem('fabMode') as FabMode) || 'recite';
+    const saved = localStorage.getItem('fabMode') as FabMode;
+    return saved === 'recite' && !onReciteStart ? 'play' : (saved || 'play');
   });
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
+
+  // Force play mode if recite not available
+  useEffect(() => {
+    if (!canRecite && mode === 'recite') setMode('play');
+  }, [canRecite, mode]);
 
   // Persist mode
   useEffect(() => {
@@ -38,16 +45,16 @@ export function ReciteFab({
 
   const handlePointerDown = useCallback(() => {
     didLongPress.current = false;
+    if (!canRecite) return; // No long-press switching if recite unavailable
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
-      // Switch mode
       setMode(prev => {
         const next = prev === 'play' ? 'recite' : 'play';
         if (navigator.vibrate) navigator.vibrate(50);
         return next;
       });
     }, LONG_PRESS_MS);
-  }, []);
+  }, [canRecite]);
 
   const handlePointerUp = useCallback(() => {
     if (longPressTimer.current) {
@@ -58,8 +65,8 @@ export function ReciteFab({
 
     // Tap action
     if (mode === 'recite') {
-      if (reciting) onReciteStop();
-      else onReciteStart();
+      if (reciting) onReciteStop?.();
+      else onReciteStart?.();
     } else {
       if (audioPlaying) onPause();
       else onPlay();
@@ -93,11 +100,13 @@ export function ReciteFab({
           'bg-emerald-500 text-white shadow-emerald-500/30',
         ].join(' ')}
       >
-        {/* Mode indicator dot */}
-        <span className={[
-          'absolute top-0.5 right-0.5 w-3 h-3 rounded-full border-2 border-white',
-          mode === 'recite' ? 'bg-emerald-400' : 'bg-emerald-300',
-        ].join(' ')} />
+        {/* Mode indicator dot — only show when recite mode available */}
+        {canRecite && (
+          <span className={[
+            'absolute top-0.5 right-0.5 w-3 h-3 rounded-full border-2 border-white',
+            mode === 'recite' ? 'bg-emerald-400' : 'bg-emerald-300',
+          ].join(' ')} />
+        )}
 
         {/* Icon */}
         {mode === 'recite' ? (

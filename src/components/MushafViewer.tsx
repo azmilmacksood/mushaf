@@ -483,7 +483,7 @@ export function MushafViewer({
       </div>
 
       {/* Dual-mode FAB: Play/Recite */}
-      {onReciteStart && onPlay && (
+      {onPlay && (
         <ReciteFab
           visible={labelsActive}
           audioPlaying={audioPlaying}
@@ -491,7 +491,7 @@ export function MushafViewer({
           onPlay={onPlay}
           onPause={onPause ?? (() => {})}
           onReciteStart={onReciteStart}
-          onReciteStop={onReciteStop ?? (() => {})}
+          onReciteStop={onReciteStop}
         />
       )}
 
