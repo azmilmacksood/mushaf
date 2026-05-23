@@ -28,10 +28,8 @@ export function ReciteFab({
   const [mode, setMode] = useState<FabMode>(() => {
     return (localStorage.getItem('fabMode') as FabMode) || 'recite';
   });
-  const [showModeToast, setShowModeToast] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Persist mode
   useEffect(() => {
@@ -45,14 +43,9 @@ export function ReciteFab({
       // Switch mode
       setMode(prev => {
         const next = prev === 'play' ? 'recite' : 'play';
-        // Haptic feedback
         if (navigator.vibrate) navigator.vibrate(50);
         return next;
       });
-      // Show toast
-      setShowModeToast(true);
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-      toastTimer.current = setTimeout(() => setShowModeToast(false), 1500);
     }, LONG_PRESS_MS);
   }, []);
 
@@ -89,13 +82,6 @@ export function ReciteFab({
       'fixed bottom-6 right-6 z-50 flex flex-col items-center gap-2 transition-all duration-500 ease-in-out',
       isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none',
     ].join(' ')}>
-      {/* Mode toast */}
-      {showModeToast && (
-        <div className="px-3 py-1 rounded-full bg-black/70 text-white text-xs font-medium animate-fade-in">
-          {mode === 'recite' ? '🎙️ Recite mode' : '▶️ Play mode'}
-        </div>
-      )}
-
       {/* FAB button */}
       <button
         onPointerDown={handlePointerDown}
