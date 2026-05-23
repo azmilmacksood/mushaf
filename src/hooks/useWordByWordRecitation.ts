@@ -339,6 +339,28 @@ export function useWordByWordRecitation({
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
+      } else {
+        // Skip-ahead: Speech API may drop short words. Try matching spoken word
+        // against the next 1-3 expected positions (skip dropped words).
+        const MAX_SKIP = 3;
+        let skipFound = false;
+        for (let skip = 1; skip <= MAX_SKIP && cursor + skip < entries.length; skip++) {
+          const ahead = entries[cursor + skip];
+          const aheadThreshold = getThreshold(ahead.textNormalized, threshold);
+          const aheadSim = computeTieredSimilarity(spokenStrict, spoken, ahead);
+          if (aheadSim >= aheadThreshold) {
+            // Mark skipped entries as revealed (user said them but API didn't capture)
+            for (let s = 0; s < skip; s++) {
+              batch.set(entries[cursor + s].key, 'revealed');
+            }
+            batch.set(ahead.key, 'correct');
+            cursor += skip + 1;
+            matched = true;
+            skipFound = true;
+            break;
+          }
+        }
+        if (skipFound) continue;
       }
     }
 
