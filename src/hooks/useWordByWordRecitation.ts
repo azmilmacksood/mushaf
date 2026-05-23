@@ -243,6 +243,7 @@ export function useWordByWordRecitation({
   const searchingRef = useRef(false);
   const currentVerseRef = useRef<string>('');
   const restartingRef = useRef(false); // prevent double-restart on end
+  const verseFloorRef = useRef(0); // minimum cursor position (start of current verse)
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -261,7 +262,14 @@ export function useWordByWordRecitation({
     const verseKey = entries[cursor].verseKey;
     if (verseKey === currentVerseRef.current) return;
     currentVerseRef.current = verseKey;
-    addLog(`📖 Now on verse ${verseKey}`);
+    // Set floor to start of this verse (cursor can never go below this)
+    for (let i = 0; i <= cursor; i++) {
+      if (entries[i].verseKey === verseKey) {
+        verseFloorRef.current = i;
+        break;
+      }
+    }
+    addLog(`📖 Now on verse ${verseKey} (floor=${verseFloorRef.current})`);
   }, [addLog]);
 
   // Build word entries when words change
@@ -497,6 +505,15 @@ export function useWordByWordRecitation({
         unmatchedFinalsRef.current = 0;
         searchingRef.current = false;
 
+        // Set verse floor at anchor position (can't go back before this verse)
+        const anchorVerse = entries[bestPos].verseKey;
+        for (let i = 0; i <= bestPos; i++) {
+          if (entries[i].verseKey === anchorVerse) {
+            verseFloorRef.current = i;
+            break;
+          }
+        }
+
         if (newCursor < entries.length) {
           setCurrentWordKey(entries[newCursor].key);
         } else {
@@ -581,7 +598,8 @@ export function useWordByWordRecitation({
 
         // Recovery re-anchoring
         if (consecutiveMissesRef.current >= RECOVERY_MISS_COUNT && spokenWordsLoose.length >= 2) {
-          const searchStart = Math.max(0, confirmedCursorRef.current - 3);
+          // Never search backward past the start of the current verse
+          const searchStart = Math.max(verseFloorRef.current, confirmedCursorRef.current - 3);
           const searchEnd = Math.min(entries.length - 1, confirmedCursorRef.current + 5);
           let recoveryPos = -1;
 
@@ -819,6 +837,7 @@ export function useWordByWordRecitation({
     consecutiveMissesRef.current = 0;
     unmatchedFinalsRef.current = 0;
     searchingRef.current = false;
+    verseFloorRef.current = 0;
     if (stuckTimerRef.current) {
       clearTimeout(stuckTimerRef.current);
       stuckTimerRef.current = null;
@@ -909,6 +928,7 @@ export function useWordByWordRecitation({
       firstMatchDoneRef.current = false;
       processingRef.current = false;
       allRevealedRef.current = false;
+      verseFloorRef.current = 0;
       if (stuckTimerRef.current) {
         clearTimeout(stuckTimerRef.current);
         stuckTimerRef.current = null;
