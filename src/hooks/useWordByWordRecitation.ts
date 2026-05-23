@@ -1212,7 +1212,7 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed — updating PA reference (${words.length} words)`);
+      addLog(`Page changed — seamless PA handoff (${words.length} words)`);
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
       consecutiveMissesRef.current = 0;
@@ -1256,15 +1256,54 @@ export function useWordByWordRecitation({
         setWordStates(hideStates);
       }, 2000);
 
-      // Update reference text on existing client (no restart, seamless)
+      // Stop old client and start fresh one with new page's reference text.
+      // Connection takes ~150ms which is covered by the 2s word preview period.
+      const oldClient = clientRef.current;
+      if (oldClient) {
+        oldClient.stop();
+        clientRef.current = null;
+      }
+
+      const newClient = new AzureSpeechClient();
+      clientRef.current = newClient;
+
+      const expectedPhrases = [...new Set(entries.map(e => e.textNormalized))];
       const referenceText = entries.map(e => e.textNormalized).join(' ');
       currentVerseRef.current = entries[0]?.verseKey ?? '';
-      if (clientRef.current) {
-        clientRef.current.updateReferenceText(referenceText);
-        addLog(`📖 Updated PA reference: ${entries.length} words, first verse: ${entries[0]?.verseKey}`);
-      }
+
+      addLog(`📖 New page: ${entries.length} words, first verse: ${entries[0]?.verseKey}`);
+
+      newClient.start({
+        onStarted: () => {
+          addLog('🎤 New PA session connected');
+          setStatusMessage('Listening…');
+          resetSilenceTimer();
+        },
+        onResult: (speechResult) => {
+          if (!activeRef.current) return;
+          if (clientRef.current !== newClient) return;
+          resetSilenceTimer();
+          processResult(speechResult);
+        },
+        onError: (error) => {
+          addLog(`❌ Error: ${error}`);
+          setStatusMessage(`Error: ${error}`);
+        },
+        onStopped: () => {
+          if (clientRef.current !== newClient) return;
+          addLog('Session stopped');
+          clearSilenceTimer();
+          if (activeRef.current) {
+            setStatusMessage('Disconnected — tap Recite to restart');
+            activeRef.current = false;
+            setActive(false);
+            clientRef.current = null;
+            setWordStates(new Map());
+          }
+        },
+      }, { expectedPhrases, referenceText });
     }
-  }, [words, active, addLog]);
+  }, [words, active, addLog, processResult, resetSilenceTimer, clearSilenceTimer]);
 
   // Toggle: first tap reveals all words on page, second tap hides words after cursor
   const allRevealedRef = useRef(false);
