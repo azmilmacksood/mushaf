@@ -380,6 +380,7 @@ export function useWordByWordRecitation({
 
     const batch = new Map<string, WordState>();
     let newCursor = cursor;
+    let lastCorrectIdx = -1;
 
     // Pronunciation Assessment returns words aligned to our reference text.
     // Words with errorType 'None' and high accuracy are correct.
@@ -402,8 +403,9 @@ export function useWordByWordRecitation({
 
       // errorType is 'None' or 'Mispronunciation'
       if (pw.accuracyScore >= 40) {
-        // Good enough pronunciation — mark correct
+        // Good enough pronunciation — mark correct (will trim later)
         batch.set(entries[newCursor].key, 'correct');
+        lastCorrectIdx = newCursor;
         newCursor++;
       } else {
         // Very poor pronunciation — still advance but mark as revealed
@@ -412,17 +414,35 @@ export function useWordByWordRecitation({
       }
     }
 
-    if (newCursor > cursor) {
+    // Only keep the LAST correct word green; all prior correct become revealed
+    if (lastCorrectIdx >= 0) {
+      for (const [key, state] of batch) {
+        if (state === 'correct' && key !== entries[lastCorrectIdx].key) {
+          batch.set(key, 'revealed');
+        }
+      }
+      // Also clear any previously green words in wordStates
+      setWordStates(prev => {
+        const next = new Map(prev);
+        for (const [key, state] of next) {
+          if (state === 'correct') next.set(key, 'revealed');
+        }
+        batch.forEach((state, key) => next.set(key, state));
+        if (newCursor < entries.length) next.set(entries[newCursor].key, 'current');
+        return next;
+      });
+    } else if (newCursor > cursor) {
       if (newCursor < entries.length) {
         batch.set(entries[newCursor].key, 'current');
       }
-
       setWordStates(prev => {
         const next = new Map(prev);
         batch.forEach((state, key) => next.set(key, state));
         return next;
       });
+    }
 
+    if (newCursor > cursor) {
       confirmedCursorRef.current = newCursor;
       tentativeCursorRef.current = newCursor;
       consecutiveMissesRef.current = 0;
@@ -580,8 +600,22 @@ export function useWordByWordRecitation({
           batch.set(entries[newCursor].key, 'current');
         }
 
+        // Enforce: only last correct word stays green
+        let lastCorrectKey: string | null = null;
+        for (const [key, state] of batch) {
+          if (state === 'correct') lastCorrectKey = key;
+        }
+        if (lastCorrectKey) {
+          for (const [key, state] of batch) {
+            if (state === 'correct' && key !== lastCorrectKey) batch.set(key, 'revealed');
+          }
+        }
+
         setWordStates(prev => {
           const next = new Map(prev);
+          for (const [key, state] of next) {
+            if (state === 'correct') next.set(key, 'revealed');
+          }
           batch.forEach((state, key) => next.set(key, state));
           return next;
         });
@@ -625,8 +659,24 @@ export function useWordByWordRecitation({
         if (newCursor < entries.length) {
           batch.set(entries[newCursor].key, 'current');
         }
+
+        // Enforce: only the last correct word in batch stays green
+        let lastCorrectKey: string | null = null;
+        for (const [key, state] of batch) {
+          if (state === 'correct') lastCorrectKey = key;
+        }
+        if (lastCorrectKey) {
+          for (const [key, state] of batch) {
+            if (state === 'correct' && key !== lastCorrectKey) batch.set(key, 'revealed');
+          }
+        }
+
         setWordStates(prev => {
           const next = new Map(prev);
+          // Clear any prior green words
+          for (const [key, state] of next) {
+            if (state === 'correct') next.set(key, 'revealed');
+          }
           batch.forEach((state, key) => next.set(key, state));
           return next;
         });
@@ -694,8 +744,22 @@ export function useWordByWordRecitation({
               recBatch.set(entries[recCursor].key, 'current');
             }
 
+            // Enforce single green word
+            let lastCorrectKey: string | null = null;
+            for (const [key, state] of recBatch) {
+              if (state === 'correct') lastCorrectKey = key;
+            }
+            if (lastCorrectKey) {
+              for (const [key, state] of recBatch) {
+                if (state === 'correct' && key !== lastCorrectKey) recBatch.set(key, 'revealed');
+              }
+            }
+
             setWordStates(prev => {
               const next = new Map(prev);
+              for (const [key, state] of next) {
+                if (state === 'correct') next.set(key, 'revealed');
+              }
               recBatch.forEach((state, key) => next.set(key, state));
               return next;
             });
@@ -761,6 +825,7 @@ export function useWordByWordRecitation({
     }
     setStatusMessage('');
     setCurrentWordKey(null);
+    setWordStates(new Map());
   }, [addLog, clearSilenceTimer]);
 
   const resetSilenceTimer = useCallback(() => {
@@ -878,6 +943,7 @@ export function useWordByWordRecitation({
           activeRef.current = false;
           setActive(false);
           clientRef.current = null;
+          setWordStates(new Map());
         }
       },
     }, { expectedPhrases, referenceText });

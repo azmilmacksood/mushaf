@@ -372,9 +372,9 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         padding: 0,
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: wordHighlight === 'correct' ? '#10b981'
+        color: reciteHideVerses && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
+          : wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'stuck' ? '#10b981'
-          : (wordHighlight === 'upcoming' || wordHighlight === 'current') && reciteHideVerses ? 'transparent'
           : wordHighlight === 'revealed' ? undefined
           : isHighlighted ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex

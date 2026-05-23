@@ -7,6 +7,8 @@ import type { BookmarkColor } from '../hooks/useBookmarks';
 const TOTAL_PAGES = 604;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
+/** Shared auto-hide timeout for UI labels/FAB (ms) */
+const UI_AUTO_HIDE_MS = 10000;
 
 interface MushafViewerProps {
   currentPage: number;
@@ -82,7 +84,7 @@ export function MushafViewer({
   const showLabels = useCallback(() => {
     setLabelsActive(true);
     if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 5000);
+    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), UI_AUTO_HIDE_MS);
   }, []);
   const [browserZoomed, setBrowserZoomed] = useState(false);
 

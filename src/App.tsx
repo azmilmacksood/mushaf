@@ -14,6 +14,9 @@ import { RightPanel } from './components/RightPanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import './index.css';
 
+/** Shared auto-hide timeout for verse glow and UI labels/FAB (ms) */
+const UI_AUTO_HIDE_MS = 10000;
+
 function App() {
   const isPwa = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
   const { surahs, loading } = useSurahList();
@@ -86,16 +89,13 @@ function App() {
   const wordByWordRef = useRef<any>(null);
 
   const selectVerse = useCallback((key: string | null) => {
-    // During recitation, only reveal the tapped verse — don't select/glow
-    if (wordByWordRef.current?.active) {
-      if (key) wordByWordRef.current.revealVerse(key);
-      return;
-    }
+    // During recitation, ignore taps (no reveal behavior)
+    if (wordByWordRef.current?.active) return;
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
     setVerseGlowActive(!!key);
     if (key) {
-      selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), 3000);
+      selectedVerseTimer.current = setTimeout(() => setVerseGlowActive(false), UI_AUTO_HIDE_MS);
     }
   }, []);
 
