@@ -1212,16 +1212,24 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed — soft re-anchor enabled (${words.length} words)`);
+      addLog(`Page changed — updating PA reference (${words.length} words)`);
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
       consecutiveMissesRef.current = 0;
       unmatchedFinalsRef.current = 0;
       searchingRef.current = false;
-      // Fix #3: Enable soft re-anchor for first results on new page
-      pageTransitionRef.current = true;
+      lastSequenceRef.current = 0;
+      firstMatchDoneRef.current = false;
+      processingRef.current = false;
+      pageTransitionRef.current = false;
       allRevealedRef.current = false;
+      if (stuckTimerRef.current) {
+        clearTimeout(stuckTimerRef.current);
+        stuckTimerRef.current = null;
+      }
+
       const entries = wordEntriesRef.current;
+
       // Show all words initially on new page (so user sees what's coming)
       // then hide them after a brief preview period
       const previewStates = new Map<string, WordState>();
@@ -1247,6 +1255,14 @@ export function useWordByWordRecitation({
         });
         setWordStates(hideStates);
       }, 2000);
+
+      // Update reference text on existing client (no restart, seamless)
+      const referenceText = entries.map(e => e.textNormalized).join(' ');
+      currentVerseRef.current = entries[0]?.verseKey ?? '';
+      if (clientRef.current) {
+        clientRef.current.updateReferenceText(referenceText);
+        addLog(`📖 Updated PA reference: ${entries.length} words, first verse: ${entries[0]?.verseKey}`);
+      }
     }
   }, [words, active, addLog]);
 
