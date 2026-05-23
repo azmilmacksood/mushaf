@@ -50,7 +50,7 @@ interface UseWordByWordOptions {
 
 const DEFAULT_THRESHOLD = 0.55;
 const STUCK_MIN_DURATION_MS = 800;
-const SILENCE_AUTO_STOP_MS = 30000;
+const SILENCE_AUTO_STOP_MS = 10000;
 const RECOVERY_MISS_COUNT = 3;       // After N consecutive misses, attempt local re-anchor
 const FINAL_SPOKEN_WINDOW = 6;       // Max spoken words to use from final results
 const INTERIM_SPOKEN_WINDOW = 2;     // Max spoken words to use from interim results
