@@ -65,7 +65,7 @@ interface UseWordByWordOptions {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const DEFAULT_THRESHOLD = 0.55;
+const DEFAULT_THRESHOLD = 0.70;
 const STUCK_MIN_DURATION_MS = 800;
 const SILENCE_AUTO_STOP_MS = 30000;
 const RECOVERY_MISS_COUNT = 3;
@@ -129,9 +129,9 @@ const PHONETIC_EQUIVALENTS: Record<string, string[]> = {
 // ─── Dynamic Threshold ───────────────────────────────────────────────────────
 
 function getThreshold(word: string, base: number): number {
-  if (word.length <= 2) return Math.max(0.40, base - 0.15);
-  if (word.length <= 3) return Math.max(0.45, base - 0.10);
-  if (word.length >= 7) return Math.min(0.70, base + 0.05);
+  if (word.length <= 2) return Math.max(0.60, base - 0.10);
+  if (word.length <= 3) return Math.max(0.65, base - 0.05);
+  if (word.length >= 7) return Math.min(0.80, base + 0.05);
   return base;
 }
 
@@ -292,7 +292,7 @@ export function useWordByWordRecitation({
     spokenWordsStrict: string[],
     entries: WordEntry[],
     startCursor: number,
-    isFinal: boolean,
+    _isFinal: boolean,
     fullSpokenText?: string,
   ): { newCursor: number; batch: Map<string, WordState>; matched: boolean } => {
     const batch = new Map<string, WordState>();
@@ -342,15 +342,10 @@ export function useWordByWordRecitation({
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
-      } else if (isFinal && expected.textNormalized.length >= 5 && similarity >= Math.max(0.50, dynThreshold - 0.10)) {
-        if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
-        batch.set(expected.key, 'correct');
-        cursor++;
-        matched = true;
       } else {
         // Skip-ahead: Speech API may drop short words. Try matching spoken word
-        // against the next 1-3 expected positions (skip dropped words).
-        const MAX_SKIP = 3;
+        // against the next 1-2 expected positions (skip dropped words).
+        const MAX_SKIP = 2;
         let skipFound = false;
         for (let skip = 1; skip <= MAX_SKIP && cursor + skip < entries.length; skip++) {
           const ahead = entries[cursor + skip];
