@@ -545,6 +545,16 @@ export function useWordByWordRecitation({
           return next;
         });
       }
+    } else if (lastCorrectIdx >= 0) {
+      // Revealed mode: only show last correct word as green, keep everything else 'revealed'
+      setWordStates(prev => {
+        const next = new Map(prev);
+        for (const [key, state] of next) {
+          if (state === 'correct') next.set(key, 'revealed');
+        }
+        next.set(entries[lastCorrectIdx].key, 'correct');
+        return next;
+      });
     }
 
     if (newCursor > cursor) {
@@ -795,14 +805,25 @@ export function useWordByWordRecitation({
           }
         }
 
-        setWordStates(prev => {
-          const next = new Map(prev);
-          for (const [key, state] of next) {
-            if (state === 'correct') next.set(key, 'revealed');
-          }
-          batch.forEach((state, key) => next.set(key, state));
-          return next;
-        });
+        if (!allRevealedRef.current) {
+          setWordStates(prev => {
+            const next = new Map(prev);
+            for (const [key, state] of next) {
+              if (state === 'correct') next.set(key, 'revealed');
+            }
+            batch.forEach((state, key) => next.set(key, state));
+            return next;
+          });
+        } else if (lastCorrectKey) {
+          setWordStates(prev => {
+            const next = new Map(prev);
+            for (const [key, state] of next) {
+              if (state === 'correct') next.set(key, 'revealed');
+            }
+            next.set(lastCorrectKey, 'correct');
+            return next;
+          });
+        }
 
         confirmedCursorRef.current = isFinal ? newCursor : bestPos;
         tentativeCursorRef.current = newCursor;
@@ -840,7 +861,7 @@ export function useWordByWordRecitation({
       if (matched) {
         consecutiveMissesRef.current = 0; // Reset miss counter
 
-        if (newCursor < entries.length) {
+        if (newCursor < entries.length && !allRevealedRef.current) {
           batch.set(entries[newCursor].key, 'current');
         }
 
@@ -855,15 +876,26 @@ export function useWordByWordRecitation({
           }
         }
 
-        setWordStates(prev => {
-          const next = new Map(prev);
-          // Clear any prior green words
-          for (const [key, state] of next) {
-            if (state === 'correct') next.set(key, 'revealed');
-          }
-          batch.forEach((state, key) => next.set(key, state));
-          return next;
-        });
+        if (!allRevealedRef.current) {
+          setWordStates(prev => {
+            const next = new Map(prev);
+            // Clear any prior green words
+            for (const [key, state] of next) {
+              if (state === 'correct') next.set(key, 'revealed');
+            }
+            batch.forEach((state, key) => next.set(key, state));
+            return next;
+          });
+        } else if (lastCorrectKey) {
+          setWordStates(prev => {
+            const next = new Map(prev);
+            for (const [key, state] of next) {
+              if (state === 'correct') next.set(key, 'revealed');
+            }
+            next.set(lastCorrectKey, 'correct');
+            return next;
+          });
+        }
 
         // Finals commit; interims are tentative
         if (isFinal) {
