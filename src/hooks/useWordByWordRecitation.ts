@@ -233,7 +233,7 @@ export function useWordByWordRecitation({
   const wordEntriesRef = useRef<WordEntry[]>([]);
   const recognitionRef = useRef<SpeechRecognitionType | null>(null);
   const activeRef = useRef(false);
-  const sequenceRef = useRef(0);
+
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstMatchDoneRef = useRef(false);
   const stuckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -486,7 +486,7 @@ export function useWordByWordRecitation({
           setWordStates(prev => {
             const next = new Map(prev);
             for (const [key, state] of next) {
-              if (state === 'correct') next.set(key, 'revealed');
+              if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
             }
             batch.forEach((state, key) => next.set(key, state));
             return next;
@@ -495,7 +495,7 @@ export function useWordByWordRecitation({
           setWordStates(prev => {
             const next = new Map(prev);
             for (const [key, state] of next) {
-              if (state === 'correct') next.set(key, 'revealed');
+              if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
             }
             next.set(lastCorrectKey, 'correct');
             return next;
@@ -562,7 +562,7 @@ export function useWordByWordRecitation({
           setWordStates(prev => {
             const next = new Map(prev);
             for (const [key, state] of next) {
-              if (state === 'correct') next.set(key, 'revealed');
+              if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
             }
             batch.forEach((state, key) => next.set(key, state));
             return next;
@@ -571,7 +571,7 @@ export function useWordByWordRecitation({
           setWordStates(prev => {
             const next = new Map(prev);
             for (const [key, state] of next) {
-              if (state === 'correct') next.set(key, 'revealed');
+              if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
             }
             next.set(lastCorrectKey, 'correct');
             return next;
@@ -645,7 +645,7 @@ export function useWordByWordRecitation({
               setWordStates(prev => {
                 const next = new Map(prev);
                 for (const [key, state] of next) {
-                  if (state === 'correct') next.set(key, 'revealed');
+                  if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
                 }
                 recBatch.forEach((state, key) => next.set(key, state));
                 return next;
@@ -654,7 +654,7 @@ export function useWordByWordRecitation({
               setWordStates(prev => {
                 const next = new Map(prev);
                 for (const [key, state] of next) {
-                  if (state === 'correct') next.set(key, 'revealed');
+                  if (state === 'correct' || state === 'stuck') next.set(key, 'revealed');
                 }
                 next.set(lastCorrectKey, 'correct');
                 return next;
@@ -753,8 +753,6 @@ export function useWordByWordRecitation({
     }
 
     recognitionRef.current = recognition;
-    // Tag with current page sequence to discard stale results after page change
-    (recognition as unknown as Record<string, number>)._pageSeq = sequenceRef.current;
     restartingRef.current = false;
 
     recognition.onstart = () => {
@@ -762,14 +760,10 @@ export function useWordByWordRecitation({
       setStatusMessage('Listening…');
       setConnecting(false);
       resetSilenceTimer();
-      playCueTone(880, 0.15);
     };
 
     recognition.onresult = (event: SpeechRecognitionEventType) => {
       if (!activeRef.current) return;
-      // Discard stale results from previous page's recognition session
-      const recSeq = (recognition as unknown as Record<string, number>)._pageSeq;
-      if (recSeq !== undefined && recSeq !== sequenceRef.current) return;
       resetSilenceTimer();
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -841,7 +835,6 @@ export function useWordByWordRecitation({
     setLogs([]);
     confirmedCursorRef.current = 0;
     tentativeCursorRef.current = 0;
-    sequenceRef.current = 0;
     firstMatchDoneRef.current = false;
     processingRef.current = false;
     consecutiveMissesRef.current = 0;
@@ -868,6 +861,7 @@ export function useWordByWordRecitation({
     activeRef.current = true;
     setActive(true);
     setConnecting(true);
+    playCueTone(880, 0.15);
 
     startRecognition();
   }, [addLog, startRecognition]);
@@ -918,7 +912,7 @@ export function useWordByWordRecitation({
     };
   }, []);
 
-  // Track page changes
+  // Track page changes — continue seamlessly without restarting recognition
   const wordsIdentityRef = useRef('');
 
   useEffect(() => {
@@ -930,14 +924,13 @@ export function useWordByWordRecitation({
 
     if (active) {
       addLog(`Page changed (${words.length} words)`);
-      const wasRevealed = allRevealedRef.current;
-      sequenceRef.current++;
+      // Reset cursors for new page entries, but treat as continuation (skip anchoring)
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
       consecutiveMissesRef.current = 0;
       unmatchedFinalsRef.current = 0;
       searchingRef.current = false;
-      firstMatchDoneRef.current = false;
+      firstMatchDoneRef.current = true; // Skip Phase 1 anchoring — this is a continuation
       processingRef.current = false;
       verseFloorRef.current = 0;
       if (stuckTimerRef.current) {
@@ -946,31 +939,24 @@ export function useWordByWordRecitation({
       }
 
       const entries = wordEntriesRef.current;
-      const hideStates = new Map<string, WordState>();
-      if (wasRevealed) {
+      const states = new Map<string, WordState>();
+      if (allRevealedRef.current) {
         // Preserve reveal state across page navigation
-        entries.forEach((e) => {
-          hideStates.set(e.key, 'revealed');
-        });
-        allRevealedRef.current = true;
+        entries.forEach((e) => states.set(e.key, 'revealed'));
       } else {
-        entries.forEach((e, i) => {
-          hideStates.set(e.key, i === 0 ? 'current' : 'upcoming');
-        });
-        allRevealedRef.current = false;
+        // Page is a continuation — first word is current, rest upcoming
+        entries.forEach((e, i) => states.set(e.key, i === 0 ? 'current' : 'upcoming'));
       }
-      setWordStates(hideStates);
+      setWordStates(states);
       setCurrentWordKey(entries[0]?.key ?? null);
       currentVerseRef.current = entries[0]?.verseKey ?? '';
 
-      // Restart recognition for new page (no reference text needed)
-      if (recognitionRef.current) {
-        // Prevent old onend from triggering a stale restart
-        restartingRef.current = true;
-        try { recognitionRef.current.abort(); } catch { /* ignore */ }
-        recognitionRef.current = null;
+      // Do NOT restart recognition — treat as seamless continuation.
+      // The same recognition instance keeps listening.
+      // Only start if there's no active recognition (e.g., it died).
+      if (!recognitionRef.current) {
+        startRecognition();
       }
-      startRecognition();
     }
   }, [words, active, addLog, startRecognition]);
 
@@ -980,28 +966,24 @@ export function useWordByWordRecitation({
   const toggleRevealAll = useCallback(() => {
     const entries = wordEntriesRef.current;
     if (entries.length === 0) return;
-    const cursor = confirmedCursorRef.current;
+    const cursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
 
     if (!allRevealedRef.current) {
-      setWordStates(prev => {
-        const next = new Map(prev);
-        entries.forEach((e) => {
-          const s = next.get(e.key);
-          if (!s || s === 'upcoming' || s === 'current') {
-            next.set(e.key, 'revealed');
-          }
-        });
+      // REVEAL: everything visible. Before cursor = revealed, rest = revealed.
+      setWordStates(() => {
+        const next = new Map<string, WordState>();
+        entries.forEach((e) => next.set(e.key, 'revealed'));
         return next;
       });
       allRevealedRef.current = true;
       addLog('👁 Revealed all words');
     } else {
-      setWordStates(prev => {
-        const next = new Map(prev);
+      // HIDE: before cursor = revealed, cursor = current, after = upcoming (hidden)
+      setWordStates(() => {
+        const next = new Map<string, WordState>();
         entries.forEach((e, i) => {
           if (i < cursor) {
-            const s = next.get(e.key);
-            if (!s || s === 'upcoming') next.set(e.key, 'revealed');
+            next.set(e.key, 'revealed');
           } else if (i === cursor) {
             next.set(e.key, 'current');
           } else {
