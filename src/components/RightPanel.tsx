@@ -432,7 +432,7 @@ export function RightPanel({
                   : 'text-gray-500 dark:text-gray-400',
               ].join(' ')}
             >
-              🔍 Logs
+              Logs
             </button>
           )}
         </div>
