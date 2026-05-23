@@ -145,9 +145,9 @@ function App() {
   }, []);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange);
 
-  // Effective active verse: only highlight when actually playing
-  const effectiveActiveVerseKey = (chapterAudio.status === 'playing' ? chapterAudio.activeVerseKey : null)
-    ?? (audio.status === 'playing' ? audio.activeVerseKey : null);
+  // Effective active verse: only use per-verse player for whole-verse highlight
+  // Chapter audio uses word-by-word highlighting instead of whole-verse
+  const effectiveActiveVerseKey = audio.status === 'playing' ? audio.activeVerseKey : null;
 
   // Word-by-word recitation mode (Web Speech API for instant feedback)
   const pageWords = verses.flatMap(v =>
