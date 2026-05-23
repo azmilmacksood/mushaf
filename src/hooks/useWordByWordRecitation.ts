@@ -956,7 +956,7 @@ export function useWordByWordRecitation({
             for (let j = confirmedCursorRef.current; j < recoveryPos; j++) {
               recBatch.set(entries[j].key, 'revealed');
             }
-            if (recCursor < entries.length) {
+            if (recCursor < entries.length && !allRevealedRef.current) {
               recBatch.set(entries[recCursor].key, 'current');
             }
 
@@ -971,14 +971,25 @@ export function useWordByWordRecitation({
               }
             }
 
-            setWordStates(prev => {
-              const next = new Map(prev);
-              for (const [key, state] of next) {
-                if (state === 'correct') next.set(key, 'revealed');
-              }
-              recBatch.forEach((state, key) => next.set(key, state));
-              return next;
-            });
+            if (!allRevealedRef.current) {
+              setWordStates(prev => {
+                const next = new Map(prev);
+                for (const [key, state] of next) {
+                  if (state === 'correct') next.set(key, 'revealed');
+                }
+                recBatch.forEach((state, key) => next.set(key, state));
+                return next;
+              });
+            } else if (lastCorrectKey) {
+              setWordStates(prev => {
+                const next = new Map(prev);
+                for (const [key, state] of next) {
+                  if (state === 'correct') next.set(key, 'revealed');
+                }
+                next.set(lastCorrectKey, 'correct');
+                return next;
+              });
+            }
 
             confirmedCursorRef.current = recCursor;
             tentativeCursorRef.current = recCursor;
