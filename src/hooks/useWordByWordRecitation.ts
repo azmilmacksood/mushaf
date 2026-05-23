@@ -384,41 +384,59 @@ export function useWordByWordRecitation({
     const batch = new Map<string, WordState>();
     let newCursor = cursor;
     let lastCorrectIdx = -1;
+    const PA_THRESHOLD = 50;
 
     // Pronunciation Assessment returns words aligned to our reference text.
     // Words with errorType 'None' and high accuracy are correct.
     // Words with 'Omission' were skipped by the speaker.
     // Words with 'Insertion' were extra words not in reference (ignore).
     // CRITICAL: Words with duration === 0 were NOT actually spoken — stop processing there.
+    const details: string[] = [];
     for (const pw of pronunciationWords) {
       if (newCursor >= entries.length) break;
 
       // Stop at the first word with no audio duration — everything after is unspoken
-      if (pw.duration === 0 && pw.errorType !== 'Insertion') break;
+      if (pw.duration === 0 && pw.errorType !== 'Insertion') {
+        details.push(`  [${newCursor}] ⏹ "${pw.word}" dur=0 — unspoken, stopping`);
+        break;
+      }
 
       if (pw.errorType === 'Insertion') {
-        // Extra word spoken — not in reference, skip it
+        details.push(`  [+] "${pw.word}" — insertion (extra word, skipped)`);
         continue;
       }
 
+      const expected = entries[newCursor].textNormalized;
       if (pw.errorType === 'Omission') {
         // Word was expected but not spoken — mark as revealed and advance
+        details.push(`  [${newCursor}] ⊘ expected="${expected}" — omission (skipped by speaker)`);
         batch.set(entries[newCursor].key, 'revealed');
         newCursor++;
         continue;
       }
 
       // errorType is 'None' or 'Mispronunciation'
-      if (pw.accuracyScore >= 50) {
-        // Good enough pronunciation — mark correct (will trim later)
+      const matched = pw.accuracyScore >= PA_THRESHOLD;
+      const symbol = matched ? '✓' : '✗';
+      const reason = matched
+        ? `acc=${pw.accuracyScore} ≥ ${PA_THRESHOLD} → MATCH`
+        : `acc=${pw.accuracyScore} < ${PA_THRESHOLD} → below threshold`;
+      details.push(`  [${newCursor}] ${symbol} "${pw.word}" vs "${expected}" | ${reason} | err=${pw.errorType}`);
+
+      if (matched) {
         batch.set(entries[newCursor].key, 'correct');
         lastCorrectIdx = newCursor;
         newCursor++;
       } else {
-        // Very poor pronunciation — still advance but mark as revealed
         batch.set(entries[newCursor].key, 'revealed');
         newCursor++;
       }
+    }
+
+    // Log detailed word-by-word results
+    if (details.length > 0) {
+      addLog(`📋 PA details (cursor ${cursor}→${newCursor}, threshold=${PA_THRESHOLD}):`);
+      for (const d of details) addLog(d);
     }
 
     // Only keep the LAST correct word green; all prior correct become revealed
@@ -467,7 +485,9 @@ export function useWordByWordRecitation({
         onPageComplete?.();
       }
 
-      addLog(`📊 Pronunciation: ${pronunciationWords.filter(w => w.errorType !== 'Insertion' && w.accuracyScore >= 50).length}/${pronunciationWords.filter(w => w.errorType !== 'Insertion').length} words correct`);
+      const correct = pronunciationWords.filter(w => w.duration > 0 && w.errorType !== 'Insertion' && w.accuracyScore >= PA_THRESHOLD).length;
+      const total = pronunciationWords.filter(w => w.duration > 0 && w.errorType !== 'Insertion').length;
+      addLog(`📊 Summary: ${correct}/${total} words matched (cursor now at ${newCursor})`);
     }
   }, [onPageComplete, addLog]);
 
