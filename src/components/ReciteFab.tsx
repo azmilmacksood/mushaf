@@ -141,13 +141,6 @@ export function ReciteFab({
             : 'bg-emerald-500 text-white shadow-emerald-500/30',
         ].join(' ')}
       >
-        {/* Mode indicator dot — only show when recite mode available */}
-        {canRecite && (
-          <span className={[
-            'absolute top-0.5 right-0.5 w-3 h-3 rounded-full border-2 border-white',
-            mode === 'recite' ? 'bg-emerald-400' : 'bg-emerald-300',
-          ].join(' ')} />
-        )}
 
         {/* Icon */}
         {mode === 'recite' ? (
