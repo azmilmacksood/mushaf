@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { MushafQcf4Page } from './MushafQcf4Page';
+import { ReciteFab } from './ReciteFab';
 import type { SwipeDirection } from '../hooks/useSettings';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 
@@ -19,11 +20,19 @@ interface MushafViewerProps {
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
   isPwa?: boolean;
+  /** Audio playback state */
+  audioPlaying?: boolean;
+  /** Word-by-word recitation active */
+  reciting?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
   onToggleFullscreen: () => void;
   onToggleSidebar?: (tab?: 'surah' | 'juz') => void;
+  onPlay?: () => void;
+  onPause?: () => void;
+  onReciteStart?: () => void;
+  onReciteStop?: () => void;
 }
 
 export function MushafViewer({
@@ -38,11 +47,17 @@ export function MushafViewer({
   getBookmarkColor,
   getWordHighlight,
   isPwa = false,
+  audioPlaying = false,
+  reciting = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
   onToggleFullscreen,
   onToggleSidebar,
+  onPlay,
+  onPause,
+  onReciteStart,
+  onReciteStop,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -466,6 +481,19 @@ export function MushafViewer({
         <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
+
+      {/* Dual-mode FAB: Play/Recite */}
+      {onReciteStart && onPlay && (
+        <ReciteFab
+          visible={labelsActive}
+          audioPlaying={audioPlaying}
+          reciting={reciting}
+          onPlay={onPlay}
+          onPause={onPause ?? (() => {})}
+          onReciteStart={onReciteStart}
+          onReciteStop={onReciteStop ?? (() => {})}
+        />
+      )}
 
     </div>
   );

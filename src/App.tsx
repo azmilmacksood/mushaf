@@ -183,6 +183,28 @@ function App() {
     setSelectedVerseKey(verseKey);
     setRightPanelOpen(true);
   }, []);
+
+  // FAB callbacks
+  const handleFabPlay = useCallback(() => {
+    if (selectedVerseKey) {
+      audio.playVerse(selectedVerseKey);
+    } else {
+      audio.playAll();
+    }
+  }, [audio, selectedVerseKey]);
+
+  const handleFabPause = useCallback(() => {
+    if (audio.status === 'playing') audio.pause();
+    if (chapterAudio.status === 'playing') chapterAudio.pause();
+  }, [audio, chapterAudio]);
+
+  const handleFabReciteStart = useCallback(() => {
+    wordByWord.start();
+  }, [wordByWord]);
+
+  const handleFabReciteStop = useCallback(() => {
+    wordByWord.stop();
+  }, [wordByWord]);
   // Persist right panel width
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
@@ -284,10 +306,16 @@ function App() {
             reciteHideVerses={wordByWord.active}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+            reciting={wordByWord.active}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
+            onPlay={handleFabPlay}
+            onPause={handleFabPause}
+            onReciteStart={handleFabReciteStart}
+            onReciteStop={handleFabReciteStop}
           />
         </main>
       </div>
@@ -337,11 +365,17 @@ function App() {
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             isPwa={isPwa}
+            audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+            reciting={wordByWord.active}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(true)}
             onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
+            onPlay={handleFabPlay}
+            onPause={handleFabPause}
+            onReciteStart={handleFabReciteStart}
+            onReciteStop={handleFabReciteStop}
           />
         </main>
 
