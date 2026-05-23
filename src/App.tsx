@@ -7,7 +7,7 @@ import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { useSettings } from './hooks/useSettings';
-import { useWordByWordRecitation, getWordStateKey, type SpeechEngine } from './hooks/useWordByWordRecitation';
+import { useWordByWordRecitation, getWordStateKey } from './hooks/useWordByWordRecitation';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { RightPanel } from './components/RightPanel';
@@ -82,9 +82,6 @@ function App() {
   // Selected verse (via word click) — auto-clears after 3s
   const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
   const [verseGlowActive, setVerseGlowActive] = useState(false);
-  const [speechEngine, setSpeechEngine] = useState<SpeechEngine>(() => {
-    return (localStorage.getItem('speechEngine') as SpeechEngine) || 'azure';
-  });
   const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wordByWordRef = useRef<any>(null);
 
@@ -160,7 +157,6 @@ function App() {
   const wordByWord = useWordByWordRecitation({
     words: pageWords,
     onPageComplete: handlePageEnd,
-    speechEngine,
   });
 
   wordByWordRef.current = wordByWord;
@@ -415,11 +411,6 @@ function App() {
           wordByWordLogs={wordByWord.logs}
           onWordByWordStart={settings.experimentalFeatures ? wordByWord.start : undefined}
           onWordByWordStop={wordByWord.stop}
-          speechEngine={speechEngine}
-          onSpeechEngineChange={settings.experimentalFeatures ? (engine) => {
-            setSpeechEngine(engine);
-            localStorage.setItem('speechEngine', engine);
-          } : undefined}
         />
       </div>
 

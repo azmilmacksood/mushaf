@@ -14,9 +14,6 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult, type PronunciationWordResult } from '../api/azureSpeech';
-import { DeviceSpeechClient } from '../api/deviceSpeech';
-
-export type SpeechEngine = 'azure' | 'device';
 
 export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck';
 
@@ -44,7 +41,6 @@ interface UseWordByWordOptions {
   words: Array<{ verseKey: string; position: number; textUthmani: string }>;
   onPageComplete?: () => void;
   threshold?: number;
-  speechEngine?: SpeechEngine;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -242,7 +238,6 @@ export function useWordByWordRecitation({
   words,
   onPageComplete,
   threshold = DEFAULT_THRESHOLD,
-  speechEngine = 'azure',
 }: UseWordByWordOptions): WordByWordState {
   const [active, setActive] = useState(false);
   const [wordStates, setWordStates] = useState<Map<string, WordState>>(new Map());
@@ -803,32 +798,24 @@ export function useWordByWordRecitation({
     setCurrentWordKey(entries[0].key);
     setStatusMessage('Connecting…');
 
-    addLog(`Starting — ${entries.length} words on page (engine: ${speechEngine})`);
+    addLog(`Starting — ${entries.length} words on page`);
     addLog(`First expected: "${entries[0].textNormalized}" (${entries[0].key})`);
 
-    const client = speechEngine === 'device' ? new DeviceSpeechClient() : new AzureSpeechClient();
+    const client = new AzureSpeechClient();
     clientRef.current = client;
     activeRef.current = true;
     setActive(true);
 
-    const engineLabel = speechEngine === 'device'
-      ? (client as DeviceSpeechClient).engineName
-      : 'Azure';
-
     // Build phrase hints from expected words (unique, for Azure phrase list)
-    const expectedPhrases = speechEngine === 'azure'
-      ? [...new Set(entries.map(e => e.textNormalized))]
-      : undefined;
+    const expectedPhrases = [...new Set(entries.map(e => e.textNormalized))];
 
     // Build reference text for Pronunciation Assessment (all page words joined)
     // This enables Azure to score each word against what we expect
-    const referenceText = speechEngine === 'azure'
-      ? entries.map(e => e.textNormalized).join(' ')
-      : undefined;
+    const referenceText = entries.map(e => e.textNormalized).join(' ');
 
     client.start({
       onStarted: () => {
-        addLog(`🎤 ${engineLabel} session started${referenceText ? ' (Pronunciation Assessment)' : expectedPhrases ? ` (${expectedPhrases.length} phrase hints)` : ''}`);
+        addLog(`🎤 Azure session started (Pronunciation Assessment)`);
         setStatusMessage('Listening…');
         resetSilenceTimer();
       },
@@ -851,8 +838,8 @@ export function useWordByWordRecitation({
           clientRef.current = null;
         }
       },
-    }, speechEngine === 'azure' ? { expectedPhrases, referenceText } : undefined);
-  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer, speechEngine]);
+    }, { expectedPhrases, referenceText });
+  }, [processResult, stop, addLog, resetSilenceTimer, clearSilenceTimer]);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────
 

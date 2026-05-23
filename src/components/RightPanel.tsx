@@ -3,7 +3,6 @@ import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNum
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
-import type { SpeechEngine } from '../hooks/useWordByWordRecitation';
 import { AiChat } from './AiChat';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
@@ -44,8 +43,6 @@ interface RightPanelProps {
   wordByWordLogs?: string[];
   onWordByWordStart?: () => void;
   onWordByWordStop?: () => void;
-  speechEngine?: SpeechEngine;
-  onSpeechEngineChange?: (engine: SpeechEngine) => void;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -99,8 +96,6 @@ export function RightPanel({
   wordByWordLogs,
   onWordByWordStart,
   onWordByWordStop,
-  speechEngine = 'azure',
-  onSpeechEngineChange,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -540,36 +535,7 @@ export function RightPanel({
               >
                 WBW
               </button>
-              {onWordByWordStart && (
-                <>
-                  <button
-                    onClick={wordByWordActive ? onWordByWordStop : onWordByWordStart}
-                    className={[
-                      'flex items-center gap-1 text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
-                      wordByWordActive
-                        ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 animate-pulse'
-                        : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-amber-50',
-                    ].join(' ')}
-                    title={wordByWordActive ? `Stop word-by-word mode${wordByWordStatus ? ` — ${wordByWordStatus}` : ''}` : 'Start word-by-word recitation — words highlight as you recite'}
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
-                      <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
-                      <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
-                    </svg>
-                    {wordByWordActive ? 'Stop' : 'Recite'}
-                  </button>
-                  <select
-                    value={speechEngine}
-                    onChange={(e) => onSpeechEngineChange?.(e.target.value as SpeechEngine)}
-                    disabled={wordByWordActive}
-                    className="text-[11px] h-7 px-1 rounded-lg text-gray-500 dark:text-gray-400 bg-transparent outline-none cursor-pointer disabled:opacity-50"
-                    title="Speech recognition engine"
-                  >
-                    <option value="azure">Azure</option>
-                    <option value="device">Device</option>
-                  </select>
-                </>
-              )}
+
             </div>
             <button
               onClick={() => goAdjacentVerse(1)}
@@ -580,15 +546,6 @@ export function RightPanel({
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
               </svg>
             </button>
-          </div>
-        )}
-
-        {/* Word-by-word debug logs */}
-        {wordByWordActive && wordByWordLogs && wordByWordLogs.length > 0 && (
-          <div className="mx-2 mt-1 max-h-80 overflow-y-auto rounded-lg bg-gray-900 dark:bg-black p-3 font-mono text-xs leading-relaxed text-amber-400">
-            {wordByWordLogs.slice(-50).map((log, i) => (
-              <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
-            ))}
           </div>
         )}
 
@@ -863,27 +820,6 @@ function UnifiedVerseList({
                 {v.verseKey}
               </span>
               <div className="flex items-center gap-0.5">
-                {isActive ? (
-                  <button
-                    onClick={() => onStop()}
-                    title="Stop"
-                    className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 transition-colors"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                      <path fillRule="evenodd" d="M4.5 7.5a3 3 0 013-3h5a3 3 0 013 3v5a3 3 0 01-3 3h-5a3 3 0 01-3-3v-5z" clipRule="evenodd" />
-                    </svg>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => onPlayFrom(v.verseKey)}
-                    title="Play from this verse"
-                    className="p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-stone-700 text-gray-400 hover:text-emerald-600 transition-colors"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                      <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
-                    </svg>
-                  </button>
-                )}
                 <button
                   onClick={() => onToggleBookmark({
                     verseKey: v.verseKey,
