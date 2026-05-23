@@ -48,7 +48,7 @@ export function MushafViewer({
   verseGlowActive = false,
   activeSurahName,
   swipeDirection = 'horizontal',
-  reciteHideVerses = true,
+  reciteHideVerses = false,
   getBookmarkColor,
   getWordHighlight,
   isPwa = false,
@@ -295,8 +295,8 @@ export function MushafViewer({
     // Simple tap (no swipe) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const now = Date.now();
-      // Double-tap during recitation reveals next word
-      if (reciting && onRevealNextWord && now - lastTapTime.current < 400) {
+      // Double-tap during recitation (or while verses hidden) toggles reveal
+      if ((reciting || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
         lastTapTime.current = 0;
         onRevealNextWord();
         return;

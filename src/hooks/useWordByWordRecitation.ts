@@ -16,6 +16,24 @@ import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult, type PronunciationWordResult } from '../api/azureSpeech';
 import { searchQuran } from '../api/quran';
 
+/** Play a short cue tone using Web Audio API */
+function playCueTone(frequency: number, duration: number, volume = 0.3) {
+  try {
+    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = frequency;
+    gain.gain.value = volume;
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+    osc.onended = () => ctx.close();
+  } catch { /* silent fallback */ }
+}
+
 export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck';
 
 export interface WordByWordState {
@@ -28,7 +46,7 @@ export interface WordByWordState {
   start: () => void;
   stop: () => void;
   revealVerse: (verseKey: string) => void;
-  revealNextWord: () => void;
+  revealNextWord: () => void;  // toggles reveal all / hide
   isSupported: boolean;
 }
 
@@ -987,7 +1005,8 @@ export function useWordByWordRecitation({
     }
     setStatusMessage('');
     setCurrentWordKey(null);
-    setWordStates(new Map());
+    // Don't clear wordStates — keep progress visible while versesHidden
+    playCueTone(440, 0.2); // Low tone = stopped
   }, [addLog, clearSilenceTimer]);
 
   const resetSilenceTimer = useCallback(() => {
@@ -1091,6 +1110,7 @@ export function useWordByWordRecitation({
         setStatusMessage('Listening…');
         setConnecting(false);
         resetSilenceTimer();
+        playCueTone(880, 0.15); // High tone = ready
       },
       onResult: (speechResult) => {
         if (!activeRef.current) return;
@@ -1152,6 +1172,7 @@ export function useWordByWordRecitation({
       searchingRef.current = false;
       // Fix #3: Enable soft re-anchor for first results on new page
       pageTransitionRef.current = true;
+      allRevealedRef.current = false;
       const entries = wordEntriesRef.current;
       // Show all words initially on new page (so user sees what's coming)
       // then hide them after a brief preview period
@@ -1181,46 +1202,48 @@ export function useWordByWordRecitation({
     }
   }, [words, active, addLog]);
 
-  const revealNextWord = useCallback(() => {
+  // Toggle: first tap reveals all words on page, second tap hides words after cursor
+  const allRevealedRef = useRef(false);
+  const toggleRevealAll = useCallback(() => {
     const entries = wordEntriesRef.current;
-    let cursor = confirmedCursorRef.current;
-    if (cursor >= entries.length) return;
+    if (entries.length === 0) return;
+    const cursor = confirmedCursorRef.current;
 
-    // Find the next word that hasn't been revealed yet (skip already-revealed words)
-    while (cursor < entries.length) {
-      const state = wordStates.get(entries[cursor].key);
-      if (!state || state === 'upcoming' || state === 'current' || state === 'stuck') break;
-      cursor++;
-    }
-    if (cursor >= entries.length) return;
-
-    const key = entries[cursor].key;
-    setWordStates(prev => {
-      const next = new Map(prev);
-      // Clear any prior green word
-      for (const [k, s] of next) {
-        if (s === 'correct') next.set(k, 'revealed');
-      }
-      next.set(key, 'correct');
-      // Set next word as current
-      if (cursor + 1 < entries.length) {
-        next.set(entries[cursor + 1].key, 'current');
-      }
-      return next;
-    });
-
-    confirmedCursorRef.current = cursor + 1;
-    tentativeCursorRef.current = cursor + 1;
-
-    if (cursor + 1 < entries.length) {
-      setCurrentWordKey(entries[cursor + 1].key);
+    if (!allRevealedRef.current) {
+      // Reveal entire page
+      setWordStates(prev => {
+        const next = new Map(prev);
+        entries.forEach((e) => {
+          const s = next.get(e.key);
+          if (!s || s === 'upcoming' || s === 'current') {
+            next.set(e.key, 'revealed');
+          }
+        });
+        return next;
+      });
+      allRevealedRef.current = true;
+      addLog('👁 Revealed all words');
     } else {
-      addLog('🎉 Page complete!');
-      setStatusMessage('✓ Page complete!');
-      onPageComplete?.();
+      // Hide words from cursor onward again
+      setWordStates(prev => {
+        const next = new Map(prev);
+        entries.forEach((e, i) => {
+          if (i < cursor) {
+            // Keep already-recited words visible
+            const s = next.get(e.key);
+            if (!s || s === 'upcoming') next.set(e.key, 'revealed');
+          } else if (i === cursor) {
+            next.set(e.key, 'current');
+          } else {
+            next.set(e.key, 'upcoming');
+          }
+        });
+        return next;
+      });
+      allRevealedRef.current = false;
+      addLog('🙈 Hidden words after cursor');
     }
-    addLog(`👁 Revealed word [${cursor}]`);
-  }, [addLog, onPageComplete, wordStates]);
+  }, [addLog]);
 
   return {
     active,
@@ -1231,7 +1254,7 @@ export function useWordByWordRecitation({
     start,
     stop,
     revealVerse,
-    revealNextWord,
+    revealNextWord: toggleRevealAll,
     isSupported,
     logs,
   };

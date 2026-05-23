@@ -89,8 +89,8 @@ function App() {
   const wordByWordRef = useRef<any>(null);
 
   const selectVerse = useCallback((key: string | null) => {
-    // During recitation, ignore taps (no reveal behavior)
-    if (wordByWordRef.current?.active) return;
+    // During recitation or when verses hidden, ignore taps
+    if (wordByWordRef.current?.active || versesHiddenRef.current) return;
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
     setVerseGlowActive(!!key);
@@ -170,19 +170,20 @@ function App() {
 
   // Verses stay hidden after recite mode stops — only revealed when audio plays
   const [versesHidden, setVersesHidden] = useState(false);
+  const versesHiddenRef = useRef(false);
   useEffect(() => {
-    if (wordByWord.active) setVersesHidden(true);
+    if (wordByWord.active) { setVersesHidden(true); versesHiddenRef.current = true; }
   }, [wordByWord.active]);
   useEffect(() => {
-    if (audio.status === 'playing' || chapterAudio.status === 'playing') setVersesHidden(false);
+    if (audio.status === 'playing' || chapterAudio.status === 'playing') { setVersesHidden(false); versesHiddenRef.current = false; }
   }, [audio.status, chapterAudio.status]);
   const reciteHideVerses = versesHidden || wordByWord.active;
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
-    if (!wordByWord.active) return undefined;
+    if (!wordByWord.active && !versesHidden) return undefined;
     const key = getWordStateKey(verseKey, position);
     return wordByWord.wordStates.get(key);
-  }, [wordByWord.active, wordByWord.wordStates]);
+  }, [wordByWord.active, wordByWord.wordStates, versesHidden]);
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
@@ -193,7 +194,7 @@ function App() {
   }, [audio, chapterAudio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
-    if (wordByWordRef.current?.active) return;
+    if (wordByWordRef.current?.active || versesHiddenRef.current) return;
     setSelectedVerseKey(verseKey);
     setRightPanelOpen(true);
   }, []);
