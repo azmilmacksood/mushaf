@@ -183,6 +183,7 @@ function App() {
   }, [audio, chapterAudio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
+    if (wordByWordRef.current?.active) return;
     setSelectedVerseKey(verseKey);
     setRightPanelOpen(true);
   }, []);
