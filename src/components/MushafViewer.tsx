@@ -82,7 +82,7 @@ export function MushafViewer({
   const showLabels = useCallback(() => {
     setLabelsActive(true);
     if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
-    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 3000);
+    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 5000);
   }, []);
   const [browserZoomed, setBrowserZoomed] = useState(false);
 
