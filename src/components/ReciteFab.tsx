@@ -8,7 +8,7 @@ interface ReciteFabProps {
   audioPlaying: boolean;
   /** Recitation (word-by-word) active */
   reciting: boolean;
-  /** Recitation is connecting to Azure (not yet ready) */
+  /** Recitation is connecting (not yet ready) */
   reciteConnecting?: boolean;
   onPlay: () => void;
   onPause: () => void;
