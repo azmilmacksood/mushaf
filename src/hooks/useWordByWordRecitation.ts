@@ -412,6 +412,9 @@ export function useWordByWordRecitation({
     const cursor = confirmedCursorRef.current;
     if (cursor >= entries.length) return;
 
+    // If user has revealed all words, still advance cursor but don't change display states
+    const skipStateUpdates = allRevealedRef.current;
+
     const batch = new Map<string, WordState>();
     let newCursor = cursor;
     let lastCorrectIdx = -1;
@@ -515,31 +518,33 @@ export function useWordByWordRecitation({
     }
 
     // Only keep the LAST correct word green; all prior correct become revealed
-    if (lastCorrectIdx >= 0) {
-      for (const [key, state] of batch) {
-        if (state === 'correct' && key !== entries[lastCorrectIdx].key) {
-          batch.set(key, 'revealed');
+    if (!skipStateUpdates) {
+      if (lastCorrectIdx >= 0) {
+        for (const [key, state] of batch) {
+          if (state === 'correct' && key !== entries[lastCorrectIdx].key) {
+            batch.set(key, 'revealed');
+          }
         }
-      }
-      // Also clear any previously green words in wordStates
-      setWordStates(prev => {
-        const next = new Map(prev);
-        for (const [key, state] of next) {
-          if (state === 'correct') next.set(key, 'revealed');
+        // Also clear any previously green words in wordStates
+        setWordStates(prev => {
+          const next = new Map(prev);
+          for (const [key, state] of next) {
+            if (state === 'correct') next.set(key, 'revealed');
+          }
+          batch.forEach((state, key) => next.set(key, state));
+          if (newCursor < entries.length) next.set(entries[newCursor].key, 'current');
+          return next;
+        });
+      } else if (newCursor > cursor) {
+        if (newCursor < entries.length) {
+          batch.set(entries[newCursor].key, 'current');
         }
-        batch.forEach((state, key) => next.set(key, state));
-        if (newCursor < entries.length) next.set(entries[newCursor].key, 'current');
-        return next;
-      });
-    } else if (newCursor > cursor) {
-      if (newCursor < entries.length) {
-        batch.set(entries[newCursor].key, 'current');
+        setWordStates(prev => {
+          const next = new Map(prev);
+          batch.forEach((state, key) => next.set(key, state));
+          return next;
+        });
       }
-      setWordStates(prev => {
-        const next = new Map(prev);
-        batch.forEach((state, key) => next.set(key, state));
-        return next;
-      });
     }
 
     if (newCursor > cursor) {

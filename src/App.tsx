@@ -182,7 +182,8 @@ function App() {
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
     if (!wordByWord.active && !versesHidden) return undefined;
     const key = getWordStateKey(verseKey, position);
-    return wordByWord.wordStates.get(key);
+    // During recite mode, words without explicit state default to 'upcoming' (hidden)
+    return wordByWord.wordStates.get(key) ?? 'upcoming';
   }, [wordByWord.active, wordByWord.wordStates, versesHidden]);
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
