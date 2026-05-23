@@ -377,7 +377,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
           : wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'stuck' ? '#10b981'
           : wordHighlight === 'revealed' ? 'inherit'
-          : isHighlighted ? '#10b981'
+          : (!reciteHideVerses && isHighlighted) ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,
         animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
