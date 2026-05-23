@@ -104,19 +104,13 @@ export function ReciteFab({
         onContextMenu={(e) => e.preventDefault()}
         className={[
           'relative w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none touch-none',
-          mode === 'recite'
-            ? reciting
-              ? 'bg-red-500 text-white shadow-red-500/30'
-              : 'bg-emerald-500 text-white shadow-emerald-500/30'
-            : audioPlaying
-              ? 'bg-amber-500 text-white shadow-amber-500/30'
-              : 'bg-blue-500 text-white shadow-blue-500/30',
+          'bg-emerald-500 text-white shadow-emerald-500/30',
         ].join(' ')}
       >
         {/* Mode indicator dot */}
         <span className={[
           'absolute top-0.5 right-0.5 w-3 h-3 rounded-full border-2 border-white',
-          mode === 'recite' ? 'bg-emerald-400' : 'bg-blue-400',
+          mode === 'recite' ? 'bg-emerald-400' : 'bg-emerald-300',
         ].join(' ')} />
 
         {/* Icon */}
@@ -154,7 +148,7 @@ export function ReciteFab({
         {(reciting || audioPlaying) && (
           <span className={[
             'absolute inset-0 rounded-full animate-ping opacity-30',
-            mode === 'recite' ? 'bg-red-400' : 'bg-amber-400',
+            'bg-emerald-400',
           ].join(' ')} />
         )}
       </button>
