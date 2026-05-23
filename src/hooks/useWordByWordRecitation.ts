@@ -403,7 +403,7 @@ export function useWordByWordRecitation({
       }
 
       // errorType is 'None' or 'Mispronunciation'
-      if (pw.accuracyScore >= 40) {
+      if (pw.accuracyScore >= 50) {
         // Good enough pronunciation — mark correct (will trim later)
         batch.set(entries[newCursor].key, 'correct');
         lastCorrectIdx = newCursor;
@@ -461,7 +461,7 @@ export function useWordByWordRecitation({
         onPageComplete?.();
       }
 
-      addLog(`📊 Pronunciation: ${pronunciationWords.filter(w => w.errorType !== 'Insertion' && w.accuracyScore >= 40).length}/${pronunciationWords.filter(w => w.errorType !== 'Insertion').length} words correct`);
+      addLog(`📊 Pronunciation: ${pronunciationWords.filter(w => w.errorType !== 'Insertion' && w.accuracyScore >= 50).length}/${pronunciationWords.filter(w => w.errorType !== 'Insertion').length} words correct`);
     }
   }, [onPageComplete, addLog]);
 
