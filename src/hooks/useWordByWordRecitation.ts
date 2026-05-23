@@ -266,6 +266,7 @@ export function useWordByWordRecitation({
   const pageTransitionRef = useRef(false); // soft re-anchor after page change
   const unmatchedFinalsRef = useRef(0); // finals that couldn't anchor on this page
   const searchingRef = useRef(false); // prevent duplicate searches
+  const currentVerseRef = useRef<string>(''); // current verse for PA reference text
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -274,6 +275,25 @@ export function useWordByWordRecitation({
   }, []);
 
   const isSupported = true;
+
+  /** Get reference text for the verse at a given cursor position and update Azure client */
+  const updateVerseReference = useCallback((cursor: number) => {
+    const entries = wordEntriesRef.current;
+    if (cursor >= entries.length) return;
+
+    const verseKey = entries[cursor].verseKey;
+    if (verseKey === currentVerseRef.current) return; // same verse, no change
+
+    currentVerseRef.current = verseKey;
+    const verseWords = entries.filter(e => e.verseKey === verseKey);
+    const refText = verseWords.map(e => e.textNormalized).join(' ');
+
+    const client = clientRef.current;
+    if (client) {
+      client.updateReferenceText(refText);
+      addLog(`📖 Verse ${verseKey} — ref updated (${verseWords.length} words)`);
+    }
+  }, [addLog]);
 
   // Build word entries when words change
   useEffect(() => {
@@ -473,6 +493,9 @@ export function useWordByWordRecitation({
       tentativeCursorRef.current = newCursor;
       consecutiveMissesRef.current = 0;
 
+      // Update PA reference text if cursor moved to a new verse
+      updateVerseReference(newCursor);
+
       if (stuckTimerRef.current) {
         clearTimeout(stuckTimerRef.current);
         stuckTimerRef.current = null;
@@ -490,7 +513,7 @@ export function useWordByWordRecitation({
       const total = pronunciationWords.filter(w => w.duration > 0 && w.errorType !== 'Insertion').length;
       addLog(`📊 Summary: ${correct}/${total} words matched (cursor now at ${newCursor})`);
     }
-  }, [onPageComplete, addLog]);
+  }, [onPageComplete, addLog, updateVerseReference]);
 
   const processResult = useCallback((result: SpeechResult) => {
     const entries = wordEntriesRef.current;
@@ -1020,9 +1043,12 @@ export function useWordByWordRecitation({
     // Build phrase hints from expected words (unique, for Azure phrase list)
     const expectedPhrases = [...new Set(entries.map(e => e.textNormalized))];
 
-    // Build reference text for Pronunciation Assessment (all page words joined)
-    // This enables Azure to score each word against what we expect
-    const referenceText = entries.map(e => e.textNormalized).join(' ');
+    // Build reference text for first verse only (verse-by-verse PA)
+    const firstVerse = entries[0].verseKey;
+    currentVerseRef.current = firstVerse;
+    const verseWords = entries.filter(e => e.verseKey === firstVerse);
+    const referenceText = verseWords.map(e => e.textNormalized).join(' ');
+    addLog(`📖 Starting with verse ${firstVerse} (${verseWords.length} words)`);
 
     client.start({
       onStarted: () => {

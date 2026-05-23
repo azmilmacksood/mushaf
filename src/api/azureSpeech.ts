@@ -64,6 +64,18 @@ export class AzureSpeechClient {
     return true;
   }
 
+  /** Update the PA reference text mid-session (for verse-by-verse mode) */
+  updateReferenceText(referenceText: string): void {
+    if (!this.recognizer) return;
+    const pronConfig = new SpeechSDK.PronunciationAssessmentConfig(
+      referenceText,
+      SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,
+      SpeechSDK.PronunciationAssessmentGranularity.Word,
+      true
+    );
+    pronConfig.applyTo(this.recognizer);
+  }
+
   /** Extract word-level data from detailed result JSON */
   private extractWords(result: SpeechSDK.SpeechRecognitionResult): RecognizedWord[] {
     try {
