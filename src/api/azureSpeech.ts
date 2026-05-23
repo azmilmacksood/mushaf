@@ -106,9 +106,9 @@ export class AzureSpeechClient {
       const parsed = JSON.parse(json);
       const best = parsed?.NBest?.[0];
       if (!best?.Words) return [];
-      return best.Words.map((w: { Word: string; Duration?: number; PronunciationAssessment?: { AccuracyScore: number; ErrorType: string } }) => ({
+      return best.Words.map((w: { Word: string; Duration?: number; AccuracyScore?: number; PronunciationAssessment?: { AccuracyScore: number; ErrorType: string } }) => ({
         word: w.Word,
-        accuracyScore: w.PronunciationAssessment?.AccuracyScore ?? 0,
+        accuracyScore: w.PronunciationAssessment?.AccuracyScore ?? w.AccuracyScore ?? 0,
         errorType: (w.PronunciationAssessment?.ErrorType ?? 'None') as PronunciationWordResult['errorType'],
         duration: w.Duration ?? 0,
       }));

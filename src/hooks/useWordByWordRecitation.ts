@@ -276,7 +276,7 @@ export function useWordByWordRecitation({
 
   const isSupported = true;
 
-  /** Get reference text for the verse at a given cursor position and update Azure client */
+  /** Track which verse cursor is on (for logging) */
   const updateVerseReference = useCallback((cursor: number) => {
     const entries = wordEntriesRef.current;
     if (cursor >= entries.length) return;
@@ -285,14 +285,7 @@ export function useWordByWordRecitation({
     if (verseKey === currentVerseRef.current) return; // same verse, no change
 
     currentVerseRef.current = verseKey;
-    const verseWords = entries.filter(e => e.verseKey === verseKey);
-    const refText = verseWords.map(e => e.textNormalized).join(' ');
-
-    const client = clientRef.current;
-    if (client) {
-      client.updateReferenceText(refText);
-      addLog(`📖 Verse ${verseKey} — ref updated (${verseWords.length} words)`);
-    }
+    addLog(`📖 Now on verse ${verseKey}`);
   }, [addLog]);
 
   // Build word entries when words change
@@ -1043,12 +1036,11 @@ export function useWordByWordRecitation({
     // Build phrase hints from expected words (unique, for Azure phrase list)
     const expectedPhrases = [...new Set(entries.map(e => e.textNormalized))];
 
-    // Build reference text for first verse only (verse-by-verse PA)
-    const firstVerse = entries[0].verseKey;
-    currentVerseRef.current = firstVerse;
-    const verseWords = entries.filter(e => e.verseKey === firstVerse);
-    const referenceText = verseWords.map(e => e.textNormalized).join(' ');
-    addLog(`📖 Starting with verse ${firstVerse} (${verseWords.length} words)`);
+    // Build reference text for Pronunciation Assessment (all page words)
+    // Azure continuous recognition needs the full reference upfront
+    const referenceText = entries.map(e => e.textNormalized).join(' ');
+    currentVerseRef.current = entries[0].verseKey;
+    addLog(`📖 Starting with ${entries.length} words, first verse: ${entries[0].verseKey}`);
 
     client.start({
       onStarted: () => {
