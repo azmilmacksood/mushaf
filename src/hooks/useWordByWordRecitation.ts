@@ -432,7 +432,11 @@ export function useWordByWordRecitation({
             unmatchedFinalsRef.current++;
             addLog(`  ⚠️ No match on page (attempt ${unmatchedFinalsRef.current})`);
 
-            if (unmatchedFinalsRef.current >= 2 && !searchingRef.current && onNavigateToVerse) {
+            // Search Quran immediately if 3+ words spoken, or after 2 attempts with 2+ words
+            const shouldSearch = !searchingRef.current && onNavigateToVerse &&
+              (spokenWordsLoose.length >= 3 || unmatchedFinalsRef.current >= 2);
+
+            if (shouldSearch) {
               searchingRef.current = true;
               setStatusMessage('Searching Quran…');
               addLog(`🔍 Searching: "${text}"`);
