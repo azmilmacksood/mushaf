@@ -74,20 +74,20 @@ const INTERIM_SPOKEN_WINDOW = 2;
 
 // ─── Muqattaʿat (disconnected letters) ──────────────────────────────────────
 const MUQATTAAT: Record<string, string[]> = {
-  'الم': ['الف لام ميم', 'الف لم ميم'],
-  'المص': ['الف لام ميم صاد'],
-  'الر': ['الف لام را', 'الف لام را'],
-  'المر': ['الف لام ميم را'],
-  'كهيعص': ['كاف ها يا عين صاد'],
-  'طه': ['طا ها', 'طاها'],
-  'طسم': ['طا سين ميم'],
-  'طس': ['طا سين'],
-  'يس': ['يا سين', 'ياسين'],
-  'ص': ['صاد'],
-  'حم': ['حا ميم'],
-  'عسق': ['عين سين قاف'],
-  'ق': ['قاف'],
-  'ن': ['نون'],
+  'الم': ['الف لام ميم', 'الف لم ميم', 'الم'],
+  'المص': ['الف لام ميم صاد', 'المص'],
+  'الر': ['الف لام را', 'الف لام را', 'الر'],
+  'المر': ['الف لام ميم را', 'المر'],
+  'كهيعص': ['كاف ها يا عين صاد', 'كهيعص'],
+  'طه': ['طا ها', 'طاها', 'طه'],
+  'طسم': ['طا سين ميم', 'طسم'],
+  'طس': ['طا سين', 'طس'],
+  'يس': ['يا سين', 'ياسين', 'يس'],
+  'ص': ['صاد', 'ص'],
+  'حم': ['حا ميم', 'حاميم', 'حم'],
+  'عسق': ['عين سين قاف', 'عسق'],
+  'ق': ['قاف', 'ق'],
+  'ن': ['نون', 'ن'],
 };
 
 // ─── Phonetic Equivalence Table ──────────────────────────────────────────────
@@ -157,12 +157,22 @@ function computeTieredSimilarity(spokenStrict: string, spokenLoose: string, entr
   return Math.max(strictSim, looseSim);
 }
 
-function checkMuqattaat(spokenFull: string, entry: WordEntry): boolean {
+function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordEntry): boolean {
   const muqForms = MUQATTAAT[entry.textNormalized] || MUQATTAAT[entry.textNormalizedStrict];
   if (!muqForms) return false;
-  const spokenNorm = spokenFull.trim();
+  
   for (const form of muqForms) {
-    if (levenshteinSimilarity(spokenNorm, form) >= 0.75) return true;
+    const formWords = form.split(/\s+/);
+    // Check if spoken words starting at spokenIndex match the muqattaat form
+    if (spokenIndex + formWords.length <= spokenWords.length) {
+      const spokenSlice = spokenWords.slice(spokenIndex, spokenIndex + formWords.length).join(' ');
+      if (levenshteinSimilarity(spokenSlice, form) >= 0.70) return true;
+    }
+    // Also check single spoken word against form (API might merge them)
+    const singleWord = spokenWords[spokenIndex];
+    if (singleWord && levenshteinSimilarity(singleWord, form) >= 0.70) return true;
+    // Check if form matches the normalized entry directly (e.g., "صاد" spoken as "صاد")
+    if (singleWord && levenshteinSimilarity(singleWord, entry.textNormalized) >= 0.70) return true;
   }
   return false;
 }
@@ -293,7 +303,6 @@ export function useWordByWordRecitation({
     entries: WordEntry[],
     startCursor: number,
     _isFinal: boolean,
-    fullSpokenText?: string,
   ): { newCursor: number; batch: Map<string, WordState>; matched: boolean } => {
     const batch = new Map<string, WordState>();
     let cursor = startCursor;
@@ -307,7 +316,7 @@ export function useWordByWordRecitation({
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
 
       // Check muqattaat first
-      if (fullSpokenText && checkMuqattaat(fullSpokenText, expected)) {
+      if (checkMuqattaat(spokenWords, i, expected)) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         cursor++;
@@ -458,7 +467,7 @@ export function useWordByWordRecitation({
         }
 
         addLog(`  🎯 Anchored at position ${bestPos}`);
-        const { newCursor, batch } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal, normalizedLoose);
+        const { newCursor, batch } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal);
 
         // Reveal everything before anchor
         for (let j = 0; j < bestPos; j++) {
@@ -535,7 +544,7 @@ export function useWordByWordRecitation({
       const spokenWindowStrict = spokenWordsStrict.slice(-windowSize);
 
       const { newCursor, batch, matched } = alignWindow(
-        spokenWindowLoose, spokenWindowStrict, entries, baseCursor, isFinal, normalizedLoose
+        spokenWindowLoose, spokenWindowStrict, entries, baseCursor, isFinal
       );
 
       if (matched) {
@@ -618,7 +627,7 @@ export function useWordByWordRecitation({
             consecutiveMissesRef.current = 0;
 
             const { newCursor: recCursor, batch: recBatch } = alignWindow(
-              spokenWordsLoose, spokenWordsStrict, entries, recoveryPos, isFinal, normalizedLoose
+              spokenWordsLoose, spokenWordsStrict, entries, recoveryPos, isFinal
             );
 
             for (let j = confirmedCursorRef.current; j < recoveryPos; j++) {
