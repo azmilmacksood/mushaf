@@ -53,6 +53,11 @@ body {
   50% { opacity: 0.15; }
 }
 
+@keyframes tooltipFadeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(2px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
 .dark body {
   background-color: #1c1917; /* stone-900 — matches dark app bg */
 }

@@ -71,6 +71,7 @@ interface MushafQcf4PageProps {
   reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordTranslation?: (verseKey: string, position: number) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
 }
@@ -84,6 +85,7 @@ export function MushafQcf4Page({
   reciteHideVerses = true,
   getBookmarkColor,
   getWordHighlight,
+  getWordTranslation,
   onVerseSelect,
   onVerseLongPress,
 }: MushafQcf4PageProps) {
@@ -210,6 +212,7 @@ export function MushafQcf4Page({
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordTranslation={getWordTranslation}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
           />
@@ -227,11 +230,12 @@ interface MushafLineProps {
   reciteHideVerses: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordTranslation?: (verseKey: string, position: number) => string | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, getWordTranslation, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -255,6 +259,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteH
           reciteHideVerses={reciteHideVerses}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+          wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
         />
@@ -270,11 +275,12 @@ interface MushafWordProps {
   reciteHideVerses: boolean;
   bookmarkColor?: BookmarkColor;
   wordHighlight?: string;
+  wordTranslation?: string;
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, wordTranslation, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -357,44 +363,79 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
     }
   }, [isClickable, interactionsEnabled, isHighlighted, word.verse_key, onClick, onLongPress]);
 
+  const showTooltip = wordHighlight === 'playing' && wordTranslation;
+
   return (
     <span
-      className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
       style={{
-        fontFamily: `"${word.font}"`,
-        fontSize: isHeader
-          ? 'clamp(1.4em, 6cqw, 4em)'
-          : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
-        lineHeight: 1.6,
+        position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
-        textAlign: (isHeader || isBismillah) ? 'center' : undefined,
         width: (isHeader || isBismillah) ? '100%' : undefined,
-        margin: isHeader ? '2px 0' : isBismillah ? '2px 0' : undefined,
-        padding: 0,
-        borderRadius: '3px',
-        cursor: isClickable ? 'pointer' : 'default',
-        color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
-          : wordHighlight === 'correct' ? '#10b981'
-          : wordHighlight === 'stuck' ? '#10b981'
-          : wordHighlight === 'playing' ? '#10b981'
-          : wordHighlight === 'revealed' ? 'inherit'
-          : (!reciteHideVerses && isHighlighted) ? '#10b981'
-          : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
-          : undefined,
-        animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
-        transition: reciteHideVerses ? undefined : 'color 0.3s',
-        WebkitUserSelect: 'none',
-        userSelect: 'none',
       }}
-      onClick={handleClick}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
-      onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
-      title={word.text}
     >
-      {word.char}
+      {showTooltip && (
+        <span
+          style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            whiteSpace: 'nowrap',
+            fontSize: '11px',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            color: '#fff',
+            backgroundColor: 'rgba(16, 185, 129, 0.92)',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            pointerEvents: 'none',
+            zIndex: 10,
+            lineHeight: 1.3,
+            fontWeight: 500,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+            animation: 'tooltipFadeIn 0.15s ease-out',
+          }}
+        >
+          {wordTranslation}
+        </span>
+      )}
+      <span
+        className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
+        style={{
+          fontFamily: `"${word.font}"`,
+          fontSize: isHeader
+            ? 'clamp(1.4em, 6cqw, 4em)'
+            : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
+          lineHeight: 1.6,
+          display: (isHeader || isBismillah) ? 'block' : 'inline-block',
+          textAlign: (isHeader || isBismillah) ? 'center' : undefined,
+          width: (isHeader || isBismillah) ? '100%' : undefined,
+          margin: isHeader ? '2px 0' : isBismillah ? '2px 0' : undefined,
+          padding: 0,
+          borderRadius: '3px',
+          cursor: isClickable ? 'pointer' : 'default',
+          color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
+            : wordHighlight === 'correct' ? '#10b981'
+            : wordHighlight === 'stuck' ? '#10b981'
+            : wordHighlight === 'playing' ? '#10b981'
+            : wordHighlight === 'revealed' ? 'inherit'
+            : (!reciteHideVerses && isHighlighted) ? '#10b981'
+            : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
+            : undefined,
+          animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
+          transition: reciteHideVerses ? undefined : 'color 0.3s',
+          WebkitUserSelect: 'none',
+          userSelect: 'none',
+        }}
+        onClick={handleClick}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
+        title={word.text}
+      >
+        {word.char}
+      </span>
     </span>
   );
 }

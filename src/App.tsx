@@ -194,6 +194,16 @@ function App() {
     return undefined;
   }, [wordByWord.active, wordByWord.wordStates, versesHidden, chapterAudio.activeWord, chapterAudio.status]);
 
+  const getWordTranslation = useCallback((verseKey: string, position: number): string | undefined => {
+    if (!settings.showWordTooltip) return undefined;
+    // Only show tooltip for the currently playing word
+    if (chapterAudio.status !== 'playing' || !chapterAudio.activeWord) return undefined;
+    if (chapterAudio.activeWord.verseKey !== verseKey || chapterAudio.activeWord.wordPosition !== position) return undefined;
+    const verse = verses.find(v => v.verseKey === verseKey);
+    const wordInfo = verse?.words?.find(w => w.position === position);
+    return wordInfo?.translation || undefined;
+  }, [settings.showWordTooltip, chapterAudio.status, chapterAudio.activeWord, verses]);
+
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
     // Don't stop chapter audio on page change — it auto-advances pages via verse timing
@@ -351,6 +361,7 @@ function App() {
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordTranslation={getWordTranslation}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}
             reciteConnecting={wordByWord.connecting}
@@ -412,6 +423,7 @@ function App() {
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordTranslation={getWordTranslation}
             isPwa={isPwa}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}

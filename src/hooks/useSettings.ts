@@ -10,6 +10,7 @@ export interface AppSettings {
   swipeDirection: SwipeDirection;
   reciteHideVerses: boolean;
   showDiagnostics: boolean;
+  showWordTooltip: boolean;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -21,6 +22,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   swipeDirection: 'horizontal',
   reciteHideVerses: true,
   showDiagnostics: false,
+  showWordTooltip: true,
 };
 
 export const POPULAR_RECITERS = [
