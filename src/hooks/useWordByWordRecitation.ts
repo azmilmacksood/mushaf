@@ -423,10 +423,13 @@ export function useWordByWordRecitation({
       return;
     }
 
-    // Process from cursor to lastSpokenIdx
-    // Start at max(cursor, 0) in the Azure array
-    const processFrom = cursor;
-    for (let i = processFrom; i < pronunciationWords.length && i <= lastSpokenIdx; i++) {
+    // Process from cursor position. Use gap detection to find end of spoken section:
+    // 3+ consecutive duration=0 words indicates end of actual speech.
+    // This prevents Azure's misalignment of repeated words from advancing too far.
+    const MAX_GAP = 3;
+    let consecutiveZero = 0;
+
+    for (let i = cursor; i < pronunciationWords.length && i <= lastSpokenIdx; i++) {
       const pw = pronunciationWords[i];
       if (newCursor >= entries.length) break;
 
@@ -435,13 +438,29 @@ export function useWordByWordRecitation({
         continue;
       }
 
-      // Within the spoken section, duration=0 means this word was skipped (omission)
       if (pw.duration === 0) {
+        consecutiveZero++;
+        if (consecutiveZero >= MAX_GAP) {
+          // Hit a gap — this is likely the end of the spoken section
+          // Undo the omissions we marked for this gap
+          for (let j = 0; j < MAX_GAP - 1; j++) {
+            const undoIdx = newCursor - (MAX_GAP - 1) + j;
+            if (undoIdx >= 0 && undoIdx < entries.length) {
+              batch.delete(entries[undoIdx].key);
+            }
+          }
+          newCursor -= (MAX_GAP - 1); // back up cursor
+          details.push(`  [${newCursor}] ⏹ gap of ${MAX_GAP} silent words — stopping`);
+          break;
+        }
         details.push(`  [${newCursor}] ⊘ "${pw.word}" dur=0 — omission within spoken section`);
         batch.set(entries[newCursor].key, 'revealed');
         newCursor++;
         continue;
       }
+
+      // Reset gap counter on spoken word
+      consecutiveZero = 0;
 
       const expected = entries[newCursor].textNormalized;
       if (pw.errorType === 'Omission') {
