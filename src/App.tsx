@@ -180,19 +180,27 @@ function App() {
   const reciteHideVerses = versesHidden || wordByWord.active;
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
-    if (!wordByWord.active && !versesHidden) return undefined;
-    const key = getWordStateKey(verseKey, position);
-    // During recite mode, words without explicit state default to 'upcoming' (hidden)
-    return wordByWord.wordStates.get(key) ?? 'upcoming';
-  }, [wordByWord.active, wordByWord.wordStates, versesHidden]);
+    // Recite mode highlighting takes priority
+    if (wordByWord.active || versesHidden) {
+      const key = getWordStateKey(verseKey, position);
+      return wordByWord.wordStates.get(key) ?? 'upcoming';
+    }
+    // Chapter audio word-by-word highlighting during playback
+    if (chapterAudio.activeWord && chapterAudio.status === 'playing') {
+      if (chapterAudio.activeWord.verseKey === verseKey && chapterAudio.activeWord.wordPosition === position) {
+        return 'playing';
+      }
+    }
+    return undefined;
+  }, [wordByWord.active, wordByWord.wordStates, versesHidden, chapterAudio.activeWord, chapterAudio.status]);
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
-    chapterAudio.stop();
+    // Don't stop chapter audio on page change — it auto-advances pages via verse timing
     setSelectedVerseKey(verseKey ?? null);
     setCurrentPage(page);
     if (!verseKey) setRightPanelOpen(false);
-  }, [audio, chapterAudio]);
+  }, [audio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
     if (wordByWordRef.current?.active || versesHiddenRef.current) return;
@@ -202,12 +210,23 @@ function App() {
 
   // FAB callbacks
   const handleFabPlay = useCallback(() => {
-    if (selectedVerseKey) {
-      audio.playVerse(selectedVerseKey);
-    } else {
-      audio.playAll();
+    // Resume if paused
+    if (chapterAudio.status === 'paused') {
+      chapterAudio.resume();
+      return;
     }
-  }, [audio, selectedVerseKey]);
+    if (selectedVerseKey) {
+      chapterAudio.play(selectedVerseKey);
+    } else {
+      // Play from first verse on current page
+      const firstVerse = verses[0];
+      if (firstVerse) {
+        chapterAudio.play(firstVerse.verseKey);
+      } else {
+        chapterAudio.play();
+      }
+    }
+  }, [chapterAudio, selectedVerseKey, verses]);
 
   const handleFabPause = useCallback(() => {
     if (audio.status === 'playing') audio.pause();

@@ -376,6 +376,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
           : wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'stuck' ? '#10b981'
+          : wordHighlight === 'playing' ? '#10b981'
           : wordHighlight === 'revealed' ? 'inherit'
           : (!reciteHideVerses && isHighlighted) ? '#10b981'
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
