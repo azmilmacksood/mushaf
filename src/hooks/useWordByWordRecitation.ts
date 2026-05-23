@@ -157,9 +157,9 @@ function computeTieredSimilarity(spokenStrict: string, spokenLoose: string, entr
   return Math.max(strictSim, looseSim);
 }
 
-function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordEntry): boolean {
+function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordEntry): number {
   const muqForms = MUQATTAAT[entry.textNormalized] || MUQATTAAT[entry.textNormalizedStrict];
-  if (!muqForms) return false;
+  if (!muqForms) return 0;
   
   const remaining = spokenWords.slice(spokenIndex);
   for (const form of muqForms) {
@@ -167,23 +167,23 @@ function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordE
     // Check if spoken words starting at spokenIndex match the muqattaat form (exact word count)
     if (formWords.length <= remaining.length) {
       const spokenSlice = remaining.slice(0, formWords.length).join(' ');
-      if (levenshteinSimilarity(spokenSlice, form) >= 0.70) return true;
+      if (levenshteinSimilarity(spokenSlice, form) >= 0.70) return formWords.length;
     }
     // Also check single spoken word against form (API might merge them)
     const singleWord = remaining[0];
-    if (singleWord && levenshteinSimilarity(singleWord, form) >= 0.70) return true;
+    if (singleWord && levenshteinSimilarity(singleWord, form) >= 0.70) return 1;
     // Check if form matches the normalized entry directly (e.g., "صاد" spoken as "صاد")
-    if (singleWord && levenshteinSimilarity(singleWord, entry.textNormalized) >= 0.70) return true;
+    if (singleWord && levenshteinSimilarity(singleWord, entry.textNormalized) >= 0.70) return 1;
   }
   // Flexible join: compare all remaining spoken words joined vs each form
   // Handles cases where Safari merges/splits differently (e.g., "هايا" for "ها يا")
   if (remaining.length >= 2) {
     const joined = remaining.join(' ');
     for (const form of muqForms) {
-      if (levenshteinSimilarity(joined, form) >= 0.70) return true;
+      if (levenshteinSimilarity(joined, form) >= 0.70) return remaining.length;
     }
   }
-  return false;
+  return 0;
 }
 
 // ─── Key Helper ──────────────────────────────────────────────────────────────
@@ -325,11 +325,13 @@ export function useWordByWordRecitation({
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
 
       // Check muqattaat first
-      if (checkMuqattaat(spokenWords, i, expected)) {
+      const muqConsumed = checkMuqattaat(spokenWords, i, expected);
+      if (muqConsumed > 0) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
         cursor++;
         matched = true;
+        i += muqConsumed - 1; // -1 because the for loop will i++
         continue;
       }
 
