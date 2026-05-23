@@ -399,13 +399,45 @@ export function useWordByWordRecitation({
     let lastCorrectIdx = -1;
     const PA_THRESHOLD = 80;
 
-    // Pronunciation Assessment returns words aligned to our reference text.
-    // Words with errorType 'None' and high accuracy are correct.
-    // Words with 'Omission' were skipped by the speaker.
-    // Words with 'Insertion' were extra words not in reference (ignore).
-    // CRITICAL: Words with duration === 0 were NOT actually spoken — stop processing there.
+    // Azure PA returns words aligned to our full-page reference text.
+    // In continuous recognition, each segment may only have a subset of words with duration > 0.
+    // We need to:
+    // 1. Find the spoken section (skip leading duration=0 words)
+    // 2. Process only spoken words from cursor position
+    // 3. Stop at the next duration=0 word (end of segment)
     const details: string[] = [];
-    for (const pw of pronunciationWords) {
+
+    // Find the first spoken word index in the Azure result
+    let startIdx = 0;
+    while (startIdx < pronunciationWords.length && pronunciationWords[startIdx].duration === 0 && pronunciationWords[startIdx].errorType !== 'Insertion') {
+      startIdx++;
+    }
+
+    if (startIdx >= pronunciationWords.length) {
+      addLog(`⚠️ PA result has no spoken words (all duration=0)`);
+      return;
+    }
+
+    // The spoken section starts at startIdx in Azure's result, which should align
+    // with cursor position in our entries. Azure aligns words to reference text position,
+    // so startIdx tells us which reference word the speech starts at.
+    // If startIdx > cursor, there may be omissions between cursor and startIdx.
+    if (startIdx > cursor) {
+      // Words between cursor and startIdx were skipped (omissions) — mark as revealed
+      for (let i = cursor; i < startIdx && i < entries.length; i++) {
+        details.push(`  [${i}] ⊘ "${entries[i].textNormalized}" — skipped (before spoken section)`);
+        batch.set(entries[i].key, 'revealed');
+      }
+      newCursor = startIdx;
+    } else if (startIdx < cursor) {
+      // Azure matched earlier words — this shouldn't happen normally.
+      // Skip Azure words before our cursor position.
+      startIdx = cursor;
+    }
+
+    // Process spoken words from startIdx
+    for (let i = startIdx; i < pronunciationWords.length; i++) {
+      const pw = pronunciationWords[i];
       if (newCursor >= entries.length) break;
 
       // Stop at the first word with no audio duration — everything after is unspoken
