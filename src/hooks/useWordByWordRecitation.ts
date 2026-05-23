@@ -531,9 +531,8 @@ export function useWordByWordRecitation({
       }
 
       // ── Phase 2: Sliding window alignment ──
-      const baseCursor = isFinal
-        ? confirmedCursorRef.current
-        : Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
+      // Always use the furthest cursor position (monotonic — never go backward)
+      const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
       if (baseCursor >= entries.length) return;
 
       const windowSize = isFinal ? FINAL_SPOKEN_WINDOW : INTERIM_SPOKEN_WINDOW;
@@ -580,9 +579,9 @@ export function useWordByWordRecitation({
         }
 
         if (isFinal) {
-          confirmedCursorRef.current = newCursor;
+          confirmedCursorRef.current = Math.max(confirmedCursorRef.current, newCursor);
         }
-        tentativeCursorRef.current = newCursor;
+        tentativeCursorRef.current = Math.max(tentativeCursorRef.current, newCursor);
 
         if (stuckTimerRef.current) {
           clearTimeout(stuckTimerRef.current);
@@ -619,7 +618,7 @@ export function useWordByWordRecitation({
             }
           }
 
-          if (recoveryPos >= 0 && recoveryPos !== confirmedCursorRef.current) {
+          if (recoveryPos >= 0 && recoveryPos > confirmedCursorRef.current) {
             addLog(`  🔄 Recovery at position ${recoveryPos}`);
             consecutiveMissesRef.current = 0;
 
@@ -662,8 +661,8 @@ export function useWordByWordRecitation({
               });
             }
 
-            confirmedCursorRef.current = recCursor;
-            tentativeCursorRef.current = recCursor;
+            confirmedCursorRef.current = Math.max(confirmedCursorRef.current, recCursor);
+            tentativeCursorRef.current = Math.max(tentativeCursorRef.current, recCursor);
 
             if (recCursor < entries.length) {
               setCurrentWordKey(entries[recCursor].key);
