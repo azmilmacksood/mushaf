@@ -381,7 +381,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
           : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
           : undefined,
         animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
-        transition: 'color 0.3s',
+        transition: reciteHideVerses ? undefined : 'color 0.3s',
         WebkitUserSelect: 'none',
         userSelect: 'none',
       }}

@@ -168,6 +168,16 @@ function App() {
 
   wordByWordRef.current = wordByWord;
 
+  // Verses stay hidden after recite mode stops — only revealed when audio plays
+  const [versesHidden, setVersesHidden] = useState(false);
+  useEffect(() => {
+    if (wordByWord.active) setVersesHidden(true);
+  }, [wordByWord.active]);
+  useEffect(() => {
+    if (audio.status === 'playing' || chapterAudio.status === 'playing') setVersesHidden(false);
+  }, [audio.status, chapterAudio.status]);
+  const reciteHideVerses = versesHidden || wordByWord.active;
+
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
     if (!wordByWord.active) return undefined;
     const key = getWordStateKey(verseKey, position);
@@ -307,7 +317,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
-            reciteHideVerses={wordByWord.active}
+            reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
@@ -367,7 +377,7 @@ function App() {
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
             swipeDirection={settings.swipeDirection}
-            reciteHideVerses={wordByWord.active}
+            reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
             isPwa={isPwa}

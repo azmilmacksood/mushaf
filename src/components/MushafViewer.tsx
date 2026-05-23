@@ -459,7 +459,7 @@ export function MushafViewer({
             flexShrink: 0,
             overflow: zoom > 1 ? 'visible' : 'hidden',
             minWidth: 0,
-            animation: pageTransition !== 'none' ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
+            animation: pageTransition !== 'none' && !reciteHideVerses ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
         >
           <div
