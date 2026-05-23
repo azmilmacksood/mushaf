@@ -387,8 +387,12 @@ export function useWordByWordRecitation({
     // Words with errorType 'None' and high accuracy are correct.
     // Words with 'Omission' were skipped by the speaker.
     // Words with 'Insertion' were extra words not in reference (ignore).
+    // CRITICAL: Words with duration === 0 were NOT actually spoken — stop processing there.
     for (const pw of pronunciationWords) {
       if (newCursor >= entries.length) break;
+
+      // Stop at the first word with no audio duration — everything after is unspoken
+      if (pw.duration === 0 && pw.errorType !== 'Insertion') break;
 
       if (pw.errorType === 'Insertion') {
         // Extra word spoken — not in reference, skip it
