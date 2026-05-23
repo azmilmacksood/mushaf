@@ -74,20 +74,20 @@ const INTERIM_SPOKEN_WINDOW = 2;
 
 // ─── Muqattaʿat (disconnected letters) ──────────────────────────────────────
 const MUQATTAAT: Record<string, string[]> = {
-  'الم': ['الف لام ميم', 'الف لم ميم', 'اليف لام ميم', 'ألف لام ميم', 'الف الام ميم', 'الم'],
+  'الم': ['الف لام ميم', 'الف لم ميم', 'اليف لام ميم', 'ألف لام ميم', 'الف الام ميم', 'ألم', 'الم'],
   'المص': ['الف لام ميم صاد', 'اليف لام ميم صاد', 'ألف لام ميم صاد', 'المص'],
-  'الر': ['الف لام را', 'الف لام رع', 'الف لام راء', 'اليف لام را', 'ألف لام را', 'الر'],
+  'الر': ['الف لام را', 'الف لام رع', 'الف لام راء', 'اليف لام را', 'ألف لام را', 'ألف لام راء', 'الر'],
   'المر': ['الف لام ميم را', 'الف لام ميم راء', 'اليف لام ميم را', 'ألف لام ميم را', 'المر'],
-  'كهيعص': ['كاف ها يا عين صاد', 'كاف هاء يا عين صاد', 'كاف هاء ياء عين صاد', 'كهيعص'],
+  'كهيعص': ['كاف ها يا عين صاد', 'كاف هاء يا عين صاد', 'كاف هاء ياء عين صاد', 'كاف هايا عين صاد', 'كهيعص'],
   'طه': ['طا ها', 'طا هاء', 'طاء هاء', 'طاها', 'طه'],
   'طسم': ['طا سين ميم', 'طاء سين ميم', 'طسم'],
   'طس': ['طا سين', 'طاء سين', 'طاسين', 'طس'],
   'يس': ['يا سين', 'ياسين', 'يسن', 'يس'],
-  'ص': ['صاد', 'صآد', 'ص'],
+  'ص': ['صاد', 'صآد', 'صد', 'ص'],
   'حم': ['حا ميم', 'حاء ميم', 'حاميم', 'حم'],
   'عسق': ['عين سين قاف', 'عين سين قف', 'عسق'],
-  'ق': ['قاف', 'قف', 'ق'],
-  'ن': ['نون', 'نن', 'ن'],
+  'ق': ['قاف', 'قف', 'القاف', 'ق'],
+  'ن': ['نون', 'نن', 'النون', 'ن'],
 };
 
 // ─── Phonetic Equivalence Table ──────────────────────────────────────────────
@@ -161,18 +161,27 @@ function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordE
   const muqForms = MUQATTAAT[entry.textNormalized] || MUQATTAAT[entry.textNormalizedStrict];
   if (!muqForms) return false;
   
+  const remaining = spokenWords.slice(spokenIndex);
   for (const form of muqForms) {
     const formWords = form.split(/\s+/);
-    // Check if spoken words starting at spokenIndex match the muqattaat form
-    if (spokenIndex + formWords.length <= spokenWords.length) {
-      const spokenSlice = spokenWords.slice(spokenIndex, spokenIndex + formWords.length).join(' ');
+    // Check if spoken words starting at spokenIndex match the muqattaat form (exact word count)
+    if (formWords.length <= remaining.length) {
+      const spokenSlice = remaining.slice(0, formWords.length).join(' ');
       if (levenshteinSimilarity(spokenSlice, form) >= 0.70) return true;
     }
     // Also check single spoken word against form (API might merge them)
-    const singleWord = spokenWords[spokenIndex];
+    const singleWord = remaining[0];
     if (singleWord && levenshteinSimilarity(singleWord, form) >= 0.70) return true;
     // Check if form matches the normalized entry directly (e.g., "صاد" spoken as "صاد")
     if (singleWord && levenshteinSimilarity(singleWord, entry.textNormalized) >= 0.70) return true;
+  }
+  // Flexible join: compare all remaining spoken words joined vs each form
+  // Handles cases where Safari merges/splits differently (e.g., "هايا" for "ها يا")
+  if (remaining.length >= 2) {
+    const joined = remaining.join(' ');
+    for (const form of muqForms) {
+      if (levenshteinSimilarity(joined, form) >= 0.70) return true;
+    }
   }
   return false;
 }
