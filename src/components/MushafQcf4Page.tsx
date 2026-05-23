@@ -278,6 +278,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
+  const isDecorative = word.type !== 'word'; // headers, bismillah, end markers, quarter markers
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
   const touchStartPos = useRef<{ x: number; y: number } | null>(null);
@@ -372,7 +373,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         padding: 0,
         borderRadius: '3px',
         cursor: isClickable ? 'pointer' : 'default',
-        color: reciteHideVerses && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
+        color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
           : wordHighlight === 'correct' ? '#10b981'
           : wordHighlight === 'stuck' ? '#10b981'
           : wordHighlight === 'revealed' ? 'inherit'
