@@ -19,7 +19,7 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: May 17, 2026</p>
+  <p class="updated">Last updated: May 23, 2026</p>
 
   <p><strong>Mushaf Al-Qari</strong> ("the App") is a free application for reading and studying the Noble Quran, available as a web app at <a href="https://quran.alqari.no">quran.alqari.no</a>. It is developed and operated by <strong>Al-Qari</strong>.</p>
   <p>The App is intended solely for <strong>educational purposes</strong> and should be used alongside qualified scholarship and traditional learning resources.</p>
@@ -37,6 +37,21 @@
 
   <h3>Data stored locally on your device</h3>
   <p>The App stores your preferences and reading progress using your device's local storage. This includes your current page, selected translation and reciter, bookmarks, favorites, verse notes, and AI response cache. <strong>This data never leaves your device</strong> and can be deleted at any time by clearing your browser/app data or uninstalling the App.</p>
+
+  <h3>Recitation Mode (Speech Recognition)</h3>
+  <p>The App includes a recitation tracking feature that listens to your voice and follows along word-by-word as you recite the Quran. This feature uses your device's <strong>built-in speech recognition engine</strong>:</p>
+  <ul>
+    <li><strong>Apple devices (iPhone, iPad, Mac/Safari):</strong> Uses Apple's on-device Speech Recognition framework. Audio is processed entirely on your device by Apple's neural engine.</li>
+    <li><strong>Android devices &amp; Chrome:</strong> Uses the Web Speech API provided by Google Chrome, which may process audio using Google's speech services.</li>
+  </ul>
+  <p><strong>Important privacy guarantees:</strong></p>
+  <ul>
+    <li>Mushaf Al-Qari does <strong>not</strong> record, store, or transmit your audio to any Al-Qari server.</li>
+    <li>No audio data is written to disk or logs by the App.</li>
+    <li>The App only receives text transcription results from the device's speech engine — it never accesses raw audio.</li>
+    <li>Speech recognition can be stopped at any time by tapping the microphone button.</li>
+  </ul>
+  <p>On Apple devices, speech recognition is performed entirely on-device with no network transmission. On Android/Chrome, the speech recognition behavior is governed by <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>. You can review your device's speech and privacy settings to control how speech data is handled by the operating system.</p>
 
   <h2>2. AI-Powered Features</h2>
   <p>The App includes an AI question-and-answer feature for contextual insights about Quran verses.</p>
@@ -64,6 +79,7 @@
   <ul>
     <li>API requests to quran.com services to fetch Quran text, translations, audio, and tafsir.</li>
     <li>AI questions forwarded to Azure AI Foundry via our backend (as described in Section 2).</li>
+    <li>On Android/Chrome only: speech audio may be processed by Google's speech recognition service when recitation mode is active (see Section 1, "Recitation Mode"). On Apple devices, speech recognition is performed entirely on-device.</li>
   </ul>
 
   <h2>4. Your Rights &amp; Data Control</h2>

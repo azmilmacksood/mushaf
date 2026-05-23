@@ -20,6 +20,7 @@ A beautiful, pixel-perfect Quran Mushaf web application with authentic Arabic ty
 ## Features
 
 - **Authentic Mushaf Layout** — Pixel-perfect rendering using QCF v2 fonts from the King Fahd Quran Complex
+- **Recitation Mode** — Real-time word-by-word recitation tracking using on-device speech recognition. Follows your voice as you recite, highlighting each word in sequence. Supports all 14 Ḥurūf Muqaṭṭaʿāt (disconnected letters) and seamless cross-page recitation. All processing happens locally on your device — no audio is sent to the cloud.
 - **Verse-by-Verse Audio** — Listen with word highlighting and auto page-advance
 - **Word-by-Word Breakdown** — Arabic text with transliteration and English meaning
 - **Translations & Tafsir** — Multiple translations with tafsir panel
