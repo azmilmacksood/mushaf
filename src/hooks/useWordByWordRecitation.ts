@@ -1082,7 +1082,15 @@ export function useWordByWordRecitation({
 
   const revealNextWord = useCallback(() => {
     const entries = wordEntriesRef.current;
-    const cursor = confirmedCursorRef.current;
+    let cursor = confirmedCursorRef.current;
+    if (cursor >= entries.length) return;
+
+    // Find the next word that hasn't been revealed yet (skip already-revealed words)
+    while (cursor < entries.length) {
+      const state = wordStates.get(entries[cursor].key);
+      if (!state || state === 'upcoming' || state === 'current' || state === 'stuck') break;
+      cursor++;
+    }
     if (cursor >= entries.length) return;
 
     const key = entries[cursor].key;
@@ -1111,7 +1119,7 @@ export function useWordByWordRecitation({
       onPageComplete?.();
     }
     addLog(`👁 Revealed word [${cursor}]`);
-  }, [addLog, onPageComplete]);
+  }, [addLog, onPageComplete, wordStates]);
 
   return {
     active,
