@@ -753,6 +753,8 @@ export function useWordByWordRecitation({
     }
 
     recognitionRef.current = recognition;
+    // Tag with current page sequence to discard stale results after page change
+    (recognition as unknown as Record<string, number>)._pageSeq = sequenceRef.current;
     restartingRef.current = false;
 
     recognition.onstart = () => {
@@ -765,6 +767,9 @@ export function useWordByWordRecitation({
 
     recognition.onresult = (event: SpeechRecognitionEventType) => {
       if (!activeRef.current) return;
+      // Discard stale results from previous page's recognition session
+      const recSeq = (recognition as unknown as Record<string, number>)._pageSeq;
+      if (recSeq !== undefined && recSeq !== sequenceRef.current) return;
       resetSilenceTimer();
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -923,6 +928,8 @@ export function useWordByWordRecitation({
 
     if (active) {
       addLog(`Page changed (${words.length} words)`);
+      const wasRevealed = allRevealedRef.current;
+      sequenceRef.current++;
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
       consecutiveMissesRef.current = 0;
@@ -930,7 +937,6 @@ export function useWordByWordRecitation({
       searchingRef.current = false;
       firstMatchDoneRef.current = false;
       processingRef.current = false;
-      allRevealedRef.current = false;
       verseFloorRef.current = 0;
       if (stuckTimerRef.current) {
         clearTimeout(stuckTimerRef.current);
@@ -939,9 +945,18 @@ export function useWordByWordRecitation({
 
       const entries = wordEntriesRef.current;
       const hideStates = new Map<string, WordState>();
-      entries.forEach((e, i) => {
-        hideStates.set(e.key, i === 0 ? 'current' : 'upcoming');
-      });
+      if (wasRevealed) {
+        // Preserve reveal state across page navigation
+        entries.forEach((e) => {
+          hideStates.set(e.key, 'revealed');
+        });
+        allRevealedRef.current = true;
+      } else {
+        entries.forEach((e, i) => {
+          hideStates.set(e.key, i === 0 ? 'current' : 'upcoming');
+        });
+        allRevealedRef.current = false;
+      }
       setWordStates(hideStates);
       setCurrentWordKey(entries[0]?.key ?? null);
       currentVerseRef.current = entries[0]?.verseKey ?? '';
