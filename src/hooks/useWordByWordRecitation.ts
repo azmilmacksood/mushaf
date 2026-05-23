@@ -798,12 +798,12 @@ export function useWordByWordRecitation({
 
     recognition.onend = () => {
       // Web Speech API auto-stops after silence or network issues.
-      // Auto-restart if we're still active.
-      if (activeRef.current && !restartingRef.current) {
+      // Auto-restart if we're still active and this is still the current instance.
+      if (activeRef.current && !restartingRef.current && recognitionRef.current === recognition) {
         restartingRef.current = true;
         addLog('🔄 Reconnecting…');
         setTimeout(() => {
-          if (activeRef.current) {
+          if (activeRef.current && recognitionRef.current === recognition) {
             restartingRef.current = false;
             try {
               recognition.start();
@@ -811,6 +811,8 @@ export function useWordByWordRecitation({
               addLog('❌ Restart failed');
               stop();
             }
+          } else {
+            restartingRef.current = false;
           }
         }, 100);
       }
@@ -963,6 +965,8 @@ export function useWordByWordRecitation({
 
       // Restart recognition for new page (no reference text needed)
       if (recognitionRef.current) {
+        // Prevent old onend from triggering a stale restart
+        restartingRef.current = true;
         try { recognitionRef.current.abort(); } catch { /* ignore */ }
         recognitionRef.current = null;
       }
