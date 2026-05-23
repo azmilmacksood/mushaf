@@ -180,7 +180,7 @@ export function MushafViewer({
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       setZoom(z => {
-        const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.005));
+        const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.0025));
         if (newZ === 1) setPanOffset({ x: 0, y: 0 });
         return newZ;
       });
