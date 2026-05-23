@@ -320,6 +320,7 @@ function App() {
             onPause={handleFabPause}
             onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
             onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
+            onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>
       </div>
@@ -380,6 +381,7 @@ function App() {
             onPause={handleFabPause}
             onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
             onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
+            onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>
 

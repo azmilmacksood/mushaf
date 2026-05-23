@@ -27,6 +27,7 @@ export interface WordByWordState {
   start: () => void;
   stop: () => void;
   revealVerse: (verseKey: string) => void;
+  revealNextWord: () => void;
   isSupported: boolean;
 }
 
@@ -995,6 +996,39 @@ export function useWordByWordRecitation({
     }
   }, [words, active, addLog]);
 
+  const revealNextWord = useCallback(() => {
+    const entries = wordEntriesRef.current;
+    const cursor = confirmedCursorRef.current;
+    if (cursor >= entries.length) return;
+
+    const key = entries[cursor].key;
+    setWordStates(prev => {
+      const next = new Map(prev);
+      // Clear any prior green word
+      for (const [k, s] of next) {
+        if (s === 'correct') next.set(k, 'revealed');
+      }
+      next.set(key, 'correct');
+      // Set next word as current
+      if (cursor + 1 < entries.length) {
+        next.set(entries[cursor + 1].key, 'current');
+      }
+      return next;
+    });
+
+    confirmedCursorRef.current = cursor + 1;
+    tentativeCursorRef.current = cursor + 1;
+
+    if (cursor + 1 < entries.length) {
+      setCurrentWordKey(entries[cursor + 1].key);
+    } else {
+      addLog('🎉 Page complete!');
+      setStatusMessage('✓ Page complete!');
+      onPageComplete?.();
+    }
+    addLog(`👁 Revealed word [${cursor}]`);
+  }, [addLog, onPageComplete]);
+
   return {
     active,
     wordStates,
@@ -1003,6 +1037,7 @@ export function useWordByWordRecitation({
     start,
     stop,
     revealVerse,
+    revealNextWord,
     isSupported,
     logs,
   };

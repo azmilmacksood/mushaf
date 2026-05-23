@@ -35,6 +35,7 @@ interface MushafViewerProps {
   onPause?: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
+  onRevealNextWord?: () => void;
 }
 
 export function MushafViewer({
@@ -60,6 +61,7 @@ export function MushafViewer({
   onPause,
   onReciteStart,
   onReciteStop,
+  onRevealNextWord,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -70,6 +72,7 @@ export function MushafViewer({
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [labelsActive, setLabelsActive] = useState(false);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTapTime = useRef(0);
 
   const [pageTransition, setPageTransition] = useState<'none' | 'slide-left' | 'slide-right'>('none');
 
@@ -288,12 +291,21 @@ export function MushafViewer({
 
     // Simple tap (no swipe) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      const now = Date.now();
+      // Double-tap during recitation reveals next word
+      if (reciting && onRevealNextWord && now - lastTapTime.current < 400) {
+        lastTapTime.current = 0;
+        onRevealNextWord();
+        return;
+      }
+      lastTapTime.current = now;
+
       const target = e.target as HTMLElement;
       if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels]);
+  }, [goPrev, goNext, swipeDirection, showLabels, reciting, onRevealNextWord]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
