@@ -32,6 +32,7 @@ export function ReciteFab({
   });
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
+  const lastTouchTime = useRef(0);
 
   // Force play mode if recite not available
   useEffect(() => {
@@ -43,9 +44,10 @@ export function ReciteFab({
     localStorage.setItem('fabMode', mode);
   }, [mode]);
 
-  const handlePointerDown = useCallback(() => {
+  const handleTouchStart = useCallback(() => {
+    lastTouchTime.current = Date.now();
     didLongPress.current = false;
-    if (!canRecite) return; // No long-press switching if recite unavailable
+    if (!canRecite) return;
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       setMode(prev => {
@@ -56,14 +58,14 @@ export function ReciteFab({
     }, LONG_PRESS_MS);
   }, [canRecite]);
 
-  const handlePointerUp = useCallback(() => {
+  const handleTouchEnd = useCallback(() => {
+    lastTouchTime.current = Date.now();
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
     }
-    if (didLongPress.current) return; // long press already handled
+    if (didLongPress.current) return;
 
-    // Tap action
     if (mode === 'recite') {
       if (reciting) onReciteStop?.();
       else onReciteStart?.();
@@ -73,7 +75,39 @@ export function ReciteFab({
     }
   }, [mode, reciting, audioPlaying, onPlay, onPause, onReciteStart, onReciteStop]);
 
-  const handlePointerLeave = useCallback(() => {
+  const handleMouseDown = useCallback(() => {
+    // Skip synthetic mouse events from touch
+    if (Date.now() - lastTouchTime.current < 500) return;
+    didLongPress.current = false;
+    if (!canRecite) return;
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      setMode(prev => {
+        const next = prev === 'play' ? 'recite' : 'play';
+        if (navigator.vibrate) navigator.vibrate(50);
+        return next;
+      });
+    }, LONG_PRESS_MS);
+  }, [canRecite]);
+
+  const handleMouseUp = useCallback(() => {
+    if (Date.now() - lastTouchTime.current < 500) return;
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    if (didLongPress.current) return;
+
+    if (mode === 'recite') {
+      if (reciting) onReciteStop?.();
+      else onReciteStart?.();
+    } else {
+      if (audioPlaying) onPause();
+      else onPlay();
+    }
+  }, [mode, reciting, audioPlaying, onPlay, onPause, onReciteStart, onReciteStop]);
+
+  const handleCancel = useCallback(() => {
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
@@ -91,12 +125,15 @@ export function ReciteFab({
     ].join(' ')}>
       {/* FAB button */}
       <button
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerLeave}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleCancel}
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleCancel}
         onContextMenu={(e) => e.preventDefault()}
         className={[
-          'relative w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none touch-none',
+          'relative w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none',
           'bg-emerald-500 text-white shadow-emerald-500/30',
         ].join(' ')}
       >
