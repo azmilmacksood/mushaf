@@ -1230,31 +1230,13 @@ export function useWordByWordRecitation({
 
       const entries = wordEntriesRef.current;
 
-      // Show all words initially on new page (so user sees what's coming)
-      // then hide them after a brief preview period
-      const previewStates = new Map<string, WordState>();
-      entries.forEach((e) => {
-        previewStates.set(e.key, 'revealed');
+      // New page starts empty — all words hidden, first word as current
+      const hideStates = new Map<string, WordState>();
+      entries.forEach((e, i) => {
+        hideStates.set(e.key, i === 0 ? 'current' : 'upcoming');
       });
-      setWordStates(previewStates);
+      setWordStates(hideStates);
       setCurrentWordKey(entries[0]?.key ?? null);
-
-      // After 2s preview, hide words and set first as current
-      setTimeout(() => {
-        const freshEntries = wordEntriesRef.current;
-        const cursor = confirmedCursorRef.current;
-        const hideStates = new Map<string, WordState>();
-        freshEntries.forEach((e, i) => {
-          if (i < cursor) {
-            hideStates.set(e.key, 'revealed');
-          } else if (i === cursor) {
-            hideStates.set(e.key, 'current');
-          } else {
-            hideStates.set(e.key, 'upcoming');
-          }
-        });
-        setWordStates(hideStates);
-      }, 2000);
 
       // Stop old client and start fresh one with new page's reference text.
       // Connection takes ~150ms which is covered by the 2s word preview period.
