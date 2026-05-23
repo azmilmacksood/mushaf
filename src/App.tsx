@@ -15,7 +15,7 @@ import { SettingsPanel } from './components/SettingsPanel';
 import './index.css';
 
 /** Shared auto-hide timeout for verse glow and UI labels/FAB (ms) */
-const UI_AUTO_HIDE_MS = 10000;
+const UI_AUTO_HIDE_MS = 5000;
 
 function App() {
   const isPwa = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;

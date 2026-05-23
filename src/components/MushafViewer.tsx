@@ -8,7 +8,7 @@ const TOTAL_PAGES = 604;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 /** Shared auto-hide timeout for UI labels/FAB (ms) */
-const UI_AUTO_HIDE_MS = 10000;
+const UI_AUTO_HIDE_MS = 5000;
 
 interface MushafViewerProps {
   currentPage: number;
