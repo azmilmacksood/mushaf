@@ -312,6 +312,7 @@ function App() {
             getWordHighlight={getWordHighlight}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}
+            reciteConnecting={wordByWord.connecting}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
@@ -372,6 +373,7 @@ function App() {
             isPwa={isPwa}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}
+            reciteConnecting={wordByWord.connecting}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}

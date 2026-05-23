@@ -26,6 +26,8 @@ interface MushafViewerProps {
   audioPlaying?: boolean;
   /** Word-by-word recitation active */
   reciting?: boolean;
+  /** Recitation is connecting (not yet ready) */
+  reciteConnecting?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -52,6 +54,7 @@ export function MushafViewer({
   isPwa = false,
   audioPlaying = false,
   reciting = false,
+  reciteConnecting = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -502,6 +505,7 @@ export function MushafViewer({
           visible={labelsActive}
           audioPlaying={audioPlaying}
           reciting={reciting}
+          reciteConnecting={reciteConnecting}
           onPlay={onPlay}
           onPause={onPause ?? (() => {})}
           onReciteStart={onReciteStart}

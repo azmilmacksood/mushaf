@@ -20,6 +20,7 @@ export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck
 
 export interface WordByWordState {
   active: boolean;
+  connecting: boolean;
   wordStates: Map<string, WordState>;
   currentWordKey: string | null;
   statusMessage: string;
@@ -244,6 +245,7 @@ export function useWordByWordRecitation({
   threshold = DEFAULT_THRESHOLD,
 }: UseWordByWordOptions): WordByWordState {
   const [active, setActive] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [wordStates, setWordStates] = useState<Map<string, WordState>>(new Map());
   const [currentWordKey, setCurrentWordKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
@@ -487,8 +489,82 @@ export function useWordByWordRecitation({
       // ── Pronunciation Assessment path: use per-word scores directly ──
       if (isFinal && result.pronunciationWords && result.pronunciationWords.length > 0) {
         addLog(`✓ [PA ${result.pronunciationWords.length}w] "${text}"`);
-        // On first result, mark anchoring as done
+
+        // ── Wrong-page detection (only at the beginning of recitation) ──
+        // If first PA result has NO spoken words with decent accuracy,
+        // the user is likely reciting from a different part of the Quran.
         if (!firstMatchDoneRef.current) {
+          const spokenWords = result.pronunciationWords.filter(w => w.duration > 0);
+          const goodWords = spokenWords.filter(w => w.accuracyScore >= 30);
+
+          if (spokenWords.length >= 2 && goodWords.length === 0) {
+            // Total mismatch — user is reciting from a different page
+            unmatchedFinalsRef.current++;
+            addLog(`  ⚠️ PA mismatch: ${spokenWords.length} spoken words, 0 matched (attempt ${unmatchedFinalsRef.current})`);
+
+            if (unmatchedFinalsRef.current >= 2 && !searchingRef.current && onNavigateToVerse) {
+              // Stop current PA session and restart in search mode (no PA)
+              searchingRef.current = true;
+              setStatusMessage('Wrong page — searching…');
+              addLog('🔍 Restarting without PA to identify verse…');
+
+              const client = clientRef.current;
+              if (client) {
+                client.stop();
+                clientRef.current = null;
+              }
+
+              // Start a new session without PA to get raw STT
+              const searchClient = new AzureSpeechClient();
+              clientRef.current = searchClient;
+              searchClient.start({
+                onStarted: () => {
+                  addLog('🎤 Search mode — listening for verse…');
+                  setStatusMessage('Recite again — identifying verse…');
+                },
+                onResult: (searchResult) => {
+                  if (!activeRef.current || !searchResult.isFinal) return;
+                  if (!searchResult.text || searchResult.text.trim().length < 3) return;
+
+                  addLog(`🔍 Searching: "${searchResult.text}"`);
+                  setStatusMessage('Searching Quran…');
+
+                  // Stop the search client immediately — we only need one result
+                  searchClient.stop();
+                  clientRef.current = null;
+
+                  searchQuran(searchResult.text).then(({ results, totalResults }) => {
+                    if (!activeRef.current) return;
+                    if (totalResults > 0 && results.length > 0) {
+                      const match = results[0];
+                      addLog(`🎯 Found: ${match.verseKey} — navigating`);
+                      setStatusMessage(`Found ${match.verseKey} — navigating…`);
+                      onNavigateToVerse(match.verseKey);
+                    } else {
+                      addLog('❌ No matching verse found');
+                      setStatusMessage('No match — tap Recite to restart');
+                      searchingRef.current = false;
+                      activeRef.current = false;
+                      setActive(false);
+                    }
+                  }).catch((err) => {
+                    addLog(`❌ Search error: ${err.message}`);
+                    searchingRef.current = false;
+                  });
+                },
+                onError: (error) => {
+                  addLog(`❌ Search mode error: ${error}`);
+                  searchingRef.current = false;
+                },
+                onStopped: () => {
+                  // Search session ended
+                },
+              }, { expectedPhrases: [] }); // No PA, no reference text
+            }
+            return;
+          }
+
+          // Words matched — mark anchoring as done
           firstMatchDoneRef.current = true;
           pageTransitionRef.current = false;
           unmatchedFinalsRef.current = 0;
@@ -822,6 +898,7 @@ export function useWordByWordRecitation({
     }
     activeRef.current = false;
     setActive(false);
+    setConnecting(false);
     pageTransitionRef.current = false;
     consecutiveMissesRef.current = 0;
     if (clientRef.current) {
@@ -917,6 +994,7 @@ export function useWordByWordRecitation({
     clientRef.current = client;
     activeRef.current = true;
     setActive(true);
+    setConnecting(true);
 
     // Build phrase hints from expected words (unique, for Azure phrase list)
     const expectedPhrases = [...new Set(entries.map(e => e.textNormalized))];
@@ -929,6 +1007,7 @@ export function useWordByWordRecitation({
       onStarted: () => {
         addLog(`🎤 Azure session started (Pronunciation Assessment)`);
         setStatusMessage('Listening…');
+        setConnecting(false);
         resetSilenceTimer();
       },
       onResult: (speechResult) => {
@@ -939,6 +1018,7 @@ export function useWordByWordRecitation({
       onError: (error) => {
         addLog(`❌ Error: ${error}`);
         setStatusMessage(`Error: ${error}`);
+        setConnecting(false);
       },
       onStopped: () => {
         addLog('Session stopped');
@@ -1035,6 +1115,7 @@ export function useWordByWordRecitation({
 
   return {
     active,
+    connecting,
     wordStates,
     currentWordKey,
     statusMessage,

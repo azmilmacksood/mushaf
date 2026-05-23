@@ -8,6 +8,8 @@ interface ReciteFabProps {
   audioPlaying: boolean;
   /** Recitation (word-by-word) active */
   reciting: boolean;
+  /** Recitation is connecting to Azure (not yet ready) */
+  reciteConnecting?: boolean;
   onPlay: () => void;
   onPause: () => void;
   onReciteStart?: () => void;
@@ -20,6 +22,7 @@ export function ReciteFab({
   visible,
   audioPlaying,
   reciting,
+  reciteConnecting,
   onPlay,
   onPause,
   onReciteStart,
@@ -133,7 +136,9 @@ export function ReciteFab({
         onContextMenu={(e) => e.preventDefault()}
         className={[
           'relative w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none',
-          'bg-emerald-500 text-white shadow-emerald-500/30',
+          reciteConnecting
+            ? 'bg-amber-500 text-white shadow-amber-500/30'
+            : 'bg-emerald-500 text-white shadow-emerald-500/30',
         ].join(' ')}
       >
         {/* Mode indicator dot — only show when recite mode available */}
@@ -175,11 +180,11 @@ export function ReciteFab({
           )
         )}
 
-        {/* Pulsing ring when active */}
-        {(reciting || audioPlaying) && (
+        {/* Pulsing ring when active or connecting */}
+        {(reciting || audioPlaying || reciteConnecting) && (
           <span className={[
             'absolute inset-0 rounded-full animate-ping opacity-30',
-            'bg-emerald-400',
+            reciteConnecting ? 'bg-amber-400' : 'bg-emerald-400',
           ].join(' ')} />
         )}
       </button>
