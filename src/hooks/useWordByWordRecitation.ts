@@ -399,55 +399,47 @@ export function useWordByWordRecitation({
     let lastCorrectIdx = -1;
     const PA_THRESHOLD = 80;
 
-    // Azure PA returns words aligned to our full-page reference text.
-    // In continuous recognition, each segment may only have a subset of words with duration > 0.
-    // We need to:
-    // 1. Find the spoken section (skip leading duration=0 words)
-    // 2. Process only spoken words from cursor position
-    // 3. Stop at the next duration=0 word (end of segment)
+    // Azure PA returns words aligned to our full-page reference text (indexed by position).
+    // In continuous recognition, each segment has spoken words (duration > 0) scattered
+    // in the array. Azure may misalign duplicate words to earlier positions.
+    // Strategy: process from cursor position, find the last spoken word to know boundaries,
+    // treat gaps (duration=0) between spoken words as omissions.
     const details: string[] = [];
 
-    // Find the first spoken word index in the Azure result
-    let startIdx = 0;
-    while (startIdx < pronunciationWords.length && pronunciationWords[startIdx].duration === 0 && pronunciationWords[startIdx].errorType !== 'Insertion') {
-      startIdx++;
+    // Find the last spoken word index in the full result
+    let lastSpokenIdx = -1;
+    for (let i = pronunciationWords.length - 1; i >= 0; i--) {
+      if (pronunciationWords[i].duration > 0) { lastSpokenIdx = i; break; }
     }
 
-    if (startIdx >= pronunciationWords.length) {
+    if (lastSpokenIdx < 0) {
       addLog(`⚠️ PA result has no spoken words (all duration=0)`);
       return;
     }
 
-    // The spoken section starts at startIdx in Azure's result, which should align
-    // with cursor position in our entries. Azure aligns words to reference text position,
-    // so startIdx tells us which reference word the speech starts at.
-    // If startIdx > cursor, there may be omissions between cursor and startIdx.
-    if (startIdx > cursor) {
-      // Words between cursor and startIdx were skipped (omissions) — mark as revealed
-      for (let i = cursor; i < startIdx && i < entries.length; i++) {
-        details.push(`  [${i}] ⊘ "${entries[i].textNormalized}" — skipped (before spoken section)`);
-        batch.set(entries[i].key, 'revealed');
-      }
-      newCursor = startIdx;
-    } else if (startIdx < cursor) {
-      // Azure matched earlier words — this shouldn't happen normally.
-      // Skip Azure words before our cursor position.
-      startIdx = cursor;
+    // If last spoken word is before our cursor, nothing new for us
+    if (lastSpokenIdx < cursor) {
+      addLog(`⚠️ PA spoken words end at idx ${lastSpokenIdx}, cursor at ${cursor} — ignoring`);
+      return;
     }
 
-    // Process spoken words from startIdx
-    for (let i = startIdx; i < pronunciationWords.length; i++) {
+    // Process from cursor to lastSpokenIdx
+    // Start at max(cursor, 0) in the Azure array
+    const processFrom = cursor;
+    for (let i = processFrom; i < pronunciationWords.length && i <= lastSpokenIdx; i++) {
       const pw = pronunciationWords[i];
       if (newCursor >= entries.length) break;
 
-      // Stop at the first word with no audio duration — everything after is unspoken
-      if (pw.duration === 0 && pw.errorType !== 'Insertion') {
-        details.push(`  [${newCursor}] ⏹ "${pw.word}" dur=0 — unspoken, stopping`);
-        break;
-      }
-
       if (pw.errorType === 'Insertion') {
         details.push(`  [+] "${pw.word}" — insertion (extra word, skipped)`);
+        continue;
+      }
+
+      // Within the spoken section, duration=0 means this word was skipped (omission)
+      if (pw.duration === 0) {
+        details.push(`  [${newCursor}] ⊘ "${pw.word}" dur=0 — omission within spoken section`);
+        batch.set(entries[newCursor].key, 'revealed');
+        newCursor++;
         continue;
       }
 
