@@ -5,7 +5,7 @@ import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import { AiChat } from './AiChat';
 
-type Tab = 'verses' | 'bookmarks' | 'ai';
+type Tab = 'verses' | 'bookmarks' | 'ai' | 'logs';
 
 interface RightPanelProps {
   verses: PageVerse[];
@@ -35,6 +35,9 @@ interface RightPanelProps {
   onTabShown?: () => void;
   aiTier?: string;
   inline?: boolean;
+  /** PA detection logs (only shown when showBetaFeatures is true) */
+  reciteLogs?: string[];
+  showBetaFeatures?: boolean;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -51,6 +54,43 @@ type ResourceSelection = { kind: 'translation'; id: number } | { kind: 'tafsir';
 function parseResourceKey(key: string): ResourceSelection {
   const [kind, idStr] = key.split(':');
   return { kind: kind as 'translation' | 'tafsir', id: Number(idStr) };
+}
+
+/** Real-time PA detection logs viewer */
+function ReciteLogsView({ logs }: { logs: string[] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [logs]);
+
+  return (
+    <div ref={containerRef} className="h-full overflow-y-auto p-3 font-mono text-[11px] leading-relaxed">
+      {logs.length === 0 ? (
+        <p className="text-gray-400 dark:text-gray-500 text-center mt-8">
+          Start reciting to see PA detection logs here.
+        </p>
+      ) : (
+        logs.map((line, i) => (
+          <div
+            key={i}
+            className={[
+              'py-0.5 border-b border-gray-100 dark:border-stone-700/50',
+              line.includes('❌') ? 'text-red-500' :
+              line.includes('🎯') || line.includes('✓') ? 'text-emerald-600 dark:text-emerald-400' :
+              line.includes('⚠') ? 'text-amber-600 dark:text-amber-400' :
+              line.includes('🔍') ? 'text-blue-500 dark:text-blue-400' :
+              'text-gray-600 dark:text-gray-300',
+            ].join(' ')}
+          >
+            {line}
+          </div>
+        ))
+      )}
+    </div>
+  );
 }
 
 export function RightPanel({
@@ -81,6 +121,8 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
+  reciteLogs = [],
+  showBetaFeatures = false,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -380,6 +422,19 @@ export function RightPanel({
           >
             <span className="text-emerald-500">✦</span> AI
           </button>
+          {showBetaFeatures && (
+            <button
+              onClick={() => setTab('logs')}
+              className={[
+                'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                tab === 'logs'
+                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400',
+              ].join(' ')}
+            >
+              🔍 Logs
+            </button>
+          )}
         </div>
 
         {/* Quick navigation: Surah + Verse */}
@@ -541,7 +596,9 @@ export function RightPanel({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {tab === 'ai' ? (
+          {tab === 'logs' ? (
+            <ReciteLogsView logs={reciteLogs} />
+          ) : tab === 'ai' ? (
             (() => {
               const vk = (selectedVerseKey ?? activeVerseKey) || undefined;
               const surahNum = vk ? Number(vk.split(':')[0]) : verses.length > 0 ? Number(verses[0].verseKey.split(':')[0]) : undefined;
