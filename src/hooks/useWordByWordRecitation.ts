@@ -420,7 +420,7 @@ export function useWordByWordRecitation({
       const symbol = matched ? '✓' : '✗';
       const reason = matched
         ? `acc=${pw.accuracyScore} ≥ ${PA_THRESHOLD} → MATCH`
-        : `acc=${pw.accuracyScore} < ${PA_THRESHOLD} → below threshold`;
+        : `acc=${pw.accuracyScore} < ${PA_THRESHOLD} → below threshold, STOP`;
       details.push(`  [${newCursor}] ${symbol} "${pw.word}" vs "${expected}" | ${reason} | err=${pw.errorType}`);
 
       if (matched) {
@@ -428,8 +428,9 @@ export function useWordByWordRecitation({
         lastCorrectIdx = newCursor;
         newCursor++;
       } else {
-        batch.set(entries[newCursor].key, 'revealed');
-        newCursor++;
+        // Below threshold or mispronunciation — blink the word and stop advancing
+        batch.set(entries[newCursor].key, 'stuck');
+        break;
       }
     }
 
