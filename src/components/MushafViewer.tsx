@@ -375,7 +375,7 @@ export function MushafViewer({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none' : ''}`}
+      className={`flex flex-col items-center h-full relative bg-stone-100 dark:bg-stone-900 ${zoom > 1 ? 'touch-none overflow-visible z-10' : ''}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onClick={handleClickNav}
@@ -431,7 +431,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden relative">
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex items-center justify-center w-full relative ${zoom > 1 ? 'overflow-visible' : 'overflow-hidden'}`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && currentPage < TOTAL_PAGES && (
           <div
@@ -457,7 +457,7 @@ export function MushafViewer({
           className="h-full w-full md:w-auto md:[aspect-ratio:3/5]"
           style={{
             flexShrink: 0,
-            overflow: 'hidden',
+            overflow: zoom > 1 ? 'visible' : 'hidden',
             minWidth: 0,
             animation: pageTransition !== 'none' ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
