@@ -114,9 +114,8 @@ export function ReciteFab({
     }
   }, []);
 
-  // Determine if FAB should always be visible (active state)
-  const alwaysVisible = audioPlaying || reciting;
-  const isVisible = visible || alwaysVisible;
+  // FAB visibility follows the same auto-hide as labels
+  const isVisible = visible;
 
   return (
     <div className={[

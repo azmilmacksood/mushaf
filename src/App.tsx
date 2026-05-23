@@ -158,6 +158,12 @@ function App() {
   const wordByWord = useWordByWordRecitation({
     words: pageWords,
     onPageComplete: handlePageEnd,
+    onNavigateToVerse: useCallback((verseKey: string) => {
+      fetchVersePageNumber(verseKey).then(page => {
+        setSelectedVerseKey(verseKey);
+        setCurrentPage(page);
+      });
+    }, []),
   });
 
   wordByWordRef.current = wordByWord;

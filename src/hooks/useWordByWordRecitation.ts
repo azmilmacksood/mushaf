@@ -14,6 +14,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { AzureSpeechClient, type SpeechResult, type PronunciationWordResult } from '../api/azureSpeech';
+import { searchQuran } from '../api/quran';
 
 export type WordState = 'upcoming' | 'current' | 'correct' | 'revealed' | 'stuck';
 
@@ -40,6 +41,7 @@ interface WordEntry {
 interface UseWordByWordOptions {
   words: Array<{ verseKey: string; position: number; textUthmani: string }>;
   onPageComplete?: () => void;
+  onNavigateToVerse?: (verseKey: string) => void;
   threshold?: number;
 }
 
@@ -237,6 +239,7 @@ export function getWordStateKey(verseKey: string, position: number): string {
 export function useWordByWordRecitation({
   words,
   onPageComplete,
+  onNavigateToVerse,
   threshold = DEFAULT_THRESHOLD,
 }: UseWordByWordOptions): WordByWordState {
   const [active, setActive] = useState(false);
@@ -249,7 +252,7 @@ export function useWordByWordRecitation({
   const confirmedCursorRef = useRef(0);  // committed position (only finals advance)
   const tentativeCursorRef = useRef(0);  // display position (interims can advance)
   const wordEntriesRef = useRef<WordEntry[]>([]);
-  const clientRef = useRef<AzureSpeechClient | DeviceSpeechClient | null>(null);
+  const clientRef = useRef<AzureSpeechClient | null>(null);
   const activeRef = useRef(false);
   const lastSequenceRef = useRef(0);     // serialization: discard stale results
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -258,6 +261,8 @@ export function useWordByWordRecitation({
   const processingRef = useRef(false);   // serialization lock
   const consecutiveMissesRef = useRef(0); // for recovery re-anchoring
   const pageTransitionRef = useRef(false); // soft re-anchor after page change
+  const unmatchedFinalsRef = useRef(0); // finals that couldn't anchor on this page
+  const searchingRef = useRef(false); // prevent duplicate searches
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -461,6 +466,8 @@ export function useWordByWordRecitation({
         if (!firstMatchDoneRef.current) {
           firstMatchDoneRef.current = true;
           pageTransitionRef.current = false;
+          unmatchedFinalsRef.current = 0;
+          searchingRef.current = false;
         }
         processPronunciationResult(result.pronunciationWords);
         return;
@@ -528,7 +535,38 @@ export function useWordByWordRecitation({
           }
         }
 
-        if (bestPos < 0) return;
+        if (bestPos < 0) {
+          // Track unmatched final results during anchoring
+          if (isFinal && !firstMatchDoneRef.current && spokenWordsLoose.length >= 2) {
+            unmatchedFinalsRef.current++;
+            addLog(`  ⚠️ No match on page (attempt ${unmatchedFinalsRef.current})`);
+
+            // After 2 unmatched finals with sufficient words, search the Quran
+            if (unmatchedFinalsRef.current >= 2 && !searchingRef.current && onNavigateToVerse) {
+              searchingRef.current = true;
+              setStatusMessage('Searching Quran…');
+              addLog(`🔍 Searching Quran for: "${text}"`);
+
+              searchQuran(text).then(({ results, totalResults }) => {
+                if (!activeRef.current) return; // stopped while searching
+                if (totalResults > 0 && results.length > 0) {
+                  const match = results[0];
+                  addLog(`🎯 Found: ${match.verseKey} — navigating`);
+                  setStatusMessage(`Found ${match.verseKey} — navigating…`);
+                  onNavigateToVerse(match.verseKey);
+                } else {
+                  addLog('❌ No matching verse found in Quran');
+                  setStatusMessage('No match found — try again');
+                  searchingRef.current = false;
+                }
+              }).catch((err) => {
+                addLog(`❌ Search error: ${err.message}`);
+                searchingRef.current = false;
+              });
+            }
+          }
+          return;
+        }
 
         addLog(`  🎯 ${isPageTransition ? 'Re-anchored' : 'Anchored'} at position ${bestPos}`);
         pageTransitionRef.current = false;
@@ -552,6 +590,8 @@ export function useWordByWordRecitation({
         tentativeCursorRef.current = newCursor;
         firstMatchDoneRef.current = true;
         consecutiveMissesRef.current = 0;
+        unmatchedFinalsRef.current = 0;
+        searchingRef.current = false;
 
         if (newCursor < entries.length) {
           setCurrentWordKey(entries[newCursor].key);
@@ -693,7 +733,7 @@ export function useWordByWordRecitation({
     } finally {
       processingRef.current = false;
     }
-  }, [threshold, alignWindow, onPageComplete, addLog, processPronunciationResult]);
+  }, [threshold, alignWindow, onPageComplete, onNavigateToVerse, addLog, processPronunciationResult]);
 
   // ─── Timer Management ────────────────────────────────────────────────────
 
@@ -785,6 +825,8 @@ export function useWordByWordRecitation({
     processingRef.current = false;
     consecutiveMissesRef.current = 0;
     pageTransitionRef.current = false;
+    unmatchedFinalsRef.current = 0;
+    searchingRef.current = false;
     if (stuckTimerRef.current) {
       clearTimeout(stuckTimerRef.current);
       stuckTimerRef.current = null;
@@ -873,6 +915,8 @@ export function useWordByWordRecitation({
       confirmedCursorRef.current = 0;
       tentativeCursorRef.current = 0;
       consecutiveMissesRef.current = 0;
+      unmatchedFinalsRef.current = 0;
+      searchingRef.current = false;
       // Fix #3: Enable soft re-anchor for first results on new page
       pageTransitionRef.current = true;
       const entries = wordEntriesRef.current;
