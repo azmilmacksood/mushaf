@@ -50,7 +50,7 @@ export function ReciteFab({
   const handleTouchStart = useCallback(() => {
     lastTouchTime.current = Date.now();
     didLongPress.current = false;
-    if (!canRecite) return;
+    if (!canRecite || reciting) return;
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       setMode(prev => {
@@ -59,7 +59,7 @@ export function ReciteFab({
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite]);
+  }, [canRecite, reciting]);
 
   const handleTouchEnd = useCallback(() => {
     lastTouchTime.current = Date.now();
@@ -82,7 +82,7 @@ export function ReciteFab({
     // Skip synthetic mouse events from touch
     if (Date.now() - lastTouchTime.current < 500) return;
     didLongPress.current = false;
-    if (!canRecite) return;
+    if (!canRecite || reciting) return;
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       setMode(prev => {
@@ -91,7 +91,7 @@ export function ReciteFab({
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite]);
+  }, [canRecite, reciting]);
 
   const handleMouseUp = useCallback(() => {
     if (Date.now() - lastTouchTime.current < 500) return;

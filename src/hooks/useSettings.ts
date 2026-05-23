@@ -9,7 +9,7 @@ export interface AppSettings {
   aiTier: AiTier;
   swipeDirection: SwipeDirection;
   reciteHideVerses: boolean;
-  experimentalFeatures: boolean;
+  showDiagnostics: boolean;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   aiTier: 'quick',
   swipeDirection: 'horizontal',
   reciteHideVerses: true,
-  experimentalFeatures: false,
+  showDiagnostics: false,
 };
 
 export const POPULAR_RECITERS = [

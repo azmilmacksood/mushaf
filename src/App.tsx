@@ -331,8 +331,8 @@ function App() {
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onPlay={handleFabPlay}
             onPause={handleFabPause}
-            onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
-            onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
+            onReciteStart={handleFabReciteStart}
+            onReciteStop={handleFabReciteStop}
             onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>
@@ -393,8 +393,8 @@ function App() {
             onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
             onPlay={handleFabPlay}
             onPause={handleFabPause}
-            onReciteStart={settings.experimentalFeatures ? handleFabReciteStart : undefined}
-            onReciteStop={settings.experimentalFeatures ? handleFabReciteStop : undefined}
+            onReciteStart={handleFabReciteStart}
+            onReciteStop={handleFabReciteStop}
             onRevealNextWord={wordByWord.revealNextWord}
           />
         </main>
@@ -429,7 +429,7 @@ function App() {
           aiTier={settings.aiTier}
           inline={panelInline}
           reciteLogs={wordByWord.logs}
-          showBetaFeatures={settings.experimentalFeatures}
+          showBetaFeatures={settings.showDiagnostics}
         />
       </div>
 
