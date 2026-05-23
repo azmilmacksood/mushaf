@@ -384,7 +384,7 @@ export function useWordByWordRecitation({
     const batch = new Map<string, WordState>();
     let newCursor = cursor;
     let lastCorrectIdx = -1;
-    const PA_THRESHOLD = 50;
+    const PA_THRESHOLD = 80;
 
     // Pronunciation Assessment returns words aligned to our reference text.
     // Words with errorType 'None' and high accuracy are correct.
