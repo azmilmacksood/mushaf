@@ -135,7 +135,10 @@ function App() {
   const verseNotes = useVerseNotes();
 
   // Chapter-level audio with word timing
-  const chapterNumber = activeSurah?.number ?? null;
+  // Derive from selected verse (handles pages with multiple surahs), fallback to activeSurah
+  const chapterNumber = selectedVerseKey
+    ? parseInt(selectedVerseKey.split(':')[0])
+    : (activeSurah?.number ?? null);
   // Auto-advance page and sync selected verse when verse changes during playback
   const handleVerseChange = useCallback((verseKey: string) => {
     setSelectedVerseKey(verseKey);
