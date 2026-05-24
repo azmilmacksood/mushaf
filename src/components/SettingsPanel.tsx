@@ -41,88 +41,68 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
         </div>
 
         <div className="px-5 py-4 space-y-6">
-          {/* Reciter selection */}
+
+          {/* ─── Listen ─── */}
           <section>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Reciter
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
+              Listen
             </label>
-            <select
-              value={settings.reciterId}
-              onChange={e => {
-                const id = Number(e.target.value);
-                const reciter = POPULAR_RECITERS.find(r => r.id === id);
-                onUpdate({ reciterId: id, reciterName: reciter?.name ?? '' });
-              }}
-              className="w-full rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 py-2.5 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              {POPULAR_RECITERS.map(r => (
-                <option key={r.id} value={r.id}>{r.name}</option>
-              ))}
-            </select>
-          </section>
-
-          {/* Word-by-Word Tooltip */}
-          <section>
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Word-by-Word Tooltip
-                </label>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                  Show English meaning above the active word during playback
-                </p>
-              </div>
-              <button
-                onClick={() => onUpdate({ showWordTooltip: !settings.showWordTooltip })}
-                className={[
-                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                  settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                ].join(' ')}
-              >
-                <span
-                  className={[
-                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                    settings.showWordTooltip ? 'translate-x-6' : 'translate-x-1',
-                  ].join(' ')}
-                />
-              </button>
-            </div>
-          </section>
-
-          {/* Recitation Settings */}
-          <section>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-              Recitation
-            </label>
-
             <div className="space-y-4">
-              {/* Hide Verses */}
+              {/* Reciter */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Reciter
+                </label>
+                <select
+                  value={settings.reciterId}
+                  onChange={e => {
+                    const id = Number(e.target.value);
+                    const reciter = POPULAR_RECITERS.find(r => r.id === id);
+                    onUpdate({ reciterId: id, reciterName: reciter?.name ?? '' });
+                  }}
+                  className="w-full rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 py-2.5 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  {POPULAR_RECITERS.map(r => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Word-by-Word Tooltip */}
               <div className="flex items-center justify-between">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Hide Verses in Recite Mode
+                    Word-by-Word Tooltip
                   </label>
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Default visibility when entering recite mode. Double-tap toggles during recitation.
+                    Show English meaning above the active word during playback
                   </p>
                 </div>
                 <button
-                  onClick={() => onUpdate({ reciteHideVersesDefault: !settings.reciteHideVersesDefault })}
+                  onClick={() => onUpdate({ showWordTooltip: !settings.showWordTooltip })}
                   className={[
                     'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.reciteHideVersesDefault ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                    settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
                   ].join(' ')}
                 >
                   <span
                     className={[
                       'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                      settings.reciteHideVersesDefault ? 'translate-x-6' : 'translate-x-1',
+                      settings.showWordTooltip ? 'translate-x-6' : 'translate-x-1',
                     ].join(' ')}
                   />
                 </button>
               </div>
+            </div>
+          </section>
 
-              {/* Recitation Accuracy */}
+          {/* ─── Recite ─── */}
+          <section>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
+              Recite
+            </label>
+            <div className="space-y-4">
+              {/* Accuracy Threshold */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Accuracy Threshold
@@ -178,6 +158,40 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 </button>
               </div>
 
+              {/* Hide Verses */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Hide Verses in Recite Mode
+                  </label>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                    Default visibility when entering recite mode. Double-tap toggles during recitation.
+                  </p>
+                </div>
+                <button
+                  onClick={() => onUpdate({ reciteHideVersesDefault: !settings.reciteHideVersesDefault })}
+                  className={[
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                    settings.reciteHideVersesDefault ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                  ].join(' ')}
+                >
+                  <span
+                    className={[
+                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                      settings.reciteHideVersesDefault ? 'translate-x-6' : 'translate-x-1',
+                    ].join(' ')}
+                  />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* ─── Study ─── */}
+          <section>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
+              Study
+            </label>
+            <div className="space-y-4">
               {/* AI Mode */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -208,7 +222,15 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   {AI_TIER_INFO[settings.aiTier].description}
                 </p>
               </div>
+            </div>
+          </section>
 
+          {/* ─── Advanced ─── */}
+          <section>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
+              Advanced
+            </label>
+            <div className="space-y-4">
               {/* Page Swipe Direction */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
