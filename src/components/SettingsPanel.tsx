@@ -44,9 +44,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Listen ─── */}
           <section>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
-              Listen
-            </label>
             <div className="space-y-4">
               {/* Reciter */}
               <div>
@@ -98,9 +95,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Recite ─── */}
           <section>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
-              Recite
-            </label>
             <div className="space-y-4">
               {/* Accuracy Threshold */}
               <div>
@@ -188,9 +182,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Study ─── */}
           <section>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
-              Study
-            </label>
             <div className="space-y-4">
               {/* AI Mode */}
               <div>
@@ -227,9 +218,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Advanced ─── */}
           <section>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3">
-              Advanced
-            </label>
             <div className="space-y-4">
               {/* Page Swipe Direction */}
               <div>
