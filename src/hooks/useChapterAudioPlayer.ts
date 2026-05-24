@@ -14,6 +14,7 @@ export function useChapterAudioPlayer(
   chapterNumber: number | null,
   reciterId: number,
   onVerseChange?: (verseKey: string) => void,
+  onChapterEnd?: () => void,
 ) {
   const [status, setStatus] = useState<ChapterAudioStatus>('idle');
   const [chapterAudio, setChapterAudio] = useState<ChapterAudioData | null>(null);
@@ -21,8 +22,10 @@ export function useChapterAudioPlayer(
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const chapterRef = useRef<number | null>(null);
   const onVerseChangeRef = useRef(onVerseChange);
+  const onChapterEndRef = useRef(onChapterEnd);
 
   useEffect(() => { onVerseChangeRef.current = onVerseChange; }, [onVerseChange]);
+  useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
 
   const { activeWord, activeVerseKey, reset: resetHighlight } = useWordHighlight(
     audioElement,
@@ -93,6 +96,7 @@ export function useChapterAudioPlayer(
 
     audio.addEventListener('ended', () => {
       cleanup();
+      onChapterEndRef.current?.();
     }, { once: true });
 
     audio.addEventListener('error', () => cleanup(), { once: true });
