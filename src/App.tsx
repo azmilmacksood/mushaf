@@ -89,8 +89,8 @@ function App() {
   const wordByWordRef = useRef<any>(null);
 
   const selectVerse = useCallback((key: string | null) => {
-    // During recitation or when verses hidden, ignore taps
-    if (wordByWordRef.current?.active || versesHiddenRef.current) return;
+    // During recitation, verses hidden, or audio playing, ignore taps
+    if (wordByWordRef.current?.active || versesHiddenRef.current || chapterAudioPlayingRef.current) return;
     if (selectedVerseTimer.current) clearTimeout(selectedVerseTimer.current);
     setSelectedVerseKey(key);
     setVerseGlowActive(!!key);
