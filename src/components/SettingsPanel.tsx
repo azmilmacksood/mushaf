@@ -61,6 +61,34 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </select>
           </section>
 
+          {/* Word-by-Word Tooltip */}
+          <section>
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Word-by-Word Tooltip
+                </label>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  Show English meaning above the active word during playback
+                </p>
+              </div>
+              <button
+                onClick={() => onUpdate({ showWordTooltip: !settings.showWordTooltip })}
+                className={[
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                  settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    settings.showWordTooltip ? 'translate-x-6' : 'translate-x-1',
+                  ].join(' ')}
+                />
+              </button>
+            </div>
+          </section>
+
           {/* Swipe direction */}
           <section>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -205,32 +233,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     className={[
                       'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
                       settings.showAccuracyColors ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
-                </button>
-              </div>
-
-              {/* Word-by-Word Tooltip */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Word-by-Word Tooltip
-                  </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Show English meaning above the active word during playback
-                  </p>
-                </div>
-                <button
-                  onClick={() => onUpdate({ showWordTooltip: !settings.showWordTooltip })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
-                >
-                  <span
-                    className={[
-                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                      settings.showWordTooltip ? 'translate-x-6' : 'translate-x-1',
                     ].join(' ')}
                   />
                 </button>
