@@ -57,7 +57,8 @@ export function useChapterAudioPlayer(
       .catch(() => { /* ignore abort errors */ });
 
     return () => ctrl.abort();
-  }, [chapterNumber, reciterId, chapterAudio]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapterNumber, reciterId]);
 
   const cleanup = useCallback(() => {
     if (audioRef.current) {
