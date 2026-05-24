@@ -415,6 +415,7 @@ export function useWordByWordRecitation({
             // Mark skipped entries as revealed (user said them but API didn't capture)
             for (let s = 0; s < skip; s++) {
               batch.set(entries[cursor + s].key, 'revealed');
+              scores.set(entries[cursor + s].key, 1.0);
             }
             batch.set(ahead.key, 'correct');
             scores.set(ahead.key, aheadSim);
@@ -544,9 +545,10 @@ export function useWordByWordRecitation({
         addLog(`  🎯 Anchored at position ${bestPos}`);
         const { newCursor, batch, scores: batchScores } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal);
 
-        // Reveal everything before anchor
+        // Reveal everything before anchor (assumed correct)
         for (let j = 0; j < bestPos; j++) {
           batch.set(entries[j].key, 'revealed');
+          if (!batchScores.has(entries[j].key)) batchScores.set(entries[j].key, 1.0);
         }
 
         // Enforce single green word
@@ -713,6 +715,7 @@ export function useWordByWordRecitation({
 
             for (let j = confirmedCursorRef.current; j < recoveryPos; j++) {
               recBatch.set(entries[j].key, 'revealed');
+              if (!recScores.has(entries[j].key)) recScores.set(entries[j].key, 1.0);
             }
 
             let lastCorrectKey: string | null = null;
