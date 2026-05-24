@@ -183,9 +183,8 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '4px 12px',
+        padding: '4px 4px 4px 0',
         boxSizing: 'border-box',
-        overflowX: 'clip',
         overflowY: 'hidden',
         containerType: 'size' as unknown as string,
       } as React.CSSProperties}
