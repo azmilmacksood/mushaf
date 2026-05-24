@@ -78,7 +78,7 @@ const MUQATTAAT: Record<string, string[]> = {
   'المص': ['الف لام ميم صاد', 'اليف لام ميم صاد', 'ألف لام ميم صاد', 'المص'],
   'الر': ['الف لام را', 'الف لام رع', 'الف لام راء', 'اليف لام را', 'ألف لام را', 'ألف لام راء', 'الر'],
   'المر': ['الف لام ميم را', 'الف لام ميم راء', 'اليف لام ميم را', 'ألف لام ميم را', 'المر'],
-  'كهيعص': ['كاف ها يا عين صاد', 'كاف هاء يا عين صاد', 'كاف هاء ياء عين صاد', 'كاف هايا عين صاد', 'كهيعص'],
+  'كهيعص': ['كاف ها يا عين صاد', 'كاف هاء يا عين صاد', 'كاف هاء ياء عين صاد', 'كاف هايا عين صاد', 'كافه يا عين صاد', 'كافه يا عين', 'كاف ها يا عين', 'كاف هاء ياء عين', 'كهيعص'],
   'طه': ['طا ها', 'طا هاء', 'طاء هاء', 'طاها', 'طه'],
   'طسم': ['طا سين ميم', 'طاء سين ميم', 'طسم'],
   'طس': ['طا سين', 'طاء سين', 'طاسين', 'طس'],
@@ -447,8 +447,23 @@ export function useWordByWordRecitation({
       if (!firstMatchDoneRef.current) {
         let bestPos = -1;
 
+        // Check if page has muqattaat entries (for delayed navigation)
+        const pageHasMuqattaat = entries.some(e => MUQATTAAT[e.textNormalized] || MUQATTAAT[e.textNormalizedStrict]);
+
+        // Try muqattaat anchoring first — spoken words may all belong to a single muqattaat entry
+        if (bestPos < 0) {
+          for (let i = 0; i < entries.length; i++) {
+            const muqConsumed = checkMuqattaat(spokenWordsLoose, 0, entries[i], addLog);
+            if (muqConsumed > 0) {
+              bestPos = i;
+              addLog(`  🎯 Muqattaat anchor at position ${i} (consumed ${muqConsumed} spoken words)`);
+              break;
+            }
+          }
+        }
+
         // 3-word anchor
-        if (spokenWordsLoose.length >= 3) {
+        if (bestPos < 0 && spokenWordsLoose.length >= 3) {
           for (let i = 0; i < entries.length - 2; i++) {
             const s1 = computeTieredSimilarity(spokenWordsStrict[0], spokenWordsLoose[0], entries[i]);
             const s2 = computeTieredSimilarity(spokenWordsStrict[1], spokenWordsLoose[1], entries[i + 1]);
@@ -480,9 +495,17 @@ export function useWordByWordRecitation({
             unmatchedFinalsRef.current++;
             addLog(`  ⚠️ No match on page (attempt ${unmatchedFinalsRef.current})`);
 
-            // Search Quran immediately if 3+ words spoken, or after 2 attempts with 2+ words
+            // Be much more patient on pages with muqattaat — require more attempts
+            const muqattatAttemptThreshold = pageHasMuqattaat ? 5 : 2;
+            const muqattatWordThreshold = pageHasMuqattaat ? 5 : 3;
+
+            // Search Quran after thresholds
             const shouldSearch = !searchingRef.current && onNavigateToVerse &&
-              (spokenWordsLoose.length >= 3 || unmatchedFinalsRef.current >= 2);
+              (spokenWordsLoose.length >= muqattatWordThreshold || unmatchedFinalsRef.current >= muqattatAttemptThreshold);
+
+            if (pageHasMuqattaat && unmatchedFinalsRef.current < muqattatAttemptThreshold) {
+              addLog(`  ⏳ Page has muqattaat — waiting (${unmatchedFinalsRef.current}/${muqattatAttemptThreshold} attempts before search)`);
+            }
 
             if (shouldSearch) {
               searchingRef.current = true;
