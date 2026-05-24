@@ -139,7 +139,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     Hide Verses in Recite Mode
                   </label>
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Default visibility when entering recite mode. Double-tap toggles during recitation.
+                    Double-tap toggles during recitation.
                   </p>
                 </div>
                 <button

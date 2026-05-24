@@ -314,7 +314,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels, reciting, onRevealNextWord]);
+  }, [goPrev, goNext, swipeDirection, showLabels, reciting, reciteHideVerses, onRevealNextWord]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
