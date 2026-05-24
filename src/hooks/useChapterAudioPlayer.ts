@@ -49,9 +49,12 @@ export function useChapterAudioPlayer(
   }, [activeVerseKey]);
 
   // Update Media Session metadata (lock screen, CarPlay)
+  const prevMediaVerseRef = useRef<string | null>(null);
   useEffect(() => {
     if (!activeVerseKey || status !== 'playing') return;
     if (!('mediaSession' in navigator)) return;
+    if (prevMediaVerseRef.current === activeVerseKey) return;
+    prevMediaVerseRef.current = activeVerseKey;
 
     const [surah, verse] = activeVerseKey.split(':');
     const title = surahNameRef.current
@@ -67,6 +70,21 @@ export function useChapterAudioPlayer(
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
       ],
     });
+  }, [activeVerseKey, status]);
+
+  // Set Media Session action handlers and playback state
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+
+    if (status === 'playing') {
+      navigator.mediaSession.playbackState = 'playing';
+    } else if (status === 'paused') {
+      navigator.mediaSession.playbackState = 'paused';
+    } else {
+      navigator.mediaSession.playbackState = 'none';
+    }
+
+    if (status !== 'playing' && status !== 'paused') return;
 
     navigator.mediaSession.setActionHandler('play', () => {
       audioRef.current?.play();
@@ -78,7 +96,7 @@ export function useChapterAudioPlayer(
     });
     navigator.mediaSession.setActionHandler('nexttrack', null);
     navigator.mediaSession.setActionHandler('previoustrack', null);
-  }, [activeVerseKey, status]);
+  }, [status]);
 
   // Load chapter audio data when chapter or reciter changes
   useEffect(() => {
