@@ -199,6 +199,8 @@ function App() {
   // Verses stay hidden after recite mode stops — only revealed when audio plays
   const [versesHidden, setVersesHidden] = useState(false);
   const versesHiddenRef = useRef(false);
+  const chapterAudioPlayingRef = useRef(false);
+  useEffect(() => { chapterAudioPlayingRef.current = chapterAudio.status === 'playing' || chapterAudio.status === 'loading'; }, [chapterAudio.status]);
   useEffect(() => {
     if (wordByWord.active) { setVersesHidden(true); versesHiddenRef.current = true; }
   }, [wordByWord.active]);
@@ -241,7 +243,7 @@ function App() {
   }, [audio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
-    if (wordByWordRef.current?.active || versesHiddenRef.current) return;
+    if (wordByWordRef.current?.active || versesHiddenRef.current || chapterAudioPlayingRef.current) return;
     setSelectedVerseKey(verseKey);
     setRightPanelOpen(true);
   }, []);
