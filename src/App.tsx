@@ -275,8 +275,10 @@ function App() {
 
   const handleSelectPage= useCallback((page: number, verseKey?: string) => {
     audio.stop();
-    // Don't stop chapter audio on page change — it auto-advances pages via verse timing
-    setSelectedVerseKey(verseKey ?? null);
+    // Don't change selectedVerseKey during chapter audio playback — it drives chapterNumber
+    if (!chapterAudioPlayingRef.current) {
+      setSelectedVerseKey(verseKey ?? null);
+    }
     setCurrentPage(page);
     if (!verseKey) setRightPanelOpen(false);
   }, [audio]);
