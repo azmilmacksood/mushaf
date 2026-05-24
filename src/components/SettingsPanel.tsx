@@ -89,35 +89,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </div>
           </section>
 
-          {/* Swipe direction */}
-          <section>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Page Swipe Direction
-            </label>
-            <div className="flex gap-2">
-              {([
-                { value: 'horizontal' as SwipeDirection, label: 'Sideways' },
-                { value: 'vertical' as SwipeDirection, label: 'Up / Down' },
-              ]).map(opt => {
-                const selected = settings.swipeDirection === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => onUpdate({ swipeDirection: opt.value })}
-                    className={[
-                      'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
-                      selected
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                        : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
-                    ].join(' ')}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
           {/* AI Mode */}
           <section>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -236,6 +207,35 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     ].join(' ')}
                   />
                 </button>
+              </div>
+
+              {/* Page Swipe Direction */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Page Swipe Direction
+                </label>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'horizontal' as SwipeDirection, label: 'Sideways' },
+                    { value: 'vertical' as SwipeDirection, label: 'Up / Down' },
+                  ]).map(opt => {
+                    const selected = settings.swipeDirection === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onUpdate({ swipeDirection: opt.value })}
+                        className={[
+                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Show Diagnostics */}
