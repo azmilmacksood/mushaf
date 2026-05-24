@@ -126,32 +126,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 </p>
               </div>
 
-              {/* Accuracy Colors */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Accuracy Colors
-                  </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Color recited words by accuracy (red → green)
-                  </p>
-                </div>
-                <button
-                  onClick={() => onUpdate({ showAccuracyColors: !settings.showAccuracyColors })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showAccuracyColors ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
-                >
-                  <span
-                    className={[
-                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                      settings.showAccuracyColors ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
-                </button>
-              </div>
-
               {/* Hide Verses */}
               <div className="flex items-center justify-between">
                 <div>
@@ -246,6 +220,37 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     );
                   })}
                 </div>
+              </div>
+
+              {/* ─── Experimental Features ─── */}
+              <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mt-2">
+                Experimental Features
+              </label>
+
+              {/* Accuracy Colors */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Accuracy Colors
+                  </label>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                    Color recited words by accuracy (red → green)
+                  </p>
+                </div>
+                <button
+                  onClick={() => onUpdate({ showAccuracyColors: !settings.showAccuracyColors })}
+                  className={[
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                    settings.showAccuracyColors ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                  ].join(' ')}
+                >
+                  <span
+                    className={[
+                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                      settings.showAccuracyColors ? 'translate-x-6' : 'translate-x-1',
+                    ].join(' ')}
+                  />
+                </button>
               </div>
 
               {/* Show Diagnostics */}
