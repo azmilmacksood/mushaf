@@ -21,6 +21,7 @@ interface MushafViewerProps {
   reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
   getWordTranslation?: (verseKey: string, position: number) => string | undefined;
   isPwa?: boolean;
   /** Audio playback state */
@@ -53,6 +54,7 @@ export function MushafViewer({
   reciteHideVerses = false,
   getBookmarkColor,
   getWordHighlight,
+  getWordAccuracyColor,
   getWordTranslation,
   isPwa = false,
   audioPlaying = false,
@@ -487,6 +489,7 @@ export function MushafViewer({
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordAccuracyColor={getWordAccuracyColor}
             getWordTranslation={getWordTranslation}
             onVerseSelect={onVerseSelect}
             onVerseLongPress={onVerseLongPress}

@@ -263,6 +263,20 @@ function App() {
     return undefined;
   }, [wordByWord.active, wordByWord.wordStates, versesHidden, chapterAudio.activeWord, chapterAudio.status]);
 
+  // Score → HSL color: 0.55 (red) → 1.0 (green)
+  const getWordAccuracyColor = useCallback((verseKey: string, position: number): string | undefined => {
+    if (!settings.showAccuracyColors) return undefined;
+    if (!wordByWord.active && !versesHidden) return undefined;
+    const key = getWordStateKey(verseKey, position);
+    const score = wordByWord.wordScores.get(key);
+    if (score == null) return undefined;
+    // Map score 0.55–1.0 to hue 0 (red) → 120 (green)
+    const minScore = 0.55;
+    const t = Math.max(0, Math.min(1, (score - minScore) / (1.0 - minScore)));
+    const hue = t * 120;
+    return `hsl(${hue}, 80%, 45%)`;
+  }, [settings.showAccuracyColors, wordByWord.active, wordByWord.wordScores, versesHidden]);
+
   const getWordTranslation = useCallback((verseKey: string, position: number): string | undefined => {
     if (!settings.showWordTooltip) return undefined;
     // Only show tooltip for the currently playing word
@@ -443,6 +457,7 @@ function App() {
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordAccuracyColor={getWordAccuracyColor}
             getWordTranslation={getWordTranslation}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}
@@ -505,6 +520,7 @@ function App() {
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordAccuracyColor={getWordAccuracyColor}
             getWordTranslation={getWordTranslation}
             isPwa={isPwa}
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}

@@ -14,6 +14,7 @@ export interface AppSettings {
   recitationAccuracy: RecitationAccuracy;
   showDiagnostics: boolean;
   showWordTooltip: boolean;
+  showAccuracyColors: boolean;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -28,6 +29,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   recitationAccuracy: 'intermediate',
   showDiagnostics: false,
   showWordTooltip: true,
+  showAccuracyColors: false,
 };
 
 export const POPULAR_RECITERS = [

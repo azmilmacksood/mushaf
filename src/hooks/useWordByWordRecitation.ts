@@ -38,6 +38,7 @@ export interface WordByWordState {
   active: boolean;
   connecting: boolean;
   wordStates: Map<string, WordState>;
+  wordScores: Map<string, number>;
   currentWordKey: string | null;
   statusMessage: string;
   logs: string[];
@@ -275,6 +276,7 @@ export function useWordByWordRecitation({
   const [active, setActive] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [wordStates, setWordStates] = useState<Map<string, WordState>>(new Map());
+  const [wordScores, setWordScores] = useState<Map<string, number>>(new Map());
   const [currentWordKey, setCurrentWordKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [logs, setLogs] = useState<string[]>([]);
@@ -345,8 +347,9 @@ export function useWordByWordRecitation({
     entries: WordEntry[],
     startCursor: number,
     _isFinal: boolean,
-  ): { newCursor: number; batch: Map<string, WordState>; matched: boolean } => {
+  ): { newCursor: number; batch: Map<string, WordState>; scores: Map<string, number>; matched: boolean } => {
     const batch = new Map<string, WordState>();
+    const scores = new Map<string, number>();
     let cursor = startCursor;
     let matched = false;
 
@@ -362,6 +365,7 @@ export function useWordByWordRecitation({
       if (muqConsumed > 0) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
+        scores.set(expected.key, 1.0); // muqattaat = perfect
         cursor++;
         matched = true;
         i += muqConsumed - 1; // -1 because the for loop will i++
@@ -384,6 +388,8 @@ export function useWordByWordRecitation({
           if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
           batch.set(expected.key, 'correct');
           batch.set(entries[cursor + 1].key, 'correct');
+          scores.set(expected.key, combinedSim);
+          scores.set(entries[cursor + 1].key, combinedSim);
           cursor += 2;
           matched = true;
           continue;
@@ -393,6 +399,7 @@ export function useWordByWordRecitation({
       if (similarity >= dynThreshold) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
+        scores.set(expected.key, similarity);
         cursor++;
         matched = true;
       } else {
@@ -410,6 +417,7 @@ export function useWordByWordRecitation({
               batch.set(entries[cursor + s].key, 'revealed');
             }
             batch.set(ahead.key, 'correct');
+            scores.set(ahead.key, aheadSim);
             cursor += skip + 1;
             matched = true;
             skipFound = true;
@@ -420,7 +428,7 @@ export function useWordByWordRecitation({
       }
     }
 
-    return { newCursor: cursor, batch, matched };
+    return { newCursor: cursor, batch, scores, matched };
   }, [threshold, addLog]);
 
   // ─── Process Speech Result ───────────────────────────────────────────────
@@ -534,7 +542,7 @@ export function useWordByWordRecitation({
         }
 
         addLog(`  🎯 Anchored at position ${bestPos}`);
-        const { newCursor, batch } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal);
+        const { newCursor, batch, scores: batchScores } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal);
 
         // Reveal everything before anchor
         for (let j = 0; j < bestPos; j++) {
@@ -571,6 +579,9 @@ export function useWordByWordRecitation({
             next.set(lastCorrectKey, 'correct');
             return next;
           });
+        }
+        if (batchScores.size > 0) {
+          setWordScores(prev => { const next = new Map(prev); batchScores.forEach((v, k) => next.set(k, v)); return next; });
         }
 
         confirmedCursorRef.current = isFinal ? newCursor : bestPos;
@@ -610,7 +621,7 @@ export function useWordByWordRecitation({
       const spokenWindowLoose = spokenWordsLoose.slice(-windowSize);
       const spokenWindowStrict = spokenWordsStrict.slice(-windowSize);
 
-      const { newCursor, batch, matched } = alignWindow(
+      const { newCursor, batch, scores: batchScores2, matched } = alignWindow(
         spokenWindowLoose, spokenWindowStrict, entries, baseCursor, isFinal
       );
 
@@ -647,6 +658,9 @@ export function useWordByWordRecitation({
             next.set(lastCorrectKey, 'correct');
             return next;
           });
+        }
+        if (batchScores2.size > 0) {
+          setWordScores(prev => { const next = new Map(prev); batchScores2.forEach((v, k) => next.set(k, v)); return next; });
         }
 
         if (isFinal) {
@@ -693,7 +707,7 @@ export function useWordByWordRecitation({
             addLog(`  🔄 Recovery at position ${recoveryPos}`);
             consecutiveMissesRef.current = 0;
 
-            const { newCursor: recCursor, batch: recBatch } = alignWindow(
+            const { newCursor: recCursor, batch: recBatch, scores: recScores } = alignWindow(
               spokenWordsLoose, spokenWordsStrict, entries, recoveryPos, isFinal
             );
 
@@ -730,6 +744,9 @@ export function useWordByWordRecitation({
                 next.set(lastCorrectKey, 'correct');
                 return next;
               });
+            }
+            if (recScores.size > 0) {
+              setWordScores(prev => { const next = new Map(prev); recScores.forEach((v, k) => next.set(k, v)); return next; });
             }
 
             confirmedCursorRef.current = Math.max(confirmedCursorRef.current, recCursor);
@@ -922,6 +939,7 @@ export function useWordByWordRecitation({
       initialStates.set(e.key, i === 0 ? 'current' : 'upcoming');
     });
     setWordStates(initialStates);
+    setWordScores(new Map());
     setCurrentWordKey(entries[0].key);
     setStatusMessage('Connecting…');
 
@@ -1072,6 +1090,7 @@ export function useWordByWordRecitation({
     active,
     connecting,
     wordStates,
+    wordScores,
     currentWordKey,
     statusMessage,
     start,

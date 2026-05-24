@@ -71,6 +71,7 @@ interface MushafQcf4PageProps {
   reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
   getWordTranslation?: (verseKey: string, position: number) => string | undefined;
   onVerseSelect?: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -85,6 +86,7 @@ export function MushafQcf4Page({
   reciteHideVerses = true,
   getBookmarkColor,
   getWordHighlight,
+  getWordAccuracyColor,
   getWordTranslation,
   onVerseSelect,
   onVerseLongPress,
@@ -212,6 +214,7 @@ export function MushafQcf4Page({
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
+            getWordAccuracyColor={getWordAccuracyColor}
             getWordTranslation={getWordTranslation}
             onWordClick={handleWordClick}
             onWordLongPress={handleWordLongPress}
@@ -230,12 +233,13 @@ interface MushafLineProps {
   reciteHideVerses: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
   getWordTranslation?: (verseKey: string, position: number) => string | undefined;
   onWordClick: (verseKey: string | undefined) => void;
   onWordLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, getWordTranslation, onWordClick, onWordLongPress }: MushafLineProps) {
+function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, getWordAccuracyColor, getWordTranslation, onWordClick, onWordLongPress }: MushafLineProps) {
   return (
     <div
       className="mushaf-qcf4-line"
@@ -259,6 +263,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteH
           reciteHideVerses={reciteHideVerses}
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+          accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
           wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
           tooltipAlign={idx <= 1 ? 'right' : idx >= line.words.length - 2 ? 'left' : 'center'}
           onClick={onWordClick}
@@ -276,13 +281,14 @@ interface MushafWordProps {
   reciteHideVerses: boolean;
   bookmarkColor?: BookmarkColor;
   wordHighlight?: string;
+  accuracyColor?: string;
   wordTranslation?: string;
   tooltipAlign: 'left' | 'center' | 'right';
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, wordTranslation, tooltipAlign, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, tooltipAlign, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -422,7 +428,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
             : wordHighlight === 'correct' ? '#10b981'
             : wordHighlight === 'stuck' ? '#10b981'
             : wordHighlight === 'playing' ? '#10b981'
-            : wordHighlight === 'revealed' ? 'inherit'
+            : wordHighlight === 'revealed' ? (accuracyColor ?? 'inherit')
             : (!reciteHideVerses && isHighlighted) ? '#10b981'
             : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
             : undefined,
