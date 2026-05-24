@@ -45,8 +45,6 @@ export function useChapterAudioPlayer(
   // Load chapter audio data when chapter or reciter changes
   useEffect(() => {
     if (!chapterNumber) return;
-
-    // Skip if we already have data for this chapter
     if (chapterRef.current === chapterNumber && chapterAudio) return;
 
     chapterRef.current = chapterNumber;
@@ -71,32 +69,11 @@ export function useChapterAudioPlayer(
     setAudioElement(null);
     setStatus('idle');
     resetHighlight();
-    autoPlayVerseRef.current = null;
   }, [resetHighlight]);
 
-  // Pending auto-play: when set, play from this verse once chapter data loads
-  const autoPlayVerseRef = useRef<string | null>(null);
-
   const play = useCallback((fromVerseKey?: string) => {
-    if (!chapterAudio) {
-      // Data not loaded yet — queue for auto-play when it arrives
-      if (fromVerseKey) autoPlayVerseRef.current = fromVerseKey;
-      return;
-    }
+    if (!chapterAudio) return;
 
-    // If requesting a verse from a different chapter than loaded data, queue it
-    if (fromVerseKey) {
-      const requestedChapter = parseInt(fromVerseKey.split(':')[0]);
-      const dataChapter = chapterAudio.verseTimings.length > 0
-        ? parseInt(chapterAudio.verseTimings[0].verseKey.split(':')[0])
-        : null;
-      if (dataChapter !== null && requestedChapter !== dataChapter) {
-        autoPlayVerseRef.current = fromVerseKey;
-        return;
-      }
-    }
-
-    autoPlayVerseRef.current = null;
     cleanup();
     const audio = new Audio(chapterAudio.audioUrl);
     audioRef.current = audio;
@@ -132,18 +109,6 @@ export function useChapterAudioPlayer(
       audio.load();
     }
   }, [chapterAudio, cleanup]);
-
-  // Auto-play queued verse when chapter data arrives
-  useEffect(() => {
-    if (autoPlayVerseRef.current && chapterAudio) {
-      const verseKey = autoPlayVerseRef.current;
-      // Verify the data matches the requested chapter
-      const requestedChapter = parseInt(verseKey.split(':')[0]);
-      if (chapterNumber === requestedChapter) {
-        play(verseKey);
-      }
-    }
-  }, [chapterAudio, chapterNumber, play]);
 
   const playFromWord = useCallback((verseKey: string, wordPosition: number) => {
     if (!chapterAudio) return;
