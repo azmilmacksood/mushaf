@@ -6,7 +6,7 @@ import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
-import { useSettings } from './hooks/useSettings';
+import { useSettings, RECITATION_ACCURACY_PROFILES } from './hooks/useSettings';
 import { useWordByWordRecitation, getWordStateKey } from './hooks/useWordByWordRecitation';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
@@ -227,6 +227,7 @@ function App() {
         setCurrentPage(page);
       });
     }, []),
+    threshold: RECITATION_ACCURACY_PROFILES[settings.recitationAccuracy].threshold,
   });
 
   wordByWordRef.current = wordByWord;
@@ -237,12 +238,15 @@ function App() {
   const chapterAudioPlayingRef = useRef(false);
   useEffect(() => { chapterAudioPlayingRef.current = chapterAudio.status === 'playing' || chapterAudio.status === 'loading'; }, [chapterAudio.status]);
   useEffect(() => {
-    if (wordByWord.active) { setVersesHidden(true); versesHiddenRef.current = true; }
-  }, [wordByWord.active]);
+    if (wordByWord.active) {
+      setVersesHidden(settings.reciteHideVersesDefault);
+      versesHiddenRef.current = settings.reciteHideVersesDefault;
+    }
+  }, [wordByWord.active, settings.reciteHideVersesDefault]);
   useEffect(() => {
     if (audio.status === 'playing' || chapterAudio.status === 'playing') { setVersesHidden(false); versesHiddenRef.current = false; }
   }, [audio.status, chapterAudio.status]);
-  const reciteHideVerses = versesHidden || wordByWord.active;
+  const reciteHideVerses = versesHidden || (wordByWord.active && settings.reciteHideVersesDefault);
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
     // Recite mode highlighting takes priority

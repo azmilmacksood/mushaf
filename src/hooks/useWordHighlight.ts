@@ -83,8 +83,24 @@ export function useWordHighlight(
 
     rafRef.current = requestAnimationFrame(tick);
 
+    // Fallback: timeupdate fires even when page is hidden (lock screen)
+    const onTimeUpdate = () => {
+      if (document.visibilityState === 'visible') return; // RAF handles visible state
+      const currentTimeMs = audioElement.currentTime * 1000;
+      const word = findActiveWord(currentTimeMs);
+      if (word) {
+        setActiveWord((prev) => {
+          if (prev?.verseKey === word.verseKey && prev?.wordPosition === word.wordPosition) return prev;
+          return word;
+        });
+        setActiveVerseKey(word.verseKey);
+      }
+    };
+    audioElement.addEventListener('timeupdate', onTimeUpdate);
+
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      audioElement.removeEventListener('timeupdate', onTimeUpdate);
     };
   }, [audioElement, isPlaying, findActiveWord]);
 

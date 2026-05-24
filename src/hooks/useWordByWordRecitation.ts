@@ -157,32 +157,65 @@ function computeTieredSimilarity(spokenStrict: string, spokenLoose: string, entr
   return Math.max(strictSim, looseSim);
 }
 
-function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordEntry): number {
+function checkMuqattaat(spokenWords: string[], spokenIndex: number, entry: WordEntry, addLog?: (msg: string) => void): number {
   const muqForms = MUQATTAAT[entry.textNormalized] || MUQATTAAT[entry.textNormalizedStrict];
   if (!muqForms) return 0;
   
   const remaining = spokenWords.slice(spokenIndex);
+  const MUQATTAAT_THRESHOLD = 0.55; // Very lenient for disconnected letters
+
+  addLog?.(`[Muqattaat] Checking "${entry.textNormalized}" against spoken: [${remaining.slice(0, 6).join(', ')}]`);
+
   for (const form of muqForms) {
     const formWords = form.split(/\s+/);
     // Check if spoken words starting at spokenIndex match the muqattaat form (exact word count)
     if (formWords.length <= remaining.length) {
       const spokenSlice = remaining.slice(0, formWords.length).join(' ');
-      if (levenshteinSimilarity(spokenSlice, form) >= 0.70) return formWords.length;
+      const sim = levenshteinSimilarity(spokenSlice, form);
+      addLog?.(`[Muqattaat] form="${form}" spokenSlice="${spokenSlice}" sim=${sim.toFixed(2)}`);
+      if (sim >= MUQATTAAT_THRESHOLD) return formWords.length;
     }
     // Also check single spoken word against form (API might merge them)
     const singleWord = remaining[0];
-    if (singleWord && levenshteinSimilarity(singleWord, form) >= 0.70) return 1;
-    // Check if form matches the normalized entry directly (e.g., "صاد" spoken as "صاد")
-    if (singleWord && levenshteinSimilarity(singleWord, entry.textNormalized) >= 0.70) return 1;
+    if (singleWord) {
+      const sim1 = levenshteinSimilarity(singleWord, form);
+      if (sim1 >= MUQATTAAT_THRESHOLD) {
+        addLog?.(`[Muqattaat] single match: "${singleWord}" vs form="${form}" sim=${sim1.toFixed(2)}`);
+        return 1;
+      }
+      // Check if form matches the normalized entry directly
+      const sim2 = levenshteinSimilarity(singleWord, entry.textNormalized);
+      if (sim2 >= MUQATTAAT_THRESHOLD) {
+        addLog?.(`[Muqattaat] direct match: "${singleWord}" vs "${entry.textNormalized}" sim=${sim2.toFixed(2)}`);
+        return 1;
+      }
+    }
   }
   // Flexible join: compare all remaining spoken words joined vs each form
   // Handles cases where Safari merges/splits differently (e.g., "هايا" for "ها يا")
   if (remaining.length >= 2) {
-    const joined = remaining.join(' ');
-    for (const form of muqForms) {
-      if (levenshteinSimilarity(joined, form) >= 0.70) return remaining.length;
+    for (let len = Math.min(remaining.length, 6); len >= 2; len--) {
+      const joined = remaining.slice(0, len).join(' ');
+      for (const form of muqForms) {
+        const sim = levenshteinSimilarity(joined, form);
+        if (sim >= MUQATTAAT_THRESHOLD) {
+          addLog?.(`[Muqattaat] joined match: "${joined}" vs form="${form}" sim=${sim.toFixed(2)} consumed=${len}`);
+          return len;
+        }
+      }
+      // Also try without spaces (speech API may join)
+      const joinedNoSpace = remaining.slice(0, len).join('');
+      for (const form of muqForms) {
+        const formNoSpace = form.replace(/\s+/g, '');
+        const sim = levenshteinSimilarity(joinedNoSpace, formNoSpace);
+        if (sim >= MUQATTAAT_THRESHOLD) {
+          addLog?.(`[Muqattaat] joinedNoSpace match: "${joinedNoSpace}" vs "${formNoSpace}" sim=${sim.toFixed(2)} consumed=${len}`);
+          return len;
+        }
+      }
     }
   }
+  addLog?.(`[Muqattaat] No match found for "${entry.textNormalized}"`);
   return 0;
 }
 
@@ -325,7 +358,7 @@ export function useWordByWordRecitation({
       const dynThreshold = getThreshold(expected.textNormalized, threshold);
 
       // Check muqattaat first
-      const muqConsumed = checkMuqattaat(spokenWords, i, expected);
+      const muqConsumed = checkMuqattaat(spokenWords, i, expected, addLog);
       if (muqConsumed > 0) {
         if (cursor > 0) batch.set(entries[cursor - 1].key, 'revealed');
         batch.set(expected.key, 'correct');
@@ -388,7 +421,7 @@ export function useWordByWordRecitation({
     }
 
     return { newCursor: cursor, batch, matched };
-  }, [threshold]);
+  }, [threshold, addLog]);
 
   // ─── Process Speech Result ───────────────────────────────────────────────
 

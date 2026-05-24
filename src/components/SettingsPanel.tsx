@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { POPULAR_RECITERS, AI_TIER_INFO } from '../hooks/useSettings';
-import type { AppSettings, SwipeDirection, AiTier } from '../hooks/useSettings';
+import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES } from '../hooks/useSettings';
+import type { AppSettings, SwipeDirection, AiTier, RecitationAccuracy } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -88,6 +88,64 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 );
               })}
             </div>
+          </section>
+
+          {/* Recite Mode: Hide Verses Default */}
+          <section>
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Hide Verses in Recite Mode
+                </label>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  Default visibility when entering recite mode. Double-tap toggles during recitation.
+                </p>
+              </div>
+              <button
+                onClick={() => onUpdate({ reciteHideVersesDefault: !settings.reciteHideVersesDefault })}
+                className={[
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                  settings.reciteHideVersesDefault ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    settings.reciteHideVersesDefault ? 'translate-x-6' : 'translate-x-1',
+                  ].join(' ')}
+                />
+              </button>
+            </div>
+          </section>
+
+          {/* Recitation Accuracy */}
+          <section>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Recitation Accuracy
+            </label>
+            <div className="flex gap-2">
+              {(Object.keys(RECITATION_ACCURACY_PROFILES) as RecitationAccuracy[]).map(level => {
+                const info = RECITATION_ACCURACY_PROFILES[level];
+                const selected = settings.recitationAccuracy === level;
+                return (
+                  <button
+                    key={level}
+                    onClick={() => onUpdate({ recitationAccuracy: level })}
+                    className={[
+                      'flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                      selected
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                        : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                    ].join(' ')}
+                  >
+                    <span className="font-semibold">{info.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+              {RECITATION_ACCURACY_PROFILES[settings.recitationAccuracy].description}
+            </p>
           </section>
 
           {/* AI Mode */}

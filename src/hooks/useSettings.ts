@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 
 export type AiTier = 'quick' | 'scholar' | 'research';
 export type SwipeDirection = 'horizontal' | 'vertical';
+export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 
 export interface AppSettings {
   reciterId: number;
@@ -9,6 +10,8 @@ export interface AppSettings {
   aiTier: AiTier;
   swipeDirection: SwipeDirection;
   reciteHideVerses: boolean;
+  reciteHideVersesDefault: boolean;
+  recitationAccuracy: RecitationAccuracy;
   showDiagnostics: boolean;
   showWordTooltip: boolean;
 }
@@ -21,6 +24,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   aiTier: 'quick',
   swipeDirection: 'horizontal',
   reciteHideVerses: true,
+  reciteHideVersesDefault: true,
+  recitationAccuracy: 'intermediate',
   showDiagnostics: false,
   showWordTooltip: true,
 };
@@ -37,6 +42,24 @@ export const POPULAR_RECITERS = [
   { id: 10, name: 'Sheikh Sa\'ud ash-Shuraym' },
   { id: 12, name: 'Sheikh Mahmoud Khalil al-Husary (Muallim)' },
 ];
+
+export const RECITATION_ACCURACY_PROFILES: Record<RecitationAccuracy, { label: string; description: string; threshold: number }> = {
+  beginner: {
+    label: 'Beginner',
+    description: 'Lenient matching, accepts approximate pronunciation',
+    threshold: 0.55,
+  },
+  intermediate: {
+    label: 'Intermediate',
+    description: 'Balanced accuracy for regular practice',
+    threshold: 0.70,
+  },
+  advanced: {
+    label: 'Advanced',
+    description: 'Strict matching, expects precise pronunciation',
+    threshold: 0.82,
+  },
+};
 
 export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; limit: string }> = {
   quick: {
