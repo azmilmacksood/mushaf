@@ -144,37 +144,24 @@ function App() {
     });
   }, []);
   // Auto-advance to next surah when chapter audio finishes
-  const pendingPlayRef = useRef<string | null>(null);
+  const chapterNumberRef = useRef(chapterNumber);
+  useEffect(() => { chapterNumberRef.current = chapterNumber; }, [chapterNumber]);
   const handleChapterEnd = useCallback(() => {
-    const current = chapterNumber;
+    const current = chapterNumberRef.current;
     if (current && current < 114) {
       const nextChapter = current + 1;
       const nextVerseKey = `${nextChapter}:1`;
-      pendingPlayRef.current = nextVerseKey;
       fetchVersePageNumber(nextVerseKey).then(page => {
         setCurrentPage(page);
         setSelectedVerseKey(nextVerseKey);
       });
+      // Queue play — the hook will auto-play once new chapter data loads
+      setTimeout(() => chapterAudioPlayRef.current(nextVerseKey), 50);
     }
-  }, [chapterNumber]);
+  }, []);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd);
-
-  // When chapter audio loads new data and we have a pending play, start it
   const chapterAudioPlayRef = useRef(chapterAudio.play);
   useEffect(() => { chapterAudioPlayRef.current = chapterAudio.play; }, [chapterAudio.play]);
-  useEffect(() => {
-    if (!pendingPlayRef.current) return;
-    if (chapterAudio.chapterAudio) {
-      const verseKey = pendingPlayRef.current;
-      const pendingChapter = parseInt(verseKey.split(':')[0]);
-      if (pendingChapter === chapterNumber) {
-        pendingPlayRef.current = null;
-        // Use timeout to ensure play callback has latest closure
-        setTimeout(() => chapterAudioPlayRef.current(verseKey), 100);
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapterAudio.chapterAudio, chapterNumber]);
 
   // Effective active verse: only use per-verse player for whole-verse highlight
   // Chapter audio uses word-by-word highlighting instead of whole-verse

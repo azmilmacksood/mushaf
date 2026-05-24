@@ -71,9 +71,29 @@ export function useChapterAudioPlayer(
     resetHighlight();
   }, [resetHighlight]);
 
-  const play = useCallback((fromVerseKey?: string) => {
-    if (!chapterAudio) return;
+  // Pending auto-play: when set, play from this verse once chapter data loads
+  const autoPlayVerseRef = useRef<string | null>(null);
 
+  const play = useCallback((fromVerseKey?: string) => {
+    if (!chapterAudio) {
+      // Data not loaded yet — queue for auto-play when it arrives
+      if (fromVerseKey) autoPlayVerseRef.current = fromVerseKey;
+      return;
+    }
+
+    // If requesting a verse from a different chapter, queue it
+    if (fromVerseKey) {
+      const requestedChapter = parseInt(fromVerseKey.split(':')[0]);
+      const dataChapter = chapterAudio.verseTimings[0]?.verseKey
+        ? parseInt(chapterAudio.verseTimings[0].verseKey.split(':')[0])
+        : null;
+      if (dataChapter && requestedChapter !== dataChapter) {
+        autoPlayVerseRef.current = fromVerseKey;
+        return;
+      }
+    }
+
+    autoPlayVerseRef.current = null;
     cleanup();
     const audio = new Audio(chapterAudio.audioUrl);
     audioRef.current = audio;
@@ -108,6 +128,18 @@ export function useChapterAudioPlayer(
       audio.load();
     }
   }, [chapterAudio, cleanup]);
+
+  // Auto-play queued verse when chapter data arrives
+  useEffect(() => {
+    if (autoPlayVerseRef.current && chapterAudio) {
+      const verseKey = autoPlayVerseRef.current;
+      // Verify the data matches the requested chapter
+      const requestedChapter = parseInt(verseKey.split(':')[0]);
+      if (chapterNumber === requestedChapter) {
+        play(verseKey);
+      }
+    }
+  }, [chapterAudio, chapterNumber, play]);
 
   const playFromWord = useCallback((verseKey: string, wordPosition: number) => {
     if (!chapterAudio) return;
