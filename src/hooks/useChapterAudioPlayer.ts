@@ -70,6 +70,7 @@ export function useChapterAudioPlayer(
     setAudioElement(null);
     setStatus('idle');
     resetHighlight();
+    autoPlayVerseRef.current = null;
   }, [resetHighlight]);
 
   // Pending auto-play: when set, play from this verse once chapter data loads
