@@ -375,6 +375,14 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
     >
       {showTooltip && (
         <span
+          ref={(el) => {
+            if (el) {
+              const rect = el.getBoundingClientRect();
+              if (rect.left < 8) el.style.transform = `translateX(${8 - rect.left}px)`;
+              else if (rect.right > window.innerWidth - 8) el.style.transform = `translateX(${window.innerWidth - 8 - rect.right}px)`;
+              else el.style.transform = 'translateX(-50%)';
+            }
+          }}
           style={{
             position: 'absolute',
             bottom: '100%',
@@ -393,6 +401,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
             fontWeight: 500,
             boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
             animation: 'tooltipFadeIn 0.15s ease-out',
+            marginBottom: '2px',
           }}
         >
           {wordTranslation}
