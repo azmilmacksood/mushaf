@@ -373,7 +373,8 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
-      }}
+        overflowX: 'clip',
+      } as React.CSSProperties}
     >
       {showTooltip && (
         <span
