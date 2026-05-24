@@ -183,7 +183,7 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '4px 24px',
+        padding: '4px 12px',
         boxSizing: 'border-box',
         overflowX: 'clip',
         overflowY: 'hidden',
