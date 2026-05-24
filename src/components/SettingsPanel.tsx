@@ -234,7 +234,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     Accuracy Colors
                   </label>
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Color recited words by accuracy (red → green)
+                    Color recited words by accuracy
                   </p>
                 </div>
                 <button
