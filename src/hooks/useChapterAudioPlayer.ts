@@ -45,6 +45,8 @@ export function useChapterAudioPlayer(
   // Load chapter audio data when chapter or reciter changes
   useEffect(() => {
     if (!chapterNumber) return;
+
+    // Skip if we already have data for this chapter
     if (chapterRef.current === chapterNumber && chapterAudio) return;
 
     chapterRef.current = chapterNumber;
@@ -57,8 +59,7 @@ export function useChapterAudioPlayer(
       .catch(() => { /* ignore abort errors */ });
 
     return () => ctrl.abort();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapterNumber, reciterId]);
+  }, [chapterNumber, reciterId, chapterAudio]);
 
   const cleanup = useCallback(() => {
     if (audioRef.current) {
@@ -83,13 +84,13 @@ export function useChapterAudioPlayer(
       return;
     }
 
-    // If requesting a verse from a different chapter, queue it
+    // If requesting a verse from a different chapter than loaded data, queue it
     if (fromVerseKey) {
       const requestedChapter = parseInt(fromVerseKey.split(':')[0]);
-      const dataChapter = chapterAudio.verseTimings[0]?.verseKey
+      const dataChapter = chapterAudio.verseTimings.length > 0
         ? parseInt(chapterAudio.verseTimings[0].verseKey.split(':')[0])
         : null;
-      if (dataChapter && requestedChapter !== dataChapter) {
+      if (dataChapter !== null && requestedChapter !== dataChapter) {
         autoPlayVerseRef.current = fromVerseKey;
         return;
       }
