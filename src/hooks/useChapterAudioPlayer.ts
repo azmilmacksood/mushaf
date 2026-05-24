@@ -15,6 +15,8 @@ export function useChapterAudioPlayer(
   reciterId: number,
   onVerseChange?: (verseKey: string) => void,
   onChapterEnd?: (finishedChapter: number) => void,
+  surahName?: string,
+  reciterName?: string,
 ) {
   const [status, setStatus] = useState<ChapterAudioStatus>('idle');
   const [chapterAudio, setChapterAudio] = useState<ChapterAudioData | null>(null);
@@ -23,9 +25,13 @@ export function useChapterAudioPlayer(
   const chapterRef = useRef<number | null>(null);
   const onVerseChangeRef = useRef(onVerseChange);
   const onChapterEndRef = useRef(onChapterEnd);
+  const surahNameRef = useRef(surahName);
+  const reciterNameRef = useRef(reciterName);
 
   useEffect(() => { onVerseChangeRef.current = onVerseChange; }, [onVerseChange]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
+  useEffect(() => { surahNameRef.current = surahName; }, [surahName]);
+  useEffect(() => { reciterNameRef.current = reciterName; }, [reciterName]);
 
   const { activeWord, activeVerseKey, reset: resetHighlight } = useWordHighlight(
     audioElement,
@@ -41,6 +47,38 @@ export function useChapterAudioPlayer(
       onVerseChangeRef.current?.(activeVerseKey);
     }
   }, [activeVerseKey]);
+
+  // Update Media Session metadata (lock screen, CarPlay)
+  useEffect(() => {
+    if (!activeVerseKey || status !== 'playing') return;
+    if (!('mediaSession' in navigator)) return;
+
+    const [surah, verse] = activeVerseKey.split(':');
+    const title = surahNameRef.current
+      ? `${surahNameRef.current} - Verse ${verse}`
+      : `Surah ${surah}, Verse ${verse}`;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist: reciterNameRef.current || 'Mushaf Al-Qari',
+      album: 'The Noble Quran',
+      artwork: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => {
+      audioRef.current?.play();
+      setStatus('playing');
+    });
+    navigator.mediaSession.setActionHandler('pause', () => {
+      audioRef.current?.pause();
+      setStatus('paused');
+    });
+    navigator.mediaSession.setActionHandler('nexttrack', null);
+    navigator.mediaSession.setActionHandler('previoustrack', null);
+  }, [activeVerseKey, status]);
 
   // Load chapter audio data when chapter or reciter changes
   useEffect(() => {

@@ -157,7 +157,7 @@ function App() {
       setSelectedVerseKey(nextVerseKey);
     });
   }, []);
-  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd);
+  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd, activeSurah?.englishName, settings.reciterName);
 
   // Auto-play next chapter once its audio data is loaded
   useEffect(() => {
