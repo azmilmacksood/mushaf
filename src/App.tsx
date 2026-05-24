@@ -246,7 +246,7 @@ function App() {
   useEffect(() => {
     if (audio.status === 'playing' || chapterAudio.status === 'playing') { setVersesHidden(false); versesHiddenRef.current = false; }
   }, [audio.status, chapterAudio.status]);
-  const reciteHideVerses = versesHidden || (wordByWord.active && settings.reciteHideVersesDefault);
+  const reciteHideVerses = versesHidden;
 
   const getWordHighlight = useCallback((verseKey: string, position: number): string | undefined => {
     // Recite mode highlighting takes priority
@@ -285,6 +285,14 @@ function App() {
     if (wordByWordRef.current?.active || versesHiddenRef.current || chapterAudioPlayingRef.current) return;
     setSelectedVerseKey(verseKey);
     setRightPanelOpen(true);
+  }, []);
+
+  // Double-tap during recite: toggle verse visibility
+  const handleToggleVerses = useCallback(() => {
+    setVersesHidden(prev => {
+      versesHiddenRef.current = !prev;
+      return !prev;
+    });
   }, []);
 
   // FAB callbacks
@@ -446,7 +454,7 @@ function App() {
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
             onFabModeChange={handleFabModeChange}
-            onRevealNextWord={wordByWord.revealNextWord}
+            onRevealNextWord={handleToggleVerses}
           />
         </main>
       </div>
@@ -510,7 +518,7 @@ function App() {
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
             onFabModeChange={handleFabModeChange}
-            onRevealNextWord={wordByWord.revealNextWord}
+            onRevealNextWord={handleToggleVerses}
           />
         </main>
 
