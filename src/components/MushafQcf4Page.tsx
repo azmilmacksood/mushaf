@@ -371,7 +371,8 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
-      }}
+        overflowX: 'clip',
+      } as React.CSSProperties}
     >
       {showTooltip && (
         <span
@@ -381,9 +382,6 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
             left: '50%',
             transform: 'translateX(-50%)',
             whiteSpace: 'nowrap',
-            maxWidth: '45vw',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
             fontSize: '11px',
             fontFamily: 'system-ui, -apple-system, sans-serif',
             color: '#fff',
