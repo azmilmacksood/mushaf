@@ -55,8 +55,9 @@ export function useWordHighlight(
       }
     }
 
-    // If between segments, return first word of the verse
-    return { verseKey: activeTiming.verseKey, wordPosition: 1 };
+    // If between segments, return last word of the verse (avoid jumping back to start)
+    const lastSeg = activeTiming.segments[activeTiming.segments.length - 1];
+    return { verseKey: activeTiming.verseKey, wordPosition: lastSeg ? lastSeg[0] : 1 };
   }, []);
 
   useEffect(() => {
