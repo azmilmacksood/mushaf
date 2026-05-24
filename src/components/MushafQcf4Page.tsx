@@ -397,7 +397,6 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
             lineHeight: 1.3,
             fontWeight: 500,
             boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-            animation: 'tooltipFadeIn 0.15s ease-out',
             marginBottom: '2px',
           }}
         >
