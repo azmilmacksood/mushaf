@@ -14,7 +14,7 @@ export function useChapterAudioPlayer(
   chapterNumber: number | null,
   reciterId: number,
   onVerseChange?: (verseKey: string) => void,
-  onChapterEnd?: () => void,
+  onChapterEnd?: (finishedChapter: number) => void,
 ) {
   const [status, setStatus] = useState<ChapterAudioStatus>('idle');
   const [chapterAudio, setChapterAudio] = useState<ChapterAudioData | null>(null);
@@ -115,8 +115,9 @@ export function useChapterAudioPlayer(
     };
 
     audio.addEventListener('ended', () => {
+      const finished = chapterRef.current;
       cleanup();
-      onChapterEndRef.current?.();
+      if (finished) onChapterEndRef.current?.(finished);
     }, { once: true });
 
     audio.addEventListener('error', () => cleanup(), { once: true });

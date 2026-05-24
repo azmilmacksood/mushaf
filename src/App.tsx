@@ -144,23 +144,18 @@ function App() {
     });
   }, []);
   // Auto-advance to next surah when chapter audio finishes
-  const chapterNumberRef = useRef(chapterNumber);
-  useEffect(() => { chapterNumberRef.current = chapterNumber; }, [chapterNumber]);
-  const handleChapterEnd = useCallback(() => {
-    const current = chapterNumberRef.current;
-    if (current && current < 114) {
-      const nextChapter = current + 1;
-      const nextVerseKey = `${nextChapter}:1`;
-      fetchVersePageNumber(nextVerseKey).then(page => {
-        setCurrentPage(page);
-        setSelectedVerseKey(nextVerseKey);
-      });
-      // Queue play — the hook will auto-play once new chapter data loads
-      setTimeout(() => chapterAudioPlayRef.current(nextVerseKey), 50);
-    }
+  const chapterAudioPlayRef = useRef<(v?: string) => void>(() => {});
+  const handleChapterEnd = useCallback((finishedChapter: number) => {
+    if (finishedChapter >= 114) return;
+    const nextVerseKey = `${finishedChapter + 1}:1`;
+    fetchVersePageNumber(nextVerseKey).then(page => {
+      setCurrentPage(page);
+      setSelectedVerseKey(nextVerseKey);
+    });
+    // Queue playback — hook will auto-play once new chapter data loads
+    chapterAudioPlayRef.current(nextVerseKey);
   }, []);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd);
-  const chapterAudioPlayRef = useRef(chapterAudio.play);
   useEffect(() => { chapterAudioPlayRef.current = chapterAudio.play; }, [chapterAudio.play]);
 
   // Effective active verse: only use per-verse player for whole-verse highlight
