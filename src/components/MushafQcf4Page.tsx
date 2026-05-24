@@ -376,12 +376,12 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
       {showTooltip && (
         <span
           ref={(el) => {
-            if (el) {
-              const rect = el.getBoundingClientRect();
-              if (rect.left < 8) el.style.transform = `translateX(${8 - rect.left}px)`;
-              else if (rect.right > window.innerWidth - 8) el.style.transform = `translateX(${window.innerWidth - 8 - rect.right}px)`;
-              else el.style.transform = 'translateX(-50%)';
-            }
+            if (!el) return;
+            // Reset to centered first
+            el.style.transform = 'translateX(-50%)';
+            const rect = el.getBoundingClientRect();
+            if (rect.left < 1) el.style.transform = `translateX(${1 - rect.left}px)`;
+            else if (rect.right > window.innerWidth - 1) el.style.transform = `translateX(${window.innerWidth - 1 - rect.right}px)`;
           }}
           style={{
             position: 'absolute',
