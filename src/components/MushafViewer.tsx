@@ -435,7 +435,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex items-center justify-center w-full relative ${zoom > 1 ? 'overflow-visible' : 'overflow-hidden'}`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex items-center justify-center w-full relative ${zoom > 1 ? 'overflow-visible' : 'overflow-y-hidden'}`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && currentPage < TOTAL_PAGES && (
           <div

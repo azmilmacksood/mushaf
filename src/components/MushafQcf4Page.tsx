@@ -185,7 +185,6 @@ export function MushafQcf4Page({
         gap: isShortPage ? '4px' : undefined,
         padding: '4px 12px',
         boxSizing: 'border-box',
-        overflowX: 'clip',
         overflowY: 'hidden',
         containerType: 'size' as unknown as string,
       } as React.CSSProperties}
