@@ -15,9 +15,9 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
     <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center max-lg:bg-stone-100 max-lg:dark:bg-stone-900 lg:bg-black/40" onClick={onClose}>
       <div
         ref={panelRef}
-        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-md overflow-y-auto max-lg:h-full"
+        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-lg overflow-y-auto max-lg:h-full"
         onClick={e => e.stopPropagation()}
-        style={{ maxHeight: window.matchMedia('(min-width: 1024px)').matches ? '85dvh' : undefined }}
+        style={{ maxHeight: window.matchMedia('(min-width: 1024px)').matches ? '95dvh' : undefined }}
       >
         {/* Close button (mobile full-screen) */}
         <div className="lg:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
