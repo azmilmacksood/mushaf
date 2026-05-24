@@ -15,8 +15,6 @@ export function useChapterAudioPlayer(
   reciterId: number,
   onVerseChange?: (verseKey: string) => void,
   onChapterEnd?: (finishedChapter: number) => void,
-  surahName?: string,
-  reciterName?: string,
 ) {
   const [status, setStatus] = useState<ChapterAudioStatus>('idle');
   const [chapterAudio, setChapterAudio] = useState<ChapterAudioData | null>(null);
@@ -25,13 +23,9 @@ export function useChapterAudioPlayer(
   const chapterRef = useRef<number | null>(null);
   const onVerseChangeRef = useRef(onVerseChange);
   const onChapterEndRef = useRef(onChapterEnd);
-  const surahNameRef = useRef(surahName);
-  const reciterNameRef = useRef(reciterName);
 
   useEffect(() => { onVerseChangeRef.current = onVerseChange; }, [onVerseChange]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
-  useEffect(() => { surahNameRef.current = surahName; }, [surahName]);
-  useEffect(() => { reciterNameRef.current = reciterName; }, [reciterName]);
 
   const { activeWord, activeVerseKey, reset: resetHighlight } = useWordHighlight(
     audioElement,
@@ -47,56 +41,6 @@ export function useChapterAudioPlayer(
       onVerseChangeRef.current?.(activeVerseKey);
     }
   }, [activeVerseKey]);
-
-  // Update Media Session metadata (lock screen, CarPlay)
-  const prevMediaVerseRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!activeVerseKey || status !== 'playing') return;
-    if (!('mediaSession' in navigator)) return;
-    if (prevMediaVerseRef.current === activeVerseKey) return;
-    prevMediaVerseRef.current = activeVerseKey;
-
-    const [surah, verse] = activeVerseKey.split(':');
-    const title = surahNameRef.current
-      ? `${surahNameRef.current} - Verse ${verse}`
-      : `Surah ${surah}, Verse ${verse}`;
-
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title,
-      artist: reciterNameRef.current || 'Mushaf Al-Qari',
-      album: 'The Noble Quran',
-      artwork: [
-        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-      ],
-    });
-  }, [activeVerseKey, status]);
-
-  // Set Media Session action handlers and playback state
-  useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
-
-    if (status === 'playing') {
-      navigator.mediaSession.playbackState = 'playing';
-    } else if (status === 'paused') {
-      navigator.mediaSession.playbackState = 'paused';
-    } else {
-      navigator.mediaSession.playbackState = 'none';
-    }
-
-    if (status !== 'playing' && status !== 'paused') return;
-
-    navigator.mediaSession.setActionHandler('play', () => {
-      audioRef.current?.play();
-      setStatus('playing');
-    });
-    navigator.mediaSession.setActionHandler('pause', () => {
-      audioRef.current?.pause();
-      setStatus('paused');
-    });
-    navigator.mediaSession.setActionHandler('nexttrack', null);
-    navigator.mediaSession.setActionHandler('previoustrack', null);
-  }, [status]);
 
   // Load chapter audio data when chapter or reciter changes
   useEffect(() => {

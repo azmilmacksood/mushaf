@@ -157,7 +157,7 @@ function App() {
       setSelectedVerseKey(nextVerseKey);
     });
   }, []);
-  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd, activeSurah?.englishName, settings.reciterName);
+  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd);
 
   // Auto-play next chapter once its audio data is loaded
   useEffect(() => {
@@ -172,6 +172,41 @@ function App() {
       }
     }
   }, [pendingAutoPlay, chapterAudio.chapterAudio, chapterAudio.play]);
+
+  // Media Session: update lock screen / CarPlay with current verse
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    const verseKey = chapterAudio.activeVerseKey;
+    const isActive = chapterAudio.status === 'playing' || chapterAudio.status === 'paused';
+
+    if (chapterAudio.status === 'playing') navigator.mediaSession.playbackState = 'playing';
+    else if (chapterAudio.status === 'paused') navigator.mediaSession.playbackState = 'paused';
+    else navigator.mediaSession.playbackState = 'none';
+
+    if (!verseKey || !isActive) return;
+
+    const [chStr, vStr] = verseKey.split(':');
+    const chNum = parseInt(chStr);
+    const surah = surahs.find(s => s.number === chNum);
+    const title = surah
+      ? `${surah.englishName} - Verse ${vStr}`
+      : `Surah ${chStr}, Verse ${vStr}`;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist: settings.reciterName || 'Mushaf Al-Qari',
+      album: 'The Noble Quran',
+      artwork: [
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+    });
+
+    navigator.mediaSession.setActionHandler('play', () => chapterAudio.resume());
+    navigator.mediaSession.setActionHandler('pause', () => chapterAudio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', null);
+    navigator.mediaSession.setActionHandler('previoustrack', null);
+  }, [chapterAudio.activeVerseKey, chapterAudio.status, surahs, settings.reciterName, chapterAudio.resume, chapterAudio.pause]);
 
   // Effective active verse: only use per-verse player for whole-verse highlight
   // Chapter audio uses word-by-word highlighting instead of whole-verse
