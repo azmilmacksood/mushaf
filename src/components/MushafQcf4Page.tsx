@@ -183,9 +183,10 @@ export function MushafQcf4Page({
         alignItems: 'center',
         justifyContent: isShortPage ? 'center' : 'space-evenly',
         gap: isShortPage ? '4px' : undefined,
-        padding: '4px 4px 4px 0',
+        padding: '4px 6px',
         boxSizing: 'border-box',
-        overflow: 'hidden',
+        overflowX: 'clip',
+        overflowY: 'hidden',
         containerType: 'size' as unknown as string,
       } as React.CSSProperties}
     >
@@ -375,14 +376,6 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
     >
       {showTooltip && (
         <span
-          ref={(el) => {
-            if (!el) return;
-            // Reset to centered first
-            el.style.transform = 'translateX(-50%)';
-            const rect = el.getBoundingClientRect();
-            if (rect.left < 1) el.style.transform = `translateX(${1 - rect.left}px)`;
-            else if (rect.right > window.innerWidth - 1) el.style.transform = `translateX(${window.innerWidth - 1 - rect.right}px)`;
-          }}
           style={{
             position: 'absolute',
             bottom: '100%',
