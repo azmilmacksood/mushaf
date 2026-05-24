@@ -378,8 +378,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
           style={{
             position: 'absolute',
             bottom: '100%',
-            left: '50%',
-            transform: 'translateX(-50%)',
+            right: 0,
             whiteSpace: 'normal',
             maxWidth: 'min(200px, 60vw)',
             width: 'max-content',
