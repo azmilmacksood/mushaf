@@ -260,6 +260,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteH
           bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
           wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
           wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
+          tooltipAlign={idx === 0 ? 'right' : idx === line.words.length - 1 ? 'left' : 'center'}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
         />
@@ -276,11 +277,12 @@ interface MushafWordProps {
   bookmarkColor?: BookmarkColor;
   wordHighlight?: string;
   wordTranslation?: string;
+  tooltipAlign: 'left' | 'center' | 'right';
   onClick: (verseKey: string | undefined) => void;
   onLongPress: (verseKey: string | undefined) => void;
 }
 
-function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, wordTranslation, onClick, onLongPress }: MushafWordProps) {
+function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, wordTranslation, tooltipAlign, onClick, onLongPress }: MushafWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -371,17 +373,19 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
-        overflowX: 'clip',
-      } as React.CSSProperties}
+      }}
     >
       {showTooltip && (
         <span
           style={{
             position: 'absolute',
             bottom: '100%',
-            left: '50%',
-            transform: 'translateX(-50%)',
+            ...(tooltipAlign === 'right' ? { right: 0 } :
+               tooltipAlign === 'left' ? { left: 0 } :
+               { left: '50%', transform: 'translateX(-50%)' }),
             whiteSpace: 'nowrap',
+            minWidth: '100%',
+            textAlign: 'center',
             fontSize: '11px',
             fontFamily: 'system-ui, -apple-system, sans-serif',
             color: '#fff',
