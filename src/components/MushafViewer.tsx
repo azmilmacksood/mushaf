@@ -465,6 +465,9 @@ export function MushafViewer({
             minWidth: 0,
             animation: pageTransition !== 'none' && !reciteHideVerses ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
+          onDoubleClick={() => {
+            if ((reciting || reciteHideVerses) && onRevealNextWord) onRevealNextWord();
+          }}
         >
           <div
             className="mushaf-font-page__container w-full h-full"
