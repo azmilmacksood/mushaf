@@ -445,7 +445,7 @@ export function MushafFlowingQcf4({
                 const isSpecial = word.type === 'surah_header' || word.type === 'bismillah';
                 if (isSpecial) {
                   return (
-                    <div key={`${page.page}-${line.line}-${idx}`} style={{ display: 'block', textAlign: 'center', width: '100%', unicodeBidi: 'normal' }}>
+                    <div key={`${page.page}-${line.line}-${idx}`} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                       <FlowingWord
                         word={word}
                         fontSize={fontSize}
