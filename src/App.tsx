@@ -295,7 +295,8 @@ function App() {
       setSelectedVerseKey(verseKey ?? null);
     }
     setCurrentPage(page);
-    if (!verseKey) setRightPanelOpen(false);
+    if (verseKey) setRightPanelOpen(true);
+    else setRightPanelOpen(false);
   }, [audio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {

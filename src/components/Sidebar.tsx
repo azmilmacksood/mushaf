@@ -220,7 +220,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               surahs={surahs}
               activeSurah={activeSurah}
               favorites={favorites}
-              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
           ) : tab === 'bookmarked' ? (
@@ -229,7 +229,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               activeSurah={activeSurah}
               favorites={favorites}
               verseBookmarks={verseBookmarks}
-              onSelect={(s) => { onSelectPage(s.pages[0]); onClose(); }}
+              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
               onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey); onClose(); }}
               onRemoveVerseBookmark={onRemoveVerseBookmark}
