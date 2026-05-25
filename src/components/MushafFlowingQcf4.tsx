@@ -159,20 +159,20 @@ export function MushafFlowingQcf4({
   reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
-  const [windowRange, setWindowRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
+  const [windowStart, setWindowStart] = useState(0);
+  const [windowEnd, setWindowEnd] = useState(0);
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
   const [fontSize, setFontSize] = useState(1.6); // rem
   const [displaySurahName, setDisplaySurahName] = useState(activeSurahName ?? '');
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const initialScrollDone = useRef(false);
   const currentVisiblePage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(1.6);
   const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
-  const targetPageRef = useRef(initialPage);
+  const prevInitialPage = useRef(initialPage);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -229,55 +229,83 @@ export function MushafFlowingQcf4({
     };
   }, [loading]); // re-run when loading finishes and container mounts
 
-  // Helper: load a window of pages individually (cached)
-  const loadWindow = useCallback(async (centerPage: number) => {
+  // ─── Page Loading ─────────────────────────────────────────────────────────
+  // Load pages [start..end], load their fonts, return them
+  async function loadPages(start: number, end: number) {
     await loadFontMap();
-    const halfWindow = Math.floor(WINDOW_SIZE / 2);
-    let start = Math.max(1, centerPage - halfWindow);
-    let end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
-    start = Math.max(1, end - WINDOW_SIZE + 1);
-
-    const windowPages = await loadPageRange(start, end);
+    const loaded = await loadPageRange(start, end);
     const fontsToLoad = new Set<string>();
-    for (const page of windowPages) {
+    for (const page of loaded) {
       fontsToLoad.add(page.font);
       for (const line of page.lines) {
         for (const word of line.words) fontsToLoad.add(word.font);
       }
     }
     await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-    return { windowPages, start, end };
-  }, []);
+    return loaded;
+  }
 
-  // Navigate to target page — loads fresh window and scrolls to it
-  const navVersion = useRef(0);
-  const navigateToPage = useCallback(async (targetPage: number) => {
-    const version = ++navVersion.current;
-    targetPageRef.current = targetPage;
+  // ─── Navigation: go to a page ──────────────────────────────────────────────
+  // On mount: load window around initialPage
+  // On prop change: if page is in window, scroll; otherwise reload window
+  useEffect(() => {
+    const targetPage = initialPage;
+
+    // First mount — always load
+    if (prevInitialPage.current === targetPage && windowStart === 0 && windowEnd === 0) {
+      // Initial load
+      const start = Math.max(1, targetPage - 5);
+      const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
+      (async () => {
+        const loaded = await loadPages(start, end);
+        setPages(loaded);
+        setWindowStart(start);
+        setWindowEnd(end);
+        setLoading(false);
+      })();
+      return;
+    }
+
+    // Prop didn't change — skip
+    if (prevInitialPage.current === targetPage) return;
+    prevInitialPage.current = targetPage;
+
+    // Check if target page is already in the window
+    if (targetPage >= windowStart && targetPage <= windowEnd) {
+      // Already loaded — just scroll to it
+      const el = containerRef.current;
+      if (el) {
+        const pageEl = el.querySelector(`[data-page="${targetPage}"]`);
+        if (pageEl) pageEl.scrollIntoView({ block: 'start' });
+      }
+      return;
+    }
+
+    // Target page is NOT in window — discard and reload
     setLoading(true);
-    initialScrollDone.current = false;
-    loadingMore.current = false;
+    const start = Math.max(1, targetPage - 5);
+    const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
+    (async () => {
+      const loaded = await loadPages(start, end);
+      setPages(loaded);
+      setWindowStart(start);
+      setWindowEnd(end);
+      setLoading(false);
+    })();
+  }, [initialPage, windowStart, windowEnd]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const { windowPages, start, end } = await loadWindow(targetPage);
-    if (navVersion.current !== version) return; // superseded
-
-    setPages(windowPages);
-    setWindowRange({ start, end });
-    setLoading(false);
-  }, [loadWindow]);
-
-  // On mount + whenever initialPage prop changes, navigate
+  // After loading completes, scroll to the target page
+  const scrolledAfterLoad = useRef(false);
   useEffect(() => {
-    navigateToPage(initialPage);
-  }, [initialPage]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Scroll to target page after loading completes
-  useEffect(() => {
-    if (loading || initialScrollDone.current) return;
-    initialScrollDone.current = true;
+    if (loading) {
+      scrolledAfterLoad.current = false;
+      return;
+    }
+    if (scrolledAfterLoad.current) return;
+    scrolledAfterLoad.current = true;
     const el = containerRef.current;
     if (!el) return;
-    const pageEl = el.querySelector(`[data-page="${targetPageRef.current}"]`);
+    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
     if (pageEl) {
       pageEl.scrollIntoView({ block: 'start' });
     }
@@ -294,14 +322,14 @@ export function MushafFlowingQcf4({
       }
       if (visible.length > 0) onVisiblePagesChange(visible);
     }
-  }, [loading, onVisiblePagesChange]);
+  }, [loading, initialPage, onVisiblePagesChange]);
 
-  // Track visible page on scroll + expand window as needed
+  // ─── Scroll handler: track visible page + expand window ────────────────────
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
 
-    // Track visible pages (all pages intersecting the viewport)
+    // Track visible pages
     const pageEls = el.querySelectorAll('[data-page]');
     const containerRect = el.getBoundingClientRect();
     const visiblePages: number[] = [];
@@ -313,63 +341,44 @@ export function MushafFlowingQcf4({
       }
     }
 
-    // Report primary (topmost) visible page
     if (visiblePages.length > 0 && visiblePages[0] !== currentVisiblePage.current) {
       currentVisiblePage.current = visiblePages[0];
       setDisplaySurahName(getSurahNameForPage(visiblePages[0]));
       onPageChange(visiblePages[0]);
     }
 
-    // Report all visible pages for recitation context
     if (onVisiblePagesChange && visiblePages.length > 0) {
       onVisiblePagesChange(visiblePages);
     }
 
-    // Expand window at bottom
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowRange.end < TOTAL_PAGES) {
+    // Expand at bottom
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowEnd < TOTAL_PAGES) {
       loadingMore.current = true;
+      const nextEnd = Math.min(TOTAL_PAGES, windowEnd + WINDOW_SIZE);
       (async () => {
-        const nextEnd = Math.min(TOTAL_PAGES, windowRange.end + WINDOW_SIZE);
-        const newPages = await loadPageRange(windowRange.end + 1, nextEnd);
-        const fontsToLoad = new Set<string>();
-        for (const page of newPages) {
-          fontsToLoad.add(page.font);
-          for (const line of page.lines) {
-            for (const word of line.words) fontsToLoad.add(word.font);
-          }
-        }
-        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+        const newPages = await loadPages(windowEnd + 1, nextEnd);
         setPages(prev => [...prev, ...newPages]);
-        setWindowRange(prev => ({ ...prev, end: nextEnd }));
+        setWindowEnd(nextEnd);
         loadingMore.current = false;
       })();
     }
 
-    // Expand window at top
-    if (el.scrollTop < 1500 && windowRange.start > 1) {
+    // Expand at top
+    if (el.scrollTop < 1500 && windowStart > 1) {
       loadingMore.current = true;
       const prevScrollHeight = el.scrollHeight;
+      const newStart = Math.max(1, windowStart - WINDOW_SIZE);
       (async () => {
-        const prevStart = Math.max(1, windowRange.start - WINDOW_SIZE);
-        const newPages = await loadPageRange(prevStart, windowRange.start - 1);
-        const fontsToLoad = new Set<string>();
-        for (const page of newPages) {
-          fontsToLoad.add(page.font);
-          for (const line of page.lines) {
-            for (const word of line.words) fontsToLoad.add(word.font);
-          }
-        }
-        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+        const newPages = await loadPages(newStart, windowStart - 1);
         setPages(prev => [...newPages, ...prev]);
-        setWindowRange(prev => ({ ...prev, start: prevStart }));
-        // Maintain scroll position
+        setWindowStart(newStart);
         requestAnimationFrame(() => {
           el.scrollTop += el.scrollHeight - prevScrollHeight;
         });
         loadingMore.current = false;
       })();
     }
-  }, [onPageChange, onVisiblePagesChange, windowRange]);
+  }, [onPageChange, onVisiblePagesChange, windowStart, windowEnd]);
 
   const interactionsEnabled = !reciting;
 
