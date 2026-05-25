@@ -523,7 +523,10 @@ function App() {
               onPageChange={(page: number) => {
                 try { localStorage.setItem('lastReadPage', String(page)); } catch { /* ignore */ }
               }}
-              onVerseSelect={selectVerse}
+              onVerseSelect={(key: string | null) => {
+                selectVerse(key);
+                if (key) fetchVersePageNumber(key).then(page => setCurrentPage(page));
+              }}
               onVerseLongPress={handleVerseLongPress}
               onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
               onPlay={handleFabPlay}
