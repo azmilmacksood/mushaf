@@ -406,11 +406,16 @@ function FlowingLine({ line, selectedVerseKey, interactionsEnabled, reciteHideVe
   const hasSpecial = line.words.some(w => w.type === 'surah_header' || w.type === 'bismillah');
 
   return (
-    <span
+    <div
       style={{
-        display: hasSpecial ? 'block' : 'inline',
-        textAlign: hasSpecial ? 'center' : undefined,
-        width: hasSpecial ? '100%' : undefined,
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: hasSpecial ? 'center' : 'flex-start',
+        alignItems: 'center',
+        direction: 'rtl',
+        width: '100%',
+        gap: 0,
       }}
     >
       {line.words.map((word, idx) => (
@@ -428,7 +433,7 @@ function FlowingLine({ line, selectedVerseKey, interactionsEnabled, reciteHideVe
           onVerseLongPress={onVerseLongPress}
         />
       ))}
-    </span>
+    </div>
   );
 }
 
