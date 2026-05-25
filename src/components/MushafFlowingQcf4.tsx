@@ -411,7 +411,7 @@ function FlowingLine({ line, selectedVerseKey, interactionsEnabled, reciteHideVe
         display: 'flex',
         flexDirection: 'row',
         flexWrap: 'wrap',
-        justifyContent: hasSpecial ? 'center' : 'flex-start',
+        justifyContent: hasSpecial ? 'center' : 'space-between',
         alignItems: 'center',
         direction: 'rtl',
         width: '100%',
