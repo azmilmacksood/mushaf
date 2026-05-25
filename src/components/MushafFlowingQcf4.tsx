@@ -389,7 +389,7 @@ export function MushafFlowingQcf4({
         style={{ wordBreak: 'break-word' }}
       >
         {pages.map(page => (
-          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'right' }}>
+          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'justify' }}>
             {page.lines.map(line =>
               line.words.map((word, idx) => (
                 <FlowingWord
