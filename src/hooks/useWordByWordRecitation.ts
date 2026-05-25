@@ -12,7 +12,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
-import { searchQuran } from '../api/quran';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeechRecognition } from '@capacitor-community/speech-recognition';
 
@@ -511,7 +510,6 @@ export function useWordByWordRecitation({
 
             // Be much more patient on pages with muqattaat — require more attempts
             const muqattatAttemptThreshold = pageHasMuqattaat ? 8 : 5;
-            const muqattatWordThreshold = pageHasMuqattaat ? 8 : 6;
 
             // Only search on the same page — do not search globally
             if (unmatchedFinalsRef.current < muqattatAttemptThreshold) {
