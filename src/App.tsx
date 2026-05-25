@@ -277,9 +277,29 @@ function App() {
       .filter(w => w.charType === 'word')
       .map(w => ({ verseKey: v.verseKey, position: w.position, textUthmani: w.textUthmani }))
   );
+
+  // During recitation in mushaf mode, accumulate words across pages
+  const [mushafReciteWords, setMushafReciteWords] = useState<Array<{ verseKey: string; position: number; textUthmani: string }>>([]);
+  const mushafRecitePagesRef = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    if (settings.viewMode === 'flowing' || pageWords.length === 0) return;
+    const isReciting = wordByWordRef.current?.active;
+    if (isReciting) {
+      if (!mushafRecitePagesRef.current.has(currentPage)) {
+        mushafRecitePagesRef.current.add(currentPage);
+        setMushafReciteWords(prev => [...prev, ...pageWords]);
+      }
+    } else {
+      mushafRecitePagesRef.current = new Set([currentPage]);
+      setMushafReciteWords(pageWords);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verses, currentPage, settings.viewMode]);
+
   const recitationWords = settings.viewMode === 'flowing' && flowingWords.length > 0
     ? flowingWords
-    : pageWords;
+    : (wordByWordRef.current?.active ? mushafReciteWords : pageWords);
   const wordByWord = useWordByWordRecitation({
     words: recitationWords,
     onPageComplete: handlePageEnd,
@@ -304,8 +324,9 @@ function App() {
       setVersesHidden(settings.reciteHideVersesDefault);
       versesHiddenRef.current = settings.reciteHideVersesDefault;
     } else {
-      // Reset flowing words tracking when recitation stops
+      // Reset flowing/mushaf words tracking when recitation stops
       flowingWordsPagesRef.current = new Set();
+      mushafRecitePagesRef.current = new Set();
     }
   }, [wordByWord.active, settings.reciteHideVersesDefault]);
   useEffect(() => {
