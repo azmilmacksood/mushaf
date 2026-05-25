@@ -443,6 +443,25 @@ export function MushafFlowingQcf4({
             {page.lines.map(line =>
               line.words.map((word, idx) => {
                 const isSpecial = word.type === 'surah_header' || word.type === 'bismillah';
+                if (isSpecial) {
+                  return (
+                    <div key={`${page.page}-${line.line}-${idx}`} style={{ display: 'block', textAlign: 'center', width: '100%', unicodeBidi: 'normal' }}>
+                      <FlowingWord
+                        word={word}
+                        fontSize={fontSize}
+                        selectedVerseKey={selectedVerseKey}
+                        interactionsEnabled={interactionsEnabled}
+                        reciteHideVerses={reciteHideVerses}
+                        bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
+                        wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+                        accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
+                        wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
+                        onVerseSelect={onVerseSelect}
+                        onVerseLongPress={onVerseLongPress}
+                      />
+                    </div>
+                  );
+                }
                 return (
                   <span key={`${page.page}-${line.line}-${idx}`}>
                     <FlowingWord
@@ -457,8 +476,7 @@ export function MushafFlowingQcf4({
                       wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
                       onVerseSelect={onVerseSelect}
                       onVerseLongPress={onVerseLongPress}
-                    />
-                    {!isSpecial && ' '}
+                    />{' '}
                   </span>
                 );
               })
@@ -581,11 +599,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
     <span
       style={{
         position: 'relative',
-        display: (isHeader || isBismillah) ? 'block' : 'inline-block',
-        width: (isHeader || isBismillah) ? '100%' : undefined,
-        unicodeBidi: (isHeader || isBismillah) ? 'isolate' as const : undefined,
-        textAlign: (isHeader || isBismillah) ? 'center' : undefined,
-        direction: (isHeader || isBismillah) ? 'rtl' : undefined,
+        display: 'inline-block',
       }}
     >
       {showTooltip && (
@@ -620,9 +634,9 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
           fontFamily: `"${word.font}"`,
           fontSize: isHeader ? `${fontSize * 1.125}rem` : isBismillah ? `${fontSize * 0.94}rem` : `${fontSize}rem`,
           lineHeight: 2.2,
-          display: (isHeader || isBismillah) ? 'block' : 'inline-block',
-          textAlign: (isHeader || isBismillah) ? 'center' : undefined,
-          width: (isHeader || isBismillah) ? '100%' : undefined,
+          display: 'inline-block',
+          textAlign: undefined,
+          width: undefined,
           margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : undefined,
           cursor: isClickable ? 'pointer' : 'default',
           color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
