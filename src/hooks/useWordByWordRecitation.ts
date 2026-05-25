@@ -1101,50 +1101,23 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed (${words.length} words) — preserving state`);
+      addLog(`Page changed (${words.length} words) — preserving state, no cursor change`);
       const entries = wordEntriesRef.current;
 
-      // Preserve existing word states — keep all colored/revealed words intact
+      // Preserve existing word states — only add new words as upcoming
       setWordStates(prev => {
         const next = new Map<string, WordState>(prev);
         if (allRevealedRef.current) {
           entries.forEach((e) => next.set(e.key, 'revealed'));
         } else {
-          // Only add states for words not already tracked
-          let firstNewIdx = -1;
-          entries.forEach((e, i) => {
+          entries.forEach((e) => {
             if (!next.has(e.key)) {
-              if (firstNewIdx === -1) firstNewIdx = i;
               next.set(e.key, 'upcoming');
             }
           });
-          // Set cursor to first new (untracked) word in entries
-          if (firstNewIdx >= 0) {
-            confirmedCursorRef.current = firstNewIdx;
-            tentativeCursorRef.current = firstNewIdx;
-            verseFloorRef.current = firstNewIdx;
-            next.set(entries[firstNewIdx].key, 'current');
-            setCurrentWordKey(entries[firstNewIdx].key);
-            currentVerseRef.current = entries[firstNewIdx].verseKey;
-          } else {
-            // All words already tracked — cursor stays at end
-            confirmedCursorRef.current = entries.length;
-            tentativeCursorRef.current = entries.length;
-          }
         }
         return next;
       });
-
-      // Reset only matching counters — recognition keeps running untouched
-      consecutiveMissesRef.current = 0;
-      unmatchedFinalsRef.current = 0;
-      searchingRef.current = false;
-      firstMatchDoneRef.current = true;
-      processingRef.current = false;
-      if (stuckTimerRef.current) {
-        clearTimeout(stuckTimerRef.current);
-        stuckTimerRef.current = null;
-      }
     }
   }, [words, active, addLog]);
 
