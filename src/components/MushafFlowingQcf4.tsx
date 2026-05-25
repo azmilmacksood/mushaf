@@ -253,17 +253,12 @@ export function MushafFlowingQcf4({
   // ─── Navigation: go to a page ──────────────────────────────────────────────
   // On mount: load window around initialPage
   // On navVersion change: navigate to initialPage (handles same-page re-selection)
-  const prevNavVersion = useRef(navVersion);
   useEffect(() => {
+    let cancelled = false;
     const targetPage = initialPage;
-    const isMount = windowStart === 0 && windowEnd === 0;
-    const navChanged = prevNavVersion.current !== navVersion;
-    prevNavVersion.current = navVersion;
 
-    if (!isMount && !navChanged) return;
-
-    // Check if target page is already in the window
-    if (!isMount && targetPage >= windowStart && targetPage <= windowEnd) {
+    // Check if target page is already in the window (not on initial mount)
+    if (windowStart > 0 && targetPage >= windowStart && targetPage <= windowEnd) {
       // Already loaded — just scroll to it
       const el = containerRef.current;
       if (el) {
@@ -279,11 +274,13 @@ export function MushafFlowingQcf4({
     const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
     (async () => {
       const loaded = await loadPages(start, end);
+      if (cancelled) return;
       setPages(loaded);
       setWindowStart(start);
       setWindowEnd(end);
       setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, [navVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // After loading completes, scroll to the target page
