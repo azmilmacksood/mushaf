@@ -339,13 +339,14 @@ export function MushafFlowingQcf4({
       {/* Scrollable flowing content */}
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 overflow-y-auto px-2 pb-16"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 pb-16"
         dir="rtl"
         onScroll={handleScroll}
         onClick={() => showLabels()}
+        style={{ wordBreak: 'break-word' }}
       >
         {pages.map(page => (
-          <div key={page.page} data-page={page.page} className="flowing-page">
+          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden' }}>
             {page.lines.map(line => (
               <FlowingLine
                 key={`${page.page}-${line.line}`}
