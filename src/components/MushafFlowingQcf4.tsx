@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
@@ -275,14 +276,12 @@ export function MushafFlowingQcf4({
             await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
             newPages.push(page);
           }
-          setPages(prev => [...newPages, ...prev]);
-          setLoadedRange(prev => ({ ...prev, start: prevStart }));
-          // Maintain scroll position after prepending
-          requestAnimationFrame(() => {
-            if (el) {
-              el.scrollTop += el.scrollHeight - prevScrollHeight;
-            }
+          flushSync(() => {
+            setPages(prev => [...newPages, ...prev]);
+            setLoadedRange(prev => ({ ...prev, start: prevStart }));
           });
+          // Adjust scroll immediately after synchronous render
+          el.scrollTop += el.scrollHeight - prevScrollHeight;
           loadingMore.current = false;
         })();
       }
