@@ -293,12 +293,13 @@ export function MushafViewer({
         else goPrev();
         return;
       }
-    }
-    // Horizontal swipe navigates pages
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx > 0) goNext();
-      else goPrev();
-      return;
+    } else {
+      // Horizontal swipe navigates pages
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (dx > 0) goNext();
+        else goPrev();
+        return;
+      }
     }
 
     // Simple tap (no swipe) — toggle label active state
