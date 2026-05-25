@@ -185,6 +185,11 @@ export function MushafFlowingQcf4({
     labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 5000);
   }, []);
 
+  // Sync display surah name with prop from parent
+  useEffect(() => {
+    if (activeSurahName) setDisplaySurahName(activeSurahName);
+  }, [activeSurahName]);
+
   // Pinch-to-zoom for font size
   const fontSizeRef = useRef(fontSize);
   fontSizeRef.current = fontSize;
@@ -283,25 +288,30 @@ export function MushafFlowingQcf4({
     }
     if (scrolledAfterLoad.current) return;
     scrolledAfterLoad.current = true;
-    const el = containerRef.current;
-    if (!el) return;
-    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
-    if (pageEl) {
-      pageEl.scrollIntoView({ block: 'start' });
-    }
-    if (onVisiblePagesChange) {
-      const pageEls = el.querySelectorAll('[data-page]');
-      const containerRect = el.getBoundingClientRect();
-      const visible: number[] = [];
-      for (const pe of pageEls) {
-        const rect = pe.getBoundingClientRect();
-        if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
-          const pNum = Number(pe.getAttribute('data-page'));
-          if (pNum) visible.push(pNum);
+    // Use double-rAF to ensure DOM has fully laid out before scrolling
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
+        if (pageEl) {
+          pageEl.scrollIntoView({ block: 'start' });
         }
-      }
-      if (visible.length > 0) onVisiblePagesChange(visible);
-    }
+        if (onVisiblePagesChange) {
+          const pageEls = el.querySelectorAll('[data-page]');
+          const containerRect = el.getBoundingClientRect();
+          const visible: number[] = [];
+          for (const pe of pageEls) {
+            const rect = pe.getBoundingClientRect();
+            if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
+              const pNum = Number(pe.getAttribute('data-page'));
+              if (pNum) visible.push(pNum);
+            }
+          }
+          if (visible.length > 0) onVisiblePagesChange(visible);
+        }
+      });
+    });
   }, [loading, initialPage, onVisiblePagesChange]);
 
   // ─── Scroll handler: track visible page + expand window ────────────────────
