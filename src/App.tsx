@@ -10,6 +10,7 @@ import { useSettings, RECITATION_ACCURACY_PROFILES } from './hooks/useSettings';
 import { useWordByWordRecitation, getWordStateKey } from './hooks/useWordByWordRecitation';
 import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
+import { MushafFlowingQcf4 } from './components/MushafFlowingQcf4';
 import { RightPanel } from './components/RightPanel';
 import { SettingsPanel } from './components/SettingsPanel';
 import './index.css';
@@ -509,35 +510,60 @@ function App() {
           rightPanelFullscreen && panelInline ? 'hidden' : '',
           rightPanelOpen && !panelInline ? 'hidden' : '',
         ].join(' ')}>
-          <MushafViewer
-            currentPage={currentPage}
-            fullscreen={false}
-            activeVerseKey={effectiveActiveVerseKey}
-            selectedVerseKey={selectedVerseKey}
-            verseGlowActive={verseGlowActive}
-            activeSurahName={activeSurah?.englishName}
-            swipeDirection={settings.swipeDirection}
-            reciteHideVerses={reciteHideVerses}
-            getBookmarkColor={getBookmarkColor}
-            getWordHighlight={getWordHighlight}
-            getWordAccuracyColor={getWordAccuracyColor}
-            getWordTranslation={getWordTranslation}
-            isPwa={isPwa}
-            audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
-            reciting={wordByWord.active}
-            reciteConnecting={wordByWord.connecting}
-            onPageChange={handleSelectPage}
-            onVerseSelect={selectVerse}
-            onVerseLongPress={handleVerseLongPress}
-            onToggleFullscreen={() => setMushafFullscreen(true)}
-            onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
-            onPlay={handleFabPlay}
-            onPause={handleFabPause}
-            onReciteStart={handleFabReciteStart}
-            onReciteStop={handleFabReciteStop}
-            onFabModeChange={handleFabModeChange}
-            onRevealNextWord={handleToggleVerses}
-          />
+          {settings.viewMode === 'flowing' ? (
+            <MushafFlowingQcf4
+              initialPage={currentPage}
+              activeSurahName={activeSurah?.englishName}
+              selectedVerseKey={selectedVerseKey}
+              reciteHideVerses={reciteHideVerses}
+              getBookmarkColor={getBookmarkColor}
+              getWordHighlight={getWordHighlight}
+              getWordAccuracyColor={getWordAccuracyColor}
+              getWordTranslation={getWordTranslation}
+              onPageChange={handleSelectPage}
+              onVerseSelect={selectVerse}
+              onVerseLongPress={handleVerseLongPress}
+              onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
+              onPlay={handleFabPlay}
+              onPause={handleFabPause}
+              onReciteStart={handleFabReciteStart}
+              onReciteStop={handleFabReciteStop}
+              onFabModeChange={handleFabModeChange}
+              audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+              reciting={wordByWord.active}
+              reciteConnecting={wordByWord.connecting}
+            />
+          ) : (
+            <MushafViewer
+              currentPage={currentPage}
+              fullscreen={false}
+              activeVerseKey={effectiveActiveVerseKey}
+              selectedVerseKey={selectedVerseKey}
+              verseGlowActive={verseGlowActive}
+              activeSurahName={activeSurah?.englishName}
+              swipeDirection={settings.swipeDirection}
+              reciteHideVerses={reciteHideVerses}
+              getBookmarkColor={getBookmarkColor}
+              getWordHighlight={getWordHighlight}
+              getWordAccuracyColor={getWordAccuracyColor}
+              getWordTranslation={getWordTranslation}
+              isPwa={isPwa}
+              audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+              reciting={wordByWord.active}
+              reciteConnecting={wordByWord.connecting}
+              onPageChange={handleSelectPage}
+              onVerseSelect={selectVerse}
+              onVerseLongPress={handleVerseLongPress}
+              onToggleFullscreen={() => setMushafFullscreen(true)}
+              onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
+              onPlay={handleFabPlay}
+              onPause={handleFabPause}
+              onReciteStart={handleFabReciteStart}
+              onReciteStop={handleFabReciteStop}
+              onFabModeChange={handleFabModeChange}
+              onRevealNextWord={handleToggleVerses}
+            />
+          )}
         </main>
 
         {/* Right panel */}

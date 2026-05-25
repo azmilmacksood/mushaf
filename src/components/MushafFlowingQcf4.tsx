@@ -1,0 +1,591 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { ReciteFab } from './ReciteFab';
+import type { BookmarkColor } from '../hooks/useBookmarks';
+import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
+
+interface Qcf4Word {
+  code: number;
+  char: string;
+  font: string;
+  text: string;
+  type: 'word' | 'end' | 'surah_header' | 'bismillah' | 'quarter';
+  verse_key?: string;
+  position?: number;
+  sura?: number;
+}
+
+interface Qcf4Line {
+  line: number;
+  words: Qcf4Word[];
+}
+
+interface Qcf4Page {
+  page: number;
+  font: string;
+  lines: Qcf4Line[];
+}
+
+type FontMap = Record<string, string>;
+
+let fontMapData: FontMap | null = null;
+let fontMapPromise: Promise<FontMap> | null = null;
+const loadedFonts = new Set<string>();
+
+async function loadFontMap(): Promise<FontMap> {
+  if (fontMapData) return fontMapData;
+  if (fontMapPromise) return fontMapPromise;
+  fontMapPromise = fetch('/data/qcf4/font-map.json')
+    .then(r => r.json())
+    .then((data: FontMap) => { fontMapData = data; return data; });
+  return fontMapPromise;
+}
+
+async function ensureFontLoaded(fontName: string): Promise<void> {
+  if (loadedFonts.has(fontName)) return;
+  const fileName = fontName === 'QCF4_QBSML' ? `${fontName}.woff2` : `${fontName}_W.woff2`;
+  const url = `/fonts/qcf4/${fileName}`;
+  const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
+  await face.load();
+  document.fonts.add(face);
+  loadedFonts.add(fontName);
+}
+
+const pageCache = new Map<number, Qcf4Page>();
+
+async function loadPageData(pageNumber: number): Promise<Qcf4Page> {
+  if (pageCache.has(pageNumber)) return pageCache.get(pageNumber)!;
+  const padded = String(pageNumber).padStart(3, '0');
+  const res = await fetch(`/data/qcf4/pages/${padded}.json`);
+  if (!res.ok) throw new Error(`Failed to load page ${pageNumber}`);
+  const data: Qcf4Page = await res.json();
+  pageCache.set(pageNumber, data);
+  return data;
+}
+
+const TOTAL_PAGES = 604;
+const BATCH_SIZE = 10;
+
+interface MushafFlowingQcf4Props {
+  initialPage: number;
+  activeSurahName?: string;
+  selectedVerseKey: string | null;
+  reciteHideVerses?: boolean;
+  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
+  getWordTranslation?: (verseKey: string, position: number) => string | undefined;
+  onPageChange: (page: number) => void;
+  onVerseSelect: (verseKey: string) => void;
+  onVerseLongPress?: (verseKey: string) => void;
+  onToggleSidebar?: (tab?: 'surah' | 'juz') => void;
+  onPlay?: () => void;
+  onPause?: () => void;
+  onReciteStart?: () => void;
+  onReciteStop?: () => void;
+  onFabModeChange?: (mode: 'play' | 'recite') => void;
+  audioPlaying?: boolean;
+  reciting?: boolean;
+  reciteConnecting?: boolean;
+}
+
+export function MushafFlowingQcf4({
+  initialPage,
+  activeSurahName,
+  selectedVerseKey,
+  reciteHideVerses = false,
+  getBookmarkColor,
+  getWordHighlight,
+  getWordAccuracyColor,
+  getWordTranslation,
+  onPageChange,
+  onVerseSelect,
+  onVerseLongPress,
+  onToggleSidebar,
+  onPlay,
+  onPause,
+  onReciteStart,
+  onReciteStop,
+  onFabModeChange,
+  audioPlaying = false,
+  reciting = false,
+  reciteConnecting = false,
+}: MushafFlowingQcf4Props) {
+  const [pages, setPages] = useState<Qcf4Page[]>([]);
+  const [loadedRange, setLoadedRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
+  const [loading, setLoading] = useState(true);
+  const [labelsActive, setLabelsActive] = useState(false);
+  const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const initialScrollDone = useRef(false);
+  const loadingMore = useRef(false);
+  const currentVisiblePage = useRef(initialPage);
+
+  const showLabels = useCallback(() => {
+    setLabelsActive(true);
+    if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
+    labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 5000);
+  }, []);
+
+  // Load initial batch around initialPage
+  useEffect(() => {
+    let cancelled = false;
+    const start = Math.max(1, initialPage - 2);
+    const end = Math.min(TOTAL_PAGES, start + BATCH_SIZE - 1);
+
+    (async () => {
+      await loadFontMap();
+      const loadedPages: Qcf4Page[] = [];
+      for (let p = start; p <= end; p++) {
+        if (cancelled) return;
+        const page = await loadPageData(p);
+        const fontsToLoad = new Set<string>();
+        fontsToLoad.add(page.font);
+        for (const line of page.lines) {
+          for (const word of line.words) {
+            fontsToLoad.add(word.font);
+          }
+        }
+        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+        loadedPages.push(page);
+      }
+      if (cancelled) return;
+      setPages(loadedPages);
+      setLoadedRange({ start, end });
+      setLoading(false);
+    })();
+
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Scroll to initial page after first render
+  useEffect(() => {
+    if (loading || initialScrollDone.current) return;
+    initialScrollDone.current = true;
+    const el = containerRef.current;
+    if (!el) return;
+    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
+    if (pageEl) {
+      pageEl.scrollIntoView({ block: 'start' });
+    }
+  }, [loading, initialPage]);
+
+  // Load more pages on scroll (infinite scroll)
+  const handleScroll = useCallback(() => {
+    const el = containerRef.current;
+    if (!el || loadingMore.current) return;
+
+    // Track visible page for reporting
+    const pageEls = el.querySelectorAll('[data-page]');
+    for (const pe of pageEls) {
+      const rect = pe.getBoundingClientRect();
+      const containerRect = el.getBoundingClientRect();
+      if (rect.top <= containerRect.top + containerRect.height / 2 && rect.bottom > containerRect.top) {
+        const pNum = Number(pe.getAttribute('data-page'));
+        if (pNum && pNum !== currentVisiblePage.current) {
+          currentVisiblePage.current = pNum;
+          onPageChange(pNum);
+        }
+      }
+    }
+
+    // Load more at bottom
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 500) {
+      if (loadedRange.end < TOTAL_PAGES) {
+        loadingMore.current = true;
+        const nextStart = loadedRange.end + 1;
+        const nextEnd = Math.min(TOTAL_PAGES, nextStart + BATCH_SIZE - 1);
+        (async () => {
+          const newPages: Qcf4Page[] = [];
+          for (let p = nextStart; p <= nextEnd; p++) {
+            const page = await loadPageData(p);
+            const fontsToLoad = new Set<string>();
+            fontsToLoad.add(page.font);
+            for (const line of page.lines) {
+              for (const word of line.words) fontsToLoad.add(word.font);
+            }
+            await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+            newPages.push(page);
+          }
+          setPages(prev => [...prev, ...newPages]);
+          setLoadedRange(prev => ({ ...prev, end: nextEnd }));
+          loadingMore.current = false;
+        })();
+      }
+    }
+
+    // Load more at top
+    if (el.scrollTop < 500) {
+      if (loadedRange.start > 1) {
+        loadingMore.current = true;
+        const prevEnd = loadedRange.start - 1;
+        const prevStart = Math.max(1, prevEnd - BATCH_SIZE + 1);
+        const prevScrollHeight = el.scrollHeight;
+        (async () => {
+          const newPages: Qcf4Page[] = [];
+          for (let p = prevStart; p <= prevEnd; p++) {
+            const page = await loadPageData(p);
+            const fontsToLoad = new Set<string>();
+            fontsToLoad.add(page.font);
+            for (const line of page.lines) {
+              for (const word of line.words) fontsToLoad.add(word.font);
+            }
+            await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+            newPages.push(page);
+          }
+          setPages(prev => [...newPages, ...prev]);
+          setLoadedRange(prev => ({ ...prev, start: prevStart }));
+          // Maintain scroll position after prepending
+          requestAnimationFrame(() => {
+            if (el) {
+              el.scrollTop += el.scrollHeight - prevScrollHeight;
+            }
+          });
+          loadingMore.current = false;
+        })();
+      }
+    }
+  }, [loadedRange, onPageChange]);
+
+  // Scroll to page when navigated externally (surah/juz selection)
+  const lastExternalPage = useRef(initialPage);
+  useEffect(() => {
+    if (initialPage === lastExternalPage.current) return;
+    lastExternalPage.current = initialPage;
+    const el = containerRef.current;
+    if (!el) return;
+    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
+    if (pageEl) {
+      pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } else {
+      // Page not loaded yet — reload around that page
+      setLoading(true);
+      initialScrollDone.current = false;
+      const start = Math.max(1, initialPage - 2);
+      const end = Math.min(TOTAL_PAGES, start + BATCH_SIZE - 1);
+      (async () => {
+        await loadFontMap();
+        const loadedPages: Qcf4Page[] = [];
+        for (let p = start; p <= end; p++) {
+          const page = await loadPageData(p);
+          const fontsToLoad = new Set<string>();
+          fontsToLoad.add(page.font);
+          for (const line of page.lines) {
+            for (const word of line.words) fontsToLoad.add(word.font);
+          }
+          await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+          loadedPages.push(page);
+        }
+        setPages(loadedPages);
+        setLoadedRange({ start, end });
+        setLoading(false);
+      })();
+    }
+  }, [initialPage]);
+
+  const interactionsEnabled = !reciting;
+
+  // Compute juz number from visible page
+  const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
+  const juzNumber = (() => {
+    const page = currentVisiblePage.current;
+    for (let j = JUZ_START_PAGES.length; j >= 1; j--) {
+      if (page >= JUZ_START_PAGES[j - 1]) return j;
+    }
+    return 1;
+  })();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center w-full h-full bg-stone-100 dark:bg-stone-900">
+        <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-stone-100 dark:bg-stone-900 relative">
+      {/* Top labels */}
+      <div className="flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('surah'); }}
+          className={[
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            labelsActive
+              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
+          ].join(' ')}
+        >
+          <span>{activeSurahName ?? ''}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <button
+          onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('juz'); }}
+          className={[
+            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            labelsActive
+              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
+              : 'bg-transparent text-gray-500 dark:text-gray-400',
+          ].join(' ')}
+        >
+          <span>Juz {juzNumber}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Scrollable flowing content */}
+      <div
+        ref={containerRef}
+        className="flex-1 min-h-0 overflow-y-auto px-2 pb-16"
+        dir="rtl"
+        onScroll={handleScroll}
+        onClick={() => showLabels()}
+      >
+        {pages.map(page => (
+          <div key={page.page} data-page={page.page} className="flowing-page">
+            {page.lines.map(line => (
+              <FlowingLine
+                key={`${page.page}-${line.line}`}
+                line={line}
+                selectedVerseKey={selectedVerseKey}
+                interactionsEnabled={interactionsEnabled}
+                reciteHideVerses={reciteHideVerses}
+                getBookmarkColor={getBookmarkColor}
+                getWordHighlight={getWordHighlight}
+                getWordAccuracyColor={getWordAccuracyColor}
+                getWordTranslation={getWordTranslation}
+                onVerseSelect={onVerseSelect}
+                onVerseLongPress={onVerseLongPress}
+              />
+            ))}
+          </div>
+        ))}
+        {loadedRange.end < TOTAL_PAGES && (
+          <div className="flex justify-center py-4">
+            <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
+      </div>
+
+      {/* FAB */}
+      {onPlay && (
+        <ReciteFab
+          visible={labelsActive}
+          audioPlaying={audioPlaying}
+          reciting={reciting}
+          reciteConnecting={reciteConnecting}
+          onPlay={onPlay}
+          onPause={onPause ?? (() => {})}
+          onReciteStart={onReciteStart}
+          onReciteStop={onReciteStop}
+          onModeChange={onFabModeChange}
+        />
+      )}
+    </div>
+  );
+}
+
+interface FlowingLineProps {
+  line: Qcf4Line;
+  selectedVerseKey: string | null;
+  interactionsEnabled: boolean;
+  reciteHideVerses: boolean;
+  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
+  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
+  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
+  getWordTranslation?: (verseKey: string, position: number) => string | undefined;
+  onVerseSelect: (verseKey: string) => void;
+  onVerseLongPress?: (verseKey: string) => void;
+}
+
+function FlowingLine({ line, selectedVerseKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, getWordAccuracyColor, getWordTranslation, onVerseSelect, onVerseLongPress }: FlowingLineProps) {
+  const hasSpecial = line.words.some(w => w.type === 'surah_header' || w.type === 'bismillah');
+
+  return (
+    <span
+      style={{
+        display: hasSpecial ? 'block' : 'inline',
+        textAlign: hasSpecial ? 'center' : undefined,
+        width: hasSpecial ? '100%' : undefined,
+      }}
+    >
+      {line.words.map((word, idx) => (
+        <FlowingWord
+          key={idx}
+          word={word}
+          selectedVerseKey={selectedVerseKey}
+          interactionsEnabled={interactionsEnabled}
+          reciteHideVerses={reciteHideVerses}
+          bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
+          wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+          accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
+          wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
+          onVerseSelect={onVerseSelect}
+          onVerseLongPress={onVerseLongPress}
+        />
+      ))}
+    </span>
+  );
+}
+
+interface FlowingWordProps {
+  word: Qcf4Word;
+  selectedVerseKey: string | null;
+  interactionsEnabled: boolean;
+  reciteHideVerses: boolean;
+  bookmarkColor?: BookmarkColor;
+  wordHighlight?: string;
+  accuracyColor?: string;
+  wordTranslation?: string;
+  onVerseSelect: (verseKey: string) => void;
+  onVerseLongPress?: (verseKey: string) => void;
+}
+
+function FlowingWord({ word, selectedVerseKey, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, onVerseSelect, onVerseLongPress }: FlowingWordProps) {
+  const isClickable = word.type === 'word' || word.type === 'end';
+  const isHeader = word.type === 'surah_header';
+  const isBismillah = word.type === 'bismillah';
+  const isDecorative = word.type !== 'word';
+  const isHighlighted = !!selectedVerseKey && word.verse_key === selectedVerseKey;
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didLongPress = useRef(false);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
+  const lastClickTime = useRef(0);
+
+  const cancelLongPress = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }, []);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (!isClickable || !interactionsEnabled) return;
+    didLongPress.current = false;
+    touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      if (word.verse_key) onVerseLongPress?.(word.verse_key);
+    }, 500);
+  }, [isClickable, interactionsEnabled, word.verse_key, onVerseLongPress]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchStartPos.current) return;
+    const dx = e.touches[0].clientX - touchStartPos.current.x;
+    const dy = e.touches[0].clientY - touchStartPos.current.y;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+      cancelLongPress();
+      touchStartPos.current = null;
+    }
+  }, [cancelLongPress]);
+
+  const handleTouchEnd = useCallback(() => {
+    cancelLongPress();
+    if (!didLongPress.current && touchStartPos.current && isClickable && interactionsEnabled && word.verse_key) {
+      if (isHighlighted) {
+        onVerseLongPress?.(word.verse_key);
+      } else {
+        onVerseSelect(word.verse_key);
+      }
+    }
+    touchStartPos.current = null;
+  }, [cancelLongPress, isClickable, interactionsEnabled, isHighlighted, word.verse_key, onVerseSelect, onVerseLongPress]);
+
+  const handleClick = useCallback((e: React.MouseEvent) => {
+    if (didLongPress.current) { didLongPress.current = false; return; }
+    if (!isClickable || !interactionsEnabled || !word.verse_key) return;
+    if (e.ctrlKey || e.metaKey) return;
+
+    const now = Date.now();
+    if (now - lastClickTime.current < 350) {
+      lastClickTime.current = 0;
+      onVerseLongPress?.(word.verse_key);
+    } else {
+      lastClickTime.current = now;
+      if (window.matchMedia('(pointer: fine)').matches) {
+        if (isHighlighted) {
+          onVerseLongPress?.(word.verse_key);
+        } else {
+          onVerseSelect(word.verse_key);
+        }
+      }
+    }
+  }, [isClickable, interactionsEnabled, isHighlighted, word.verse_key, onVerseSelect, onVerseLongPress]);
+
+  const showTooltip = wordHighlight === 'playing' && wordTranslation;
+
+  return (
+    <span
+      style={{
+        position: 'relative',
+        display: (isHeader || isBismillah) ? 'block' : 'inline',
+        width: (isHeader || isBismillah) ? '100%' : undefined,
+      }}
+    >
+      {showTooltip && (
+        <span
+          style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            whiteSpace: 'nowrap',
+            minWidth: '100%',
+            textAlign: 'center',
+            fontSize: '11px',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            color: '#fff',
+            backgroundColor: 'rgba(16, 185, 129, 0.92)',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            pointerEvents: 'none',
+            zIndex: 10,
+            lineHeight: 1.3,
+            fontWeight: 500,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+            marginBottom: '2px',
+          }}
+        >
+          {wordTranslation}
+        </span>
+      )}
+      <span
+        style={{
+          fontFamily: `"${word.font}"`,
+          fontSize: isHeader ? '1.8rem' : isBismillah ? '1.5rem' : '1.6rem',
+          lineHeight: 2.2,
+          display: (isHeader || isBismillah) ? 'block' : 'inline',
+          textAlign: (isHeader || isBismillah) ? 'center' : undefined,
+          width: (isHeader || isBismillah) ? '100%' : undefined,
+          margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : undefined,
+          cursor: isClickable ? 'pointer' : 'default',
+          color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
+            : wordHighlight === 'correct' ? '#10b981'
+            : wordHighlight === 'stuck' ? '#10b981'
+            : wordHighlight === 'playing' ? '#10b981'
+            : wordHighlight === 'revealed' ? (accuracyColor ?? '#9ca3af')
+            : isHighlighted ? '#10b981'
+            : bookmarkColor ? BOOKMARK_COLORS[bookmarkColor].hex
+            : undefined,
+          animation: wordHighlight === 'stuck' ? 'blink 0.6s ease-in-out infinite' : undefined,
+          transition: reciteHideVerses ? undefined : 'color 0.3s',
+          WebkitUserSelect: 'none',
+          userSelect: 'none',
+        }}
+        className="text-black dark:text-white"
+        onClick={handleClick}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
+        title={word.text}
+      >
+        {word.char}
+      </span>
+    </span>
+  );
+}
