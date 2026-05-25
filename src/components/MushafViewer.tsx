@@ -381,6 +381,9 @@ export function MushafViewer({
     return Math.min(eighth, 8);
   })();
 
+  const hizbNumber = (juzNumber - 1) * 2 + (juzFraction <= 4 ? 1 : 2);
+  const rubNumber = juzFraction <= 4 ? juzFraction : juzFraction - 4;
+
   return (
     <div
       ref={containerRef}
@@ -511,7 +514,7 @@ export function MushafViewer({
 
       {/* Bottom labels — outside mushaf area */}
       <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
-        <span className="text-xs text-gray-500 dark:text-gray-400">{juzFraction}/8</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">Hizb {hizbNumber} Ruku {rubNumber} · {juzFraction}/8</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
 
