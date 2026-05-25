@@ -114,17 +114,60 @@ export function MushafFlowingQcf4({
   const [loadedRange, setLoadedRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
+  const [fontSize, setFontSize] = useState(1.6); // rem
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const initialScrollDone = useRef(false);
   const loadingMore = useRef(false);
   const currentVisiblePage = useRef(initialPage);
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartFontSize = useRef(1.6);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
     if (labelsTimerRef.current) clearTimeout(labelsTimerRef.current);
     labelsTimerRef.current = setTimeout(() => setLabelsActive(false), 5000);
   }, []);
+
+  // Pinch-to-zoom for font size
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const getDistance = (t1: Touch, t2: Touch) =>
+      Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        pinchStartDist.current = getDistance(e.touches[0], e.touches[1]);
+        pinchStartFontSize.current = fontSize;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStartDist.current != null) {
+        e.preventDefault();
+        const dist = getDistance(e.touches[0], e.touches[1]);
+        const scale = dist / pinchStartDist.current;
+        const newSize = Math.min(4, Math.max(0.8, pinchStartFontSize.current * scale));
+        setFontSize(newSize);
+      }
+    };
+
+    const onTouchEnd = () => {
+      pinchStartDist.current = null;
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: false });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [fontSize]);
 
   // Load initial batch around initialPage
   useEffect(() => {
@@ -346,22 +389,25 @@ export function MushafFlowingQcf4({
         style={{ wordBreak: 'break-word' }}
       >
         {pages.map(page => (
-          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden' }}>
-            {page.lines.map(line => (
-              <FlowingLine
-                key={`${page.page}-${line.line}`}
-                line={line}
-                selectedVerseKey={selectedVerseKey}
-                interactionsEnabled={interactionsEnabled}
-                reciteHideVerses={reciteHideVerses}
-                getBookmarkColor={getBookmarkColor}
-                getWordHighlight={getWordHighlight}
-                getWordAccuracyColor={getWordAccuracyColor}
-                getWordTranslation={getWordTranslation}
-                onVerseSelect={onVerseSelect}
-                onVerseLongPress={onVerseLongPress}
-              />
-            ))}
+          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'justify' }}>
+            {page.lines.map(line =>
+              line.words.map((word, idx) => (
+                <FlowingWord
+                  key={`${page.page}-${line.line}-${idx}`}
+                  word={word}
+                  fontSize={fontSize}
+                  selectedVerseKey={selectedVerseKey}
+                  interactionsEnabled={interactionsEnabled}
+                  reciteHideVerses={reciteHideVerses}
+                  bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
+                  wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+                  accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
+                  wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
+                  onVerseSelect={onVerseSelect}
+                  onVerseLongPress={onVerseLongPress}
+                />
+              ))
+            )}
           </div>
         ))}
         {loadedRange.end < TOTAL_PAGES && (
@@ -389,56 +435,9 @@ export function MushafFlowingQcf4({
   );
 }
 
-interface FlowingLineProps {
-  line: Qcf4Line;
-  selectedVerseKey: string | null;
-  interactionsEnabled: boolean;
-  reciteHideVerses: boolean;
-  getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
-  getWordHighlight?: (verseKey: string, position: number) => string | undefined;
-  getWordAccuracyColor?: (verseKey: string, position: number) => string | undefined;
-  getWordTranslation?: (verseKey: string, position: number) => string | undefined;
-  onVerseSelect: (verseKey: string) => void;
-  onVerseLongPress?: (verseKey: string) => void;
-}
-
-function FlowingLine({ line, selectedVerseKey, interactionsEnabled, reciteHideVerses, getBookmarkColor, getWordHighlight, getWordAccuracyColor, getWordTranslation, onVerseSelect, onVerseLongPress }: FlowingLineProps) {
-  const hasSpecial = line.words.some(w => w.type === 'surah_header' || w.type === 'bismillah');
-
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        alignItems: 'center',
-        direction: 'rtl',
-        width: '100%',
-        gap: 0,
-      }}
-    >
-      {line.words.map((word, idx) => (
-        <FlowingWord
-          key={idx}
-          word={word}
-          selectedVerseKey={selectedVerseKey}
-          interactionsEnabled={interactionsEnabled}
-          reciteHideVerses={reciteHideVerses}
-          bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
-          wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
-          accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
-          wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
-          onVerseSelect={onVerseSelect}
-          onVerseLongPress={onVerseLongPress}
-        />
-      ))}
-    </div>
-  );
-}
-
 interface FlowingWordProps {
   word: Qcf4Word;
+  fontSize: number;
   selectedVerseKey: string | null;
   interactionsEnabled: boolean;
   reciteHideVerses: boolean;
@@ -450,7 +449,7 @@ interface FlowingWordProps {
   onVerseLongPress?: (verseKey: string) => void;
 }
 
-function FlowingWord({ word, selectedVerseKey, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, onVerseSelect, onVerseLongPress }: FlowingWordProps) {
+function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, onVerseSelect, onVerseLongPress }: FlowingWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -561,7 +560,7 @@ function FlowingWord({ word, selectedVerseKey, interactionsEnabled, reciteHideVe
       <span
         style={{
           fontFamily: `"${word.font}"`,
-          fontSize: isHeader ? '1.8rem' : isBismillah ? '1.5rem' : '1.6rem',
+          fontSize: isHeader ? `${fontSize * 1.125}rem` : isBismillah ? `${fontSize * 0.94}rem` : `${fontSize}rem`,
           lineHeight: 2.2,
           display: (isHeader || isBismillah) ? 'block' : 'inline',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,
