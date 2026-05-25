@@ -1090,7 +1090,7 @@ export function useWordByWordRecitation({
     };
   }, []);
 
-  // Track page changes — continue seamlessly without restarting recognition
+  // Track page changes — preserve existing coloring, add new words as upcoming
   const wordsIdentityRef = useRef('');
 
   useEffect(() => {
@@ -1101,7 +1101,7 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed (${words.length} words)`);
+      addLog(`Page changed (${words.length} words) — preserving state`);
       const entries = wordEntriesRef.current;
 
       // Preserve existing word states — keep all colored/revealed words intact
@@ -1123,7 +1123,6 @@ export function useWordByWordRecitation({
             confirmedCursorRef.current = firstNewIdx;
             tentativeCursorRef.current = firstNewIdx;
             verseFloorRef.current = firstNewIdx;
-            // Mark the first new word as current
             next.set(entries[firstNewIdx].key, 'current');
             setCurrentWordKey(entries[firstNewIdx].key);
             currentVerseRef.current = entries[firstNewIdx].verseKey;
@@ -1136,25 +1135,18 @@ export function useWordByWordRecitation({
         return next;
       });
 
-      // Reset matching state for continuation but keep recognition running
+      // Reset only matching counters — recognition keeps running untouched
       consecutiveMissesRef.current = 0;
       unmatchedFinalsRef.current = 0;
       searchingRef.current = false;
-      firstMatchDoneRef.current = true; // Skip Phase 1 anchoring — this is a continuation
+      firstMatchDoneRef.current = true;
       processingRef.current = false;
       if (stuckTimerRef.current) {
         clearTimeout(stuckTimerRef.current);
         stuckTimerRef.current = null;
       }
-
-      // Do NOT restart recognition — treat as seamless continuation.
-      // The same recognition instance keeps listening.
-      // Only start if there's no active recognition (e.g., it died).
-      if (!recognitionRef.current) {
-        startRecognition();
-      }
     }
-  }, [words, active, addLog, startRecognition]);
+  }, [words, active, addLog]);
 
   // ─── Toggle Reveal All ──────────────────────────────────────────────────
   const allRevealedRef = useRef(false);
