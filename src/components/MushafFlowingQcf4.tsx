@@ -233,7 +233,7 @@ export function MushafFlowingQcf4({
     }
 
     // Load more at bottom
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 500) {
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500) {
       if (loadedRange.end < TOTAL_PAGES) {
         loadingMore.current = true;
         const nextStart = loadedRange.end + 1;
@@ -258,7 +258,7 @@ export function MushafFlowingQcf4({
     }
 
     // Load more at top
-    if (el.scrollTop < 500) {
+    if (el.scrollTop < 1500) {
       if (loadedRange.start > 1) {
         loadingMore.current = true;
         const prevEnd = loadedRange.start - 1;
@@ -435,7 +435,7 @@ export function MushafFlowingQcf4({
         dir="rtl"
         onScroll={handleScroll}
         onClick={() => showLabels()}
-        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override' }}
+        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain' }}
       >
         {pages.map(page => (
           <span key={page.page} data-page={page.page} className="flowing-page">
