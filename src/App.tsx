@@ -226,6 +226,7 @@ function App() {
   const [flowingVisiblePages, setFlowingVisiblePages] = useState<number[]>([]);
   const [flowingWords, setFlowingWords] = useState<Array<{ verseKey: string; position: number; textUthmani: string }>>([]);
   const flowingWordsFetchRef = useRef('');
+  const flowingWordsPagesRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     if (settings.viewMode !== 'flowing' || flowingVisiblePages.length === 0) return;
@@ -233,23 +234,40 @@ function App() {
     if (key === flowingWordsFetchRef.current) return;
     flowingWordsFetchRef.current = key;
 
+    // During active recitation, only fetch pages we haven't fetched yet
+    const isReciting = wordByWordRef.current?.active;
+    const pagesToFetch = isReciting
+      ? flowingVisiblePages.filter(p => !flowingWordsPagesRef.current.has(p))
+      : flowingVisiblePages;
+
+    if (pagesToFetch.length === 0) return;
+
     const ctrl = new AbortController();
     (async () => {
-      const allWords: Array<{ verseKey: string; position: number; textUthmani: string }> = [];
+      const newWords: Array<{ verseKey: string; position: number; textUthmani: string }> = [];
       const results = await Promise.all(
-        flowingVisiblePages.map(p => fetchPageWords(p, ctrl.signal).catch(() => ({})))
+        pagesToFetch.map(p => fetchPageWords(p, ctrl.signal).catch(() => ({})))
       );
       for (const wordsMap of results) {
-        // wordsMap is Record<string, WordInfo[]>
         for (const [verseKey, words] of Object.entries(wordsMap as Record<string, Array<{ position: number; textUthmani: string; charType: string }>>)) {
           for (const w of words) {
             if (w.charType === 'word') {
-              allWords.push({ verseKey, position: w.position, textUthmani: w.textUthmani });
+              newWords.push({ verseKey, position: w.position, textUthmani: w.textUthmani });
             }
           }
         }
       }
-      if (!ctrl.signal.aborted) setFlowingWords(allWords);
+      if (ctrl.signal.aborted) return;
+
+      if (isReciting) {
+        // Append new words to existing — never remove words during recitation
+        pagesToFetch.forEach(p => flowingWordsPagesRef.current.add(p));
+        setFlowingWords(prev => [...prev, ...newWords]);
+      } else {
+        // Not reciting — replace entirely (normal behavior)
+        flowingWordsPagesRef.current = new Set(flowingVisiblePages);
+        setFlowingWords(newWords);
+      }
     })();
     return () => ctrl.abort();
   }, [flowingVisiblePages, settings.viewMode]);
@@ -285,6 +303,9 @@ function App() {
     if (wordByWord.active) {
       setVersesHidden(settings.reciteHideVersesDefault);
       versesHiddenRef.current = settings.reciteHideVersesDefault;
+    } else {
+      // Reset flowing words tracking when recitation stops
+      flowingWordsPagesRef.current = new Set();
     }
   }, [wordByWord.active, settings.reciteHideVersesDefault]);
   useEffect(() => {
