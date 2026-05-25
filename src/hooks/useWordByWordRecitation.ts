@@ -510,8 +510,8 @@ export function useWordByWordRecitation({
             addLog(`  ⚠️ No match on page (attempt ${unmatchedFinalsRef.current})`);
 
             // Be much more patient on pages with muqattaat — require more attempts
-            const muqattatAttemptThreshold = pageHasMuqattaat ? 5 : 2;
-            const muqattatWordThreshold = pageHasMuqattaat ? 5 : 3;
+            const muqattatAttemptThreshold = pageHasMuqattaat ? 8 : 5;
+            const muqattatWordThreshold = pageHasMuqattaat ? 8 : 6;
 
             // Search Quran after thresholds
             const shouldSearch = !searchingRef.current && onNavigateToVerse &&
