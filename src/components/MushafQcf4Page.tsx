@@ -443,7 +443,6 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
         onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
-        title={word.text}
       >
         {word.char}
       </span>

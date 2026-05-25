@@ -700,7 +700,6 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
         onContextMenu={(e) => { if (isClickable) e.preventDefault(); }}
-        title={word.text}
       >
         {word.char}
       </span>
