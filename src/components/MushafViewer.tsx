@@ -513,7 +513,7 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
+      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full select-none" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">Hizb {hizbNumber} {rubNumber}/4</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
