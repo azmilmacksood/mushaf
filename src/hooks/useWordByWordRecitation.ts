@@ -585,7 +585,7 @@ export function useWordByWordRecitation({
         if (newCursor < entries.length) {
           setCurrentWordKey(entries[newCursor].key);
         } else {
-          addLog('🎉 Page complete!');
+          addLog(`🎉 Page complete! (cursor=${newCursor}/${entries.length}, last verse: ${entries[entries.length-1]?.verseKey})`);
           setStatusMessage('✓ Page complete!');
           pageCompletedRef.current = true;
           onPageComplete?.();
@@ -598,7 +598,10 @@ export function useWordByWordRecitation({
       // ── Phase 2: Sliding window alignment ──
       // Always use the furthest cursor position (monotonic — never go backward)
       const baseCursor = Math.max(confirmedCursorRef.current, tentativeCursorRef.current);
-      if (baseCursor >= entries.length) return;
+      if (baseCursor >= entries.length) {
+        if (isFinal) addLog(`  ⏸ Cursor at end (${baseCursor}/${entries.length}) — waiting for page advance`);
+        return;
+      }
 
       const windowSize = isFinal ? FINAL_SPOKEN_WINDOW : INTERIM_SPOKEN_WINDOW;
       const spokenWindowLoose = spokenWordsLoose.slice(-windowSize);
@@ -610,6 +613,8 @@ export function useWordByWordRecitation({
 
       if (matched) {
         consecutiveMissesRef.current = 0;
+        const wordsAdvanced = newCursor - baseCursor;
+        if (isFinal && wordsAdvanced > 0) addLog(`  → Advanced ${wordsAdvanced} words (cursor ${baseCursor}→${newCursor}/${entries.length})`);
 
         // Enforce single green word
         let lastCorrectKey: string | null = null;
@@ -660,7 +665,7 @@ export function useWordByWordRecitation({
           setCurrentWordKey(entries[newCursor].key);
           updateVerseReference(newCursor);
         } else {
-          addLog('🎉 Page complete!');
+          addLog(`🎉 Page complete! (cursor=${newCursor}/${entries.length})`);
           setStatusMessage('✓ Page complete!');
           pageCompletedRef.current = true;
           onPageComplete?.();
@@ -741,7 +746,7 @@ export function useWordByWordRecitation({
               setCurrentWordKey(entries[recCursor].key);
               updateVerseReference(recCursor);
             } else {
-              addLog('🎉 Page complete!');
+              addLog(`🎉 Page complete! (recovery, cursor=${recCursor}/${entries.length})`);
               setStatusMessage('✓ Page complete!');
               pageCompletedRef.current = true;
               onPageComplete?.();
@@ -1110,7 +1115,8 @@ export function useWordByWordRecitation({
       if (pageCompletedRef.current) {
         // Natural page advance after completing previous page — reset for new page
         pageCompletedRef.current = false;
-        addLog(`New page loaded (${entries.length} words) — starting fresh`);
+        addLog(`📄 New page loaded (${entries.length} words) — starting fresh`);
+        addLog(`  First word: ${entries[0]?.key ?? 'none'}, verse: ${entries[0]?.verseKey ?? 'none'}`);
         confirmedCursorRef.current = 0;
         tentativeCursorRef.current = 0;
         verseFloorRef.current = 0;
@@ -1132,7 +1138,7 @@ export function useWordByWordRecitation({
         currentVerseRef.current = entries[0]?.verseKey ?? '';
       } else {
         // User swipe — do nothing, ignore the word list change
-        addLog(`Page swipe detected (${entries.length} words) — ignoring`);
+        addLog(`👆 Swipe detected (${entries.length} words) — cursor unchanged at ${confirmedCursorRef.current}`);
       }
     }
   }, [words, active, addLog]);
