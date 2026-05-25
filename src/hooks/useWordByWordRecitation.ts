@@ -877,37 +877,48 @@ export function useWordByWordRecitation({
       });
       nativeListenerRef.current = listener;
 
-      // Listen for state changes to auto-restart
+      // Listen for state changes (logging only, restart handled by startAndRestart loop)
       await NativeSpeechRecognition.addListener('listeningState', (data: { status: 'started' | 'stopped' }) => {
         if (data.status === 'started') {
           addLog('🎤 Listening…');
           setStatusMessage('Listening…');
           setConnecting(false);
           resetSilenceTimer();
-        } else if (data.status === 'stopped' && activeRef.current) {
-          // Auto-restart on stop (native recognition has session limits)
-          addLog('🔄 Reconnecting…');
-          setTimeout(() => {
-            if (activeRef.current) {
-              NativeSpeechRecognition.start({
-                language: 'ar-SA',
-                partialResults: true,
-                popup: false,
-              }).catch(() => {
-                addLog('❌ Restart failed');
-                stop();
-              });
-            }
-          }, 300);
         }
       });
 
       nativeActiveRef.current = true;
-      await NativeSpeechRecognition.start({
-        language: 'ar-SA',
-        partialResults: true,
-        popup: false,
-      });
+      // With partialResults: true, start() resolves when session ends (with final matches)
+      const startAndRestart = async () => {
+        if (!activeRef.current) return;
+        try {
+          const result = await NativeSpeechRecognition.start({
+            language: 'ar-SA',
+            partialResults: true,
+            popup: false,
+            maxResults: 3,
+          });
+          // start() resolves when the session ends — process final result if available
+          if (activeRef.current && result?.matches?.[0]) {
+            resetSilenceTimer();
+            processResult(result.matches[0], true);
+          }
+          // Auto-restart for continuous listening
+          if (activeRef.current) {
+            addLog('🔄 Reconnecting…');
+            startAndRestart();
+          }
+        } catch (err) {
+          if (activeRef.current) {
+            addLog(`❌ Session error: ${err}`);
+            // Try to restart after error
+            setTimeout(() => {
+              if (activeRef.current) startAndRestart();
+            }, 500);
+          }
+        }
+      };
+      startAndRestart();
     } catch (err) {
       addLog(`❌ Native start failed: ${err}`);
       setStatusMessage('Failed to start');
