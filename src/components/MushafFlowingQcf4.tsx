@@ -169,13 +169,16 @@ export function MushafFlowingQcf4({
   const [windowEnd, setWindowEnd] = useState(0);
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
-  const [fontSize, setFontSize] = useState(1.6); // rem
+  const [fontSize, setFontSize] = useState(() => {
+    try { const v = localStorage.getItem('flowingFontSize'); if (v) return parseFloat(v) || 1.6; } catch { /* ignore */ }
+    return 1.6;
+  });
   const [displaySurahName, setDisplaySurahName] = useState(activeSurahName ?? '');
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const currentVisiblePage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
-  const pinchStartFontSize = useRef(1.6);
+  const pinchStartFontSize = useRef(fontSize);
   const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
 
@@ -193,6 +196,11 @@ export function MushafFlowingQcf4({
   // Pinch-to-zoom for font size
   const fontSizeRef = useRef(fontSize);
   fontSizeRef.current = fontSize;
+
+  // Persist zoom level
+  useEffect(() => {
+    try { localStorage.setItem('flowingFontSize', String(fontSize)); } catch { /* ignore */ }
+  }, [fontSize]);
 
   useEffect(() => {
     const el = containerRef.current;
