@@ -181,6 +181,9 @@ export function MushafFlowingQcf4({
   }, []);
 
   // Pinch-to-zoom for font size
+  const fontSizeRef = useRef(fontSize);
+  fontSizeRef.current = fontSize;
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -191,8 +194,9 @@ export function MushafFlowingQcf4({
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         e.preventDefault();
+        el.style.touchAction = 'none';
         pinchStartDist.current = getDistance(e.touches[0], e.touches[1]);
-        pinchStartFontSize.current = fontSize;
+        pinchStartFontSize.current = fontSizeRef.current;
       }
     };
 
@@ -206,19 +210,24 @@ export function MushafFlowingQcf4({
       }
     };
 
-    const onTouchEnd = () => {
-      pinchStartDist.current = null;
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2 && pinchStartDist.current != null) {
+        pinchStartDist.current = null;
+        el.style.touchAction = 'pan-y';
+      }
     };
 
     el.addEventListener('touchstart', onTouchStart, { passive: false });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
     el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
     return () => {
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [fontSize]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Helper: load a window of pages individually (cached)
   const loadWindow = useCallback(async (centerPage: number) => {
