@@ -308,7 +308,7 @@ export function useWordByWordRecitation({
     setLogs(prev => [...prev.slice(-100), `${ts} ${msg}`]);
   }, []);
 
-  const isNativePlatform = Capacitor.isNativePlatform();
+  const isNativePlatform = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   const isSupported = isNativePlatform || (typeof window !== 'undefined' && !!(
     (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
