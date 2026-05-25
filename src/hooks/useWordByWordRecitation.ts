@@ -1090,8 +1090,10 @@ export function useWordByWordRecitation({
     };
   }, []);
 
-  // Track page changes — preserve existing coloring, add new words as upcoming
+  // Track page changes — preserve existing coloring, remap cursor to new entries
   const wordsIdentityRef = useRef('');
+  const currentWordKeyRef = useRef(currentWordKey);
+  currentWordKeyRef.current = currentWordKey;
 
   useEffect(() => {
     const identity = words.length > 0
@@ -1101,8 +1103,31 @@ export function useWordByWordRecitation({
     wordsIdentityRef.current = identity;
 
     if (active) {
-      addLog(`Page changed (${words.length} words) — preserving state, no cursor change`);
       const entries = wordEntriesRef.current;
+      addLog(`Page changed (${entries.length} words) — remapping cursor`);
+
+      // Remap cursor: find current word's position in new entries array
+      const curKey = currentWordKeyRef.current;
+      if (curKey) {
+        const newIdx = entries.findIndex(e => e.key === curKey);
+        if (newIdx >= 0) {
+          // Current word still exists in new entries — remap cursor
+          confirmedCursorRef.current = newIdx;
+          tentativeCursorRef.current = newIdx;
+          // Update verse floor to start of current verse in new entries
+          const curVerse = entries[newIdx].verseKey;
+          for (let i = 0; i <= newIdx; i++) {
+            if (entries[i].verseKey === curVerse) {
+              verseFloorRef.current = i;
+              break;
+            }
+          }
+          addLog(`  Cursor remapped to index ${newIdx}`);
+        } else {
+          // Current word not in new entries — find first untracked word
+          addLog(`  Current word not in new entries, finding continuation point`);
+        }
+      }
 
       // Preserve existing word states — only add new words as upcoming
       setWordStates(prev => {
