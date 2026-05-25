@@ -938,11 +938,24 @@ export function useWordByWordRecitation({
       }
     };
 
+    let networkErrorCount = 0;
+
     recognition.onerror = (event: { error: string }) => {
       if (event.error === 'no-speech') {
         return;
       }
       if (event.error === 'aborted') {
+        return;
+      }
+      if (event.error === 'network') {
+        networkErrorCount++;
+        if (networkErrorCount <= 1) {
+          addLog(`❌ Error: network — speech service unreachable`);
+        }
+        if (networkErrorCount >= 3) {
+          setStatusMessage('Network error — check internet connection');
+          stop();
+        }
         return;
       }
       addLog(`❌ Error: ${event.error}`);
