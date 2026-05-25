@@ -389,7 +389,7 @@ export function MushafFlowingQcf4({
         style={{ wordBreak: 'break-word' }}
       >
         {pages.map(page => (
-          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'justify' }}>
+          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'justify', textAlignLast: 'right' }}>
             {page.lines.map(line =>
               line.words.map((word, idx) => (
                 <FlowingWord
@@ -526,7 +526,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
     <span
       style={{
         position: 'relative',
-        display: (isHeader || isBismillah) ? 'block' : 'inline',
+        display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
       }}
     >
@@ -562,7 +562,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
           fontFamily: `"${word.font}"`,
           fontSize: isHeader ? `${fontSize * 1.125}rem` : isBismillah ? `${fontSize * 0.94}rem` : `${fontSize}rem`,
           lineHeight: 2.2,
-          display: (isHeader || isBismillah) ? 'block' : 'inline',
+          display: (isHeader || isBismillah) ? 'block' : 'inline-block',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,
           width: (isHeader || isBismillah) ? '100%' : undefined,
           margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : '0 2px',
