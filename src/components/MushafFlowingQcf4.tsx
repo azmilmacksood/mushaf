@@ -252,20 +252,26 @@ export function MushafFlowingQcf4({
     return { windowPages, start, end };
   }, []);
 
-  // Load initial window around initialPage
+  // Load window around initialPage (initial + on navigation)
+  const navVersion = useRef(0);
   useEffect(() => {
-    let cancelled = false;
+    const version = ++navVersion.current;
+    console.log(`[FlowingNav] Loading window for page ${initialPage} (version ${version})`);
+    setLoading(true);
+    initialScrollDone.current = false;
 
     (async () => {
       const { windowPages, start, end } = await loadWindow(initialPage);
-      if (cancelled) return;
+      if (navVersion.current !== version) {
+        console.log(`[FlowingNav] Superseded: version ${version} vs current ${navVersion.current}`);
+        return;
+      }
+      console.log(`[FlowingNav] Loaded pages ${start}-${end} for target ${initialPage}`);
       setPages(windowPages);
       setWindowRange({ start, end });
       setLoading(false);
     })();
-
-    return () => { cancelled = true; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialPage, loadWindow]);
 
   // Scroll to initial page after first render
   useEffect(() => {
@@ -367,22 +373,6 @@ export function MushafFlowingQcf4({
       })();
     }
   }, [onPageChange, onVisiblePagesChange, windowRange]);
-
-  // Navigate externally (surah/juz selection) — always reload window around target
-  useEffect(() => {
-    if (initialPage === lastExternalPage.current) return;
-    lastExternalPage.current = initialPage;
-
-    // Always reload the window centered on target page
-    setLoading(true);
-    initialScrollDone.current = false;
-    (async () => {
-      const { windowPages, start, end } = await loadWindow(initialPage);
-      setPages(windowPages);
-      setWindowRange({ start, end });
-      setLoading(false);
-    })();
-  }, [initialPage, loadWindow]);
 
   const interactionsEnabled = !reciting;
 
