@@ -50,20 +50,26 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
   loadedFonts.add(fontName);
 }
 
-let allPagesData: Qcf4Page[] | null = null;
-let allPagesPromise: Promise<Qcf4Page[]> | null = null;
-
-async function loadAllPages(): Promise<Qcf4Page[]> {
-  if (allPagesData) return allPagesData;
-  if (allPagesPromise) return allPagesPromise;
-  allPagesPromise = fetch('/data/qcf4/all-pages.json')
-    .then(r => r.json())
-    .then((data: Qcf4Page[]) => { allPagesData = data; return data; });
-  return allPagesPromise;
-}
-
 const TOTAL_PAGES = 604;
 const WINDOW_SIZE = 10;
+const pageCache = new Map<number, Qcf4Page>();
+
+async function loadPageData(pageNum: number): Promise<Qcf4Page> {
+  if (pageCache.has(pageNum)) return pageCache.get(pageNum)!;
+  const padded = String(pageNum).padStart(3, '0');
+  const resp = await fetch(`/data/qcf4/pages/${padded}.json`);
+  const data: Qcf4Page = await resp.json();
+  pageCache.set(pageNum, data);
+  return data;
+}
+
+async function loadPageRange(start: number, end: number): Promise<Qcf4Page[]> {
+  const promises: Promise<Qcf4Page>[] = [];
+  for (let i = start; i <= end; i++) {
+    promises.push(loadPageData(i));
+  }
+  return Promise.all(promises);
+}
 
 // Surah start pages for local surah name lookup
 const SURAH_PAGE_MAP: [number, string][] = [
@@ -212,9 +218,8 @@ export function MushafFlowingQcf4({
     };
   }, [fontSize]);
 
-  // Helper: load a window of pages from the cached all-pages data
+  // Helper: load a window of pages individually (cached)
   const loadWindow = useCallback(async (centerPage: number) => {
-    const allPages = await loadAllPages();
     await loadFontMap();
     // Center the window on the target page
     const halfWindow = Math.floor(WINDOW_SIZE / 2);
@@ -223,7 +228,7 @@ export function MushafFlowingQcf4({
     // Adjust start if end hit the limit
     start = Math.max(1, end - WINDOW_SIZE + 1);
 
-    const windowPages = allPages.slice(start - 1, end);
+    const windowPages = await loadPageRange(start, end);
     // Load fonts for these pages
     const fontsToLoad = new Set<string>();
     for (const page of windowPages) {
@@ -288,9 +293,8 @@ export function MushafFlowingQcf4({
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowRange.end < TOTAL_PAGES) {
       loadingMore.current = true;
       (async () => {
-        const allPages = await loadAllPages();
         const nextEnd = Math.min(TOTAL_PAGES, windowRange.end + WINDOW_SIZE);
-        const newPages = allPages.slice(windowRange.end, nextEnd);
+        const newPages = await loadPageRange(windowRange.end + 1, nextEnd);
         const fontsToLoad = new Set<string>();
         for (const page of newPages) {
           fontsToLoad.add(page.font);
@@ -310,9 +314,8 @@ export function MushafFlowingQcf4({
       loadingMore.current = true;
       const prevScrollHeight = el.scrollHeight;
       (async () => {
-        const allPages = await loadAllPages();
         const prevStart = Math.max(1, windowRange.start - WINDOW_SIZE);
-        const newPages = allPages.slice(prevStart - 1, windowRange.start - 1);
+        const newPages = await loadPageRange(prevStart, windowRange.start - 1);
         const fontsToLoad = new Set<string>();
         for (const page of newPages) {
           fontsToLoad.add(page.font);
