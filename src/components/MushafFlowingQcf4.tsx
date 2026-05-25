@@ -432,7 +432,7 @@ export function MushafFlowingQcf4({
       {/* Scrollable flowing content */}
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none scrollbar-hide"
         dir="rtl"
         onScroll={handleScroll}
         onClick={() => showLabels()}

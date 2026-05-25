@@ -368,3 +368,11 @@ body {
   25% { transform: rotate(-90deg); }
   75% { transform: rotate(-90deg); }
 }
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
