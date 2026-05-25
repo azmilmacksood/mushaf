@@ -565,7 +565,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
           display: (isHeader || isBismillah) ? 'block' : 'inline',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,
           width: (isHeader || isBismillah) ? '100%' : undefined,
-          margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : undefined,
+          margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : '0 2px',
           cursor: isClickable ? 'pointer' : 'default',
           color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
             : wordHighlight === 'correct' ? '#10b981'
