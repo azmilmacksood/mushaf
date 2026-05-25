@@ -13,6 +13,8 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { normalizeArabic, normalizeArabicStrict } from '../utils/arabicNormalization';
 import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { searchQuran } from '../api/quran';
+import { Capacitor } from '@capacitor/core';
+import { SpeechRecognition as NativeSpeechRecognition } from '@capacitor-community/speech-recognition';
 
 /** Play a short cue tone using Web Audio API */
 function playCueTone(frequency: number, duration: number, volume = 0.3) {
@@ -298,6 +300,8 @@ export function useWordByWordRecitation({
   const currentVerseRef = useRef<string>('');
   const restartingRef = useRef(false); // prevent double-restart on end
   const verseFloorRef = useRef(0); // minimum cursor position (start of current verse)
+  const nativeListenerRef = useRef<{ remove: () => Promise<void> } | null>(null);
+  const nativeActiveRef = useRef(false); // tracks if native plugin is running
 
   const addLog = useCallback((msg: string) => {
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -305,10 +309,11 @@ export function useWordByWordRecitation({
     setLogs(prev => [...prev.slice(-100), `${ts} ${msg}`]);
   }, []);
 
-  const isSupported = typeof window !== 'undefined' && !!(
+  const isNativePlatform = Capacitor.isNativePlatform();
+  const isSupported = isNativePlatform || (typeof window !== 'undefined' && !!(
     (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
-  );
+  ));
 
   const updateVerseReference = useCallback((cursor: number) => {
     const entries = wordEntriesRef.current;
@@ -812,6 +817,15 @@ export function useWordByWordRecitation({
       try { recognitionRef.current.abort(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+    // Stop native speech recognition
+    if (nativeActiveRef.current) {
+      nativeActiveRef.current = false;
+      NativeSpeechRecognition.stop().catch(() => { /* ignore */ });
+      if (nativeListenerRef.current) {
+        nativeListenerRef.current.remove().catch(() => { /* ignore */ });
+        nativeListenerRef.current = null;
+      }
+    }
     setStatusMessage('');
     setCurrentWordKey(null);
     playCueTone(440, 0.2);
@@ -829,7 +843,80 @@ export function useWordByWordRecitation({
 
   // ─── Start Recognition ──────────────────────────────────────────────────
 
-  const startRecognition = useCallback(() => {
+  const startNativeRecognition = useCallback(async () => {
+    try {
+      // Request permissions
+      const perms = await NativeSpeechRecognition.requestPermissions();
+      if (perms.speechRecognition !== 'granted') {
+        setStatusMessage('Microphone access denied');
+        addLog('ERROR: Permission denied');
+        stop();
+        return;
+      }
+
+      // Check availability
+      const { available } = await NativeSpeechRecognition.available();
+      if (!available) {
+        setStatusMessage('Speech recognition not available');
+        addLog('ERROR: Native speech recognition not available');
+        stop();
+        return;
+      }
+
+      // Remove any previous listeners
+      await NativeSpeechRecognition.removeAllListeners();
+
+      // Listen for partial results
+      const listener = await NativeSpeechRecognition.addListener('partialResults', (data: { matches: string[] }) => {
+        if (!activeRef.current) return;
+        resetSilenceTimer();
+        const transcript = data.matches?.[0];
+        if (transcript && transcript.trim().length > 0) {
+          processResult(transcript, false);
+        }
+      });
+      nativeListenerRef.current = listener;
+
+      // Listen for state changes to auto-restart
+      await NativeSpeechRecognition.addListener('listeningState', (data: { status: 'started' | 'stopped' }) => {
+        if (data.status === 'started') {
+          addLog('🎤 Listening…');
+          setStatusMessage('Listening…');
+          setConnecting(false);
+          resetSilenceTimer();
+        } else if (data.status === 'stopped' && activeRef.current) {
+          // Auto-restart on stop (native recognition has session limits)
+          addLog('🔄 Reconnecting…');
+          setTimeout(() => {
+            if (activeRef.current) {
+              NativeSpeechRecognition.start({
+                language: 'ar-SA',
+                partialResults: true,
+                popup: false,
+              }).catch(() => {
+                addLog('❌ Restart failed');
+                stop();
+              });
+            }
+          }, 300);
+        }
+      });
+
+      nativeActiveRef.current = true;
+      await NativeSpeechRecognition.start({
+        language: 'ar-SA',
+        partialResults: true,
+        popup: false,
+      });
+    } catch (err) {
+      addLog(`❌ Native start failed: ${err}`);
+      setStatusMessage('Failed to start');
+      setConnecting(false);
+      stop();
+    }
+  }, [addLog, processResult, resetSilenceTimer, stop]);
+
+  const startWebRecognition = useCallback(() => {
     const entries = wordEntriesRef.current;
     if (entries.length === 0) {
       setStatusMessage('No words loaded');
@@ -867,11 +954,9 @@ export function useWordByWordRecitation({
 
     recognition.onerror = (event: { error: string }) => {
       if (event.error === 'no-speech') {
-        // Normal — just keep listening
         return;
       }
       if (event.error === 'aborted') {
-        // We called abort() intentionally
         return;
       }
       addLog(`❌ Error: ${event.error}`);
@@ -882,8 +967,6 @@ export function useWordByWordRecitation({
     };
 
     recognition.onend = () => {
-      // Web Speech API auto-stops after silence or network issues.
-      // Auto-restart if we're still active and this is still the current instance.
       if (activeRef.current && !restartingRef.current && recognitionRef.current === recognition) {
         restartingRef.current = true;
         addLog('🔄 Reconnecting…');
@@ -911,6 +994,14 @@ export function useWordByWordRecitation({
       setConnecting(false);
     }
   }, [addLog, processResult, resetSilenceTimer, stop]);
+
+  const startRecognition = useCallback(() => {
+    if (isNativePlatform) {
+      startNativeRecognition();
+    } else {
+      startWebRecognition();
+    }
+  }, [isNativePlatform, startNativeRecognition, startWebRecognition]);
 
   // ─── Public Start ────────────────────────────────────────────────────────
 
