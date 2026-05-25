@@ -1102,32 +1102,50 @@ export function useWordByWordRecitation({
 
     if (active) {
       addLog(`Page changed (${words.length} words)`);
-      // Reset cursors for new page entries, but treat as continuation (skip anchoring)
-      confirmedCursorRef.current = 0;
-      tentativeCursorRef.current = 0;
+      const entries = wordEntriesRef.current;
+
+      // Preserve existing word states — keep all colored/revealed words intact
+      setWordStates(prev => {
+        const next = new Map<string, WordState>(prev);
+        if (allRevealedRef.current) {
+          entries.forEach((e) => next.set(e.key, 'revealed'));
+        } else {
+          // Only add states for words not already tracked
+          let firstNewIdx = -1;
+          entries.forEach((e, i) => {
+            if (!next.has(e.key)) {
+              if (firstNewIdx === -1) firstNewIdx = i;
+              next.set(e.key, 'upcoming');
+            }
+          });
+          // Set cursor to first new (untracked) word in entries
+          if (firstNewIdx >= 0) {
+            confirmedCursorRef.current = firstNewIdx;
+            tentativeCursorRef.current = firstNewIdx;
+            verseFloorRef.current = firstNewIdx;
+            // Mark the first new word as current
+            next.set(entries[firstNewIdx].key, 'current');
+            setCurrentWordKey(entries[firstNewIdx].key);
+            currentVerseRef.current = entries[firstNewIdx].verseKey;
+          } else {
+            // All words already tracked — cursor stays at end
+            confirmedCursorRef.current = entries.length;
+            tentativeCursorRef.current = entries.length;
+          }
+        }
+        return next;
+      });
+
+      // Reset matching state for continuation but keep recognition running
       consecutiveMissesRef.current = 0;
       unmatchedFinalsRef.current = 0;
       searchingRef.current = false;
       firstMatchDoneRef.current = true; // Skip Phase 1 anchoring — this is a continuation
       processingRef.current = false;
-      verseFloorRef.current = 0;
       if (stuckTimerRef.current) {
         clearTimeout(stuckTimerRef.current);
         stuckTimerRef.current = null;
       }
-
-      const entries = wordEntriesRef.current;
-      const states = new Map<string, WordState>();
-      if (allRevealedRef.current) {
-        // Preserve reveal state across page navigation
-        entries.forEach((e) => states.set(e.key, 'revealed'));
-      } else {
-        // Page is a continuation — first word is current, rest upcoming
-        entries.forEach((e, i) => states.set(e.key, i === 0 ? 'current' : 'upcoming'));
-      }
-      setWordStates(states);
-      setCurrentWordKey(entries[0]?.key ?? null);
-      currentVerseRef.current = entries[0]?.verseKey ?? '';
 
       // Do NOT restart recognition — treat as seamless continuation.
       // The same recognition instance keeps listening.
