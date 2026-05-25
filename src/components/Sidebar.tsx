@@ -29,7 +29,7 @@ interface SidebarProps {
   open: boolean;
   activeTab?: Tab;
   onClose: () => void;
-  onSelectPage: (page: number, verseKey?: string) => void;
+  onSelectPage: (page: number, verseKey?: string, openPanel?: boolean) => void;
   favorites: Set<number>;
   onToggleFavorite: (surahNumber: number) => void;
   verseBookmarks: BookmarkedVerse[];
@@ -85,7 +85,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
   const handleSearchResultClick = useCallback(async (verseKey: string) => {
     try {
       const page = await fetchVersePageNumber(verseKey);
-      onSelectPage(page, verseKey);
+      onSelectPage(page, verseKey, true);
     } catch { /* ignore */ }
   }, [onSelectPage]);
 
@@ -231,7 +231,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               verseBookmarks={verseBookmarks}
               onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
-              onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey); onClose(); }}
+              onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey, true); onClose(); }}
               onRemoveVerseBookmark={onRemoveVerseBookmark}
             />
           ) : (

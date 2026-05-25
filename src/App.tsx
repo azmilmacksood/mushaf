@@ -288,15 +288,15 @@ function App() {
     return wordInfo?.translation || undefined;
   }, [settings.showWordTooltip, chapterAudio.status, chapterAudio.activeWord, verses]);
 
-  const handleSelectPage= useCallback((page: number, verseKey?: string) => {
+  const handleSelectPage= useCallback((page: number, verseKey?: string, openPanel?: boolean) => {
     audio.stop();
     // Don't change selectedVerseKey during chapter audio playback — it drives chapterNumber
     if (!chapterAudioPlayingRef.current) {
       setSelectedVerseKey(verseKey ?? null);
     }
     setCurrentPage(page);
-    if (verseKey) setRightPanelOpen(true);
-    else setRightPanelOpen(false);
+    if (openPanel) setRightPanelOpen(true);
+    else if (!verseKey) setRightPanelOpen(false);
   }, [audio]);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
