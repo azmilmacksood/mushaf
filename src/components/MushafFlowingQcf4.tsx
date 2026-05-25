@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { flushSync } from 'react-dom';
 import { ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
@@ -64,7 +63,6 @@ async function loadPageData(pageNumber: number): Promise<Qcf4Page> {
 }
 
 const TOTAL_PAGES = 604;
-const BATCH_SIZE = 10;
 
 // Surah start pages for local surah name lookup
 const SURAH_PAGE_MAP: [number, string][] = [
@@ -152,7 +150,6 @@ export function MushafFlowingQcf4({
   reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
-  const [loadedRange, setLoadedRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
   const [fontSize, setFontSize] = useState(1.6); // rem
@@ -160,7 +157,6 @@ export function MushafFlowingQcf4({
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const initialScrollDone = useRef(false);
-  const loadingMore = useRef(false);
   const currentVisiblePage = useRef(initialPage);
   const lastExternalPage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
@@ -213,31 +209,35 @@ export function MushafFlowingQcf4({
     };
   }, [fontSize]);
 
-  // Load initial batch around initialPage
+  // Load all pages on mount for offline support
   useEffect(() => {
     let cancelled = false;
-    const start = Math.max(1, initialPage - 2);
-    const end = Math.min(TOTAL_PAGES, start + BATCH_SIZE - 1);
 
     (async () => {
       await loadFontMap();
-      const loadedPages: Qcf4Page[] = [];
-      for (let p = start; p <= end; p++) {
+      const allPages: Qcf4Page[] = [];
+      const PARALLEL_BATCH = 50;
+      for (let batchStart = 1; batchStart <= TOTAL_PAGES; batchStart += PARALLEL_BATCH) {
         if (cancelled) return;
-        const page = await loadPageData(p);
+        const batchEnd = Math.min(TOTAL_PAGES, batchStart + PARALLEL_BATCH - 1);
+        const batchPromises: Promise<Qcf4Page>[] = [];
+        for (let p = batchStart; p <= batchEnd; p++) {
+          batchPromises.push(loadPageData(p));
+        }
+        const batchPages = await Promise.all(batchPromises);
+        // Load fonts for batch
         const fontsToLoad = new Set<string>();
-        fontsToLoad.add(page.font);
-        for (const line of page.lines) {
-          for (const word of line.words) {
-            fontsToLoad.add(word.font);
+        for (const page of batchPages) {
+          fontsToLoad.add(page.font);
+          for (const line of page.lines) {
+            for (const word of line.words) fontsToLoad.add(word.font);
           }
         }
         await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-        loadedPages.push(page);
+        allPages.push(...batchPages);
       }
       if (cancelled) return;
-      setPages(loadedPages);
-      setLoadedRange({ start, end });
+      setPages(allPages);
       setLoading(false);
     })();
 
@@ -256,10 +256,10 @@ export function MushafFlowingQcf4({
     }
   }, [loading, initialPage]);
 
-  // Load more pages on scroll (infinite scroll)
+  // Track visible page on scroll
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
-    if (!el || loadingMore.current) return;
+    if (!el) return;
 
     // Track visible page for reporting
     const pageEls = el.querySelectorAll('[data-page]');
@@ -276,62 +276,7 @@ export function MushafFlowingQcf4({
         }
       }
     }
-
-    // Load more at bottom
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500) {
-      if (loadedRange.end < TOTAL_PAGES) {
-        loadingMore.current = true;
-        const nextStart = loadedRange.end + 1;
-        const nextEnd = Math.min(TOTAL_PAGES, nextStart + BATCH_SIZE - 1);
-        (async () => {
-          const newPages: Qcf4Page[] = [];
-          for (let p = nextStart; p <= nextEnd; p++) {
-            const page = await loadPageData(p);
-            const fontsToLoad = new Set<string>();
-            fontsToLoad.add(page.font);
-            for (const line of page.lines) {
-              for (const word of line.words) fontsToLoad.add(word.font);
-            }
-            await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-            newPages.push(page);
-          }
-          setPages(prev => [...prev, ...newPages]);
-          setLoadedRange(prev => ({ ...prev, end: nextEnd }));
-          loadingMore.current = false;
-        })();
-      }
-    }
-
-    // Load more at top
-    if (el.scrollTop < 1500) {
-      if (loadedRange.start > 1) {
-        loadingMore.current = true;
-        const prevEnd = loadedRange.start - 1;
-        const prevStart = Math.max(1, prevEnd - BATCH_SIZE + 1);
-        const prevScrollHeight = el.scrollHeight;
-        (async () => {
-          const newPages: Qcf4Page[] = [];
-          for (let p = prevStart; p <= prevEnd; p++) {
-            const page = await loadPageData(p);
-            const fontsToLoad = new Set<string>();
-            fontsToLoad.add(page.font);
-            for (const line of page.lines) {
-              for (const word of line.words) fontsToLoad.add(word.font);
-            }
-            await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-            newPages.push(page);
-          }
-          flushSync(() => {
-            setPages(prev => [...newPages, ...prev]);
-            setLoadedRange(prev => ({ ...prev, start: prevStart }));
-          });
-          // Adjust scroll immediately after synchronous render
-          el.scrollTop += el.scrollHeight - prevScrollHeight;
-          loadingMore.current = false;
-        })();
-      }
-    }
-  }, [loadedRange, onPageChange]);
+  }, [onPageChange]);
 
   // Scroll to page when navigated externally (surah/juz selection)
   useEffect(() => {
@@ -342,29 +287,6 @@ export function MushafFlowingQcf4({
     const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
     if (pageEl) {
       pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    } else {
-      // Page not loaded yet — reload around that page
-      setLoading(true);
-      initialScrollDone.current = false;
-      const start = Math.max(1, initialPage - 2);
-      const end = Math.min(TOTAL_PAGES, start + BATCH_SIZE - 1);
-      (async () => {
-        await loadFontMap();
-        const loadedPages: Qcf4Page[] = [];
-        for (let p = start; p <= end; p++) {
-          const page = await loadPageData(p);
-          const fontsToLoad = new Set<string>();
-          fontsToLoad.add(page.font);
-          for (const line of page.lines) {
-            for (const word of line.words) fontsToLoad.add(word.font);
-          }
-          await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-          loadedPages.push(page);
-        }
-        setPages(loadedPages);
-        setLoadedRange({ start, end });
-        setLoading(false);
-      })();
     }
   }, [initialPage]);
 
@@ -535,11 +457,6 @@ export function MushafFlowingQcf4({
             )}
           </span>
         ))}
-        {loadedRange.end < TOTAL_PAGES && (
-          <div className="flex justify-center py-4">
-            <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-          </div>
-        )}
       </div>
 
       {/* FAB */}
