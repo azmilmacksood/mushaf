@@ -349,7 +349,13 @@ function App() {
     wordByWord.stop();
   }, [wordByWord]);
 
+  const [fabMode, setFabMode] = useState<'play' | 'recite'>(() => {
+    const saved = localStorage.getItem('fabMode') as 'play' | 'recite' | null;
+    return saved === 'recite' ? 'recite' : 'play';
+  });
+
   const handleFabModeChange = useCallback((mode: 'play' | 'recite') => {
+    setFabMode(mode);
     if (mode === 'play') {
       // Switching to play mode: reveal all verses and stop recitation
       wordByWord.stop();
@@ -464,6 +470,7 @@ function App() {
             audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
             reciting={wordByWord.active}
             reciteConnecting={wordByWord.connecting}
+            reciteMode={fabMode === 'recite'}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
@@ -538,6 +545,7 @@ function App() {
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
+              reciteMode={fabMode === 'recite'}
             />
           ) : (
             <MushafViewer
@@ -557,6 +565,7 @@ function App() {
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
+              reciteMode={fabMode === 'recite'}
               onPageChange={handleSelectPage}
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}

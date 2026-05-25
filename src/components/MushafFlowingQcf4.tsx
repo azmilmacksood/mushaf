@@ -123,6 +123,7 @@ interface MushafFlowingQcf4Props {
   audioPlaying?: boolean;
   reciting?: boolean;
   reciteConnecting?: boolean;
+  reciteMode?: boolean;
 }
 
 export function MushafFlowingQcf4({
@@ -146,6 +147,7 @@ export function MushafFlowingQcf4({
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
+  reciteMode: _reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
   const [loadedRange, setLoadedRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });

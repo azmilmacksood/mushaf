@@ -30,6 +30,8 @@ interface MushafViewerProps {
   reciting?: boolean;
   /** Recitation is connecting (not yet ready) */
   reciteConnecting?: boolean;
+  /** FAB is in recite mode (mic visible) */
+  reciteMode?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -60,6 +62,7 @@ export function MushafViewer({
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
+  reciteMode = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -302,7 +305,7 @@ export function MushafViewer({
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
       const now = Date.now();
       // Double-tap during recitation (or while verses hidden) toggles reveal
-      if ((reciting || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
+      if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
         lastTapTime.current = 0;
         onRevealNextWord();
         return;
@@ -314,7 +317,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels, reciting, reciteHideVerses, onRevealNextWord]);
+  }, [goPrev, goNext, swipeDirection, showLabels, reciting, reciteMode, reciteHideVerses, onRevealNextWord]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -470,7 +473,7 @@ export function MushafViewer({
           onDoubleClick={() => {
             // Skip synthetic dblclick from touch (touch handler already handles double-tap)
             if (Date.now() - lastTouchTime.current < 500) return;
-            if ((reciting || reciteHideVerses) && onRevealNextWord) onRevealNextWord();
+            if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord) onRevealNextWord();
           }}
         >
           <div
