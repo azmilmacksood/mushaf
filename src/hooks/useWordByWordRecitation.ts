@@ -1111,21 +1111,37 @@ export function useWordByWordRecitation({
       if (curKey) {
         const newIdx = entries.findIndex(e => e.key === curKey);
         if (newIdx >= 0) {
-          // Current word still exists in new entries — remap cursor
-          confirmedCursorRef.current = newIdx;
-          tentativeCursorRef.current = newIdx;
-          // Update verse floor to start of current verse in new entries
-          const curVerse = entries[newIdx].verseKey;
-          for (let i = 0; i <= newIdx; i++) {
-            if (entries[i].verseKey === curVerse) {
-              verseFloorRef.current = i;
-              break;
+          // Current word found — advance cursor past it to the next unmatched word
+          const nextCursor = newIdx + 1;
+          confirmedCursorRef.current = nextCursor;
+          tentativeCursorRef.current = nextCursor;
+          // Update verse floor
+          if (nextCursor < entries.length) {
+            const curVerse = entries[nextCursor].verseKey;
+            for (let i = 0; i <= nextCursor; i++) {
+              if (entries[i].verseKey === curVerse) {
+                verseFloorRef.current = i;
+                break;
+              }
             }
+            // Mark next word as current
+            setWordStates(prev => {
+              const next = new Map<string, WordState>(prev);
+              next.set(entries[nextCursor].key, 'current');
+              return next;
+            });
+            setCurrentWordKey(entries[nextCursor].key);
+            currentVerseRef.current = entries[nextCursor].verseKey;
           }
-          addLog(`  Cursor remapped to index ${newIdx}`);
+          addLog(`  Cursor remapped to index ${nextCursor}`);
+          // Skip Phase 1 anchoring — this is a continuation
+          firstMatchDoneRef.current = true;
+          consecutiveMissesRef.current = 0;
+          unmatchedFinalsRef.current = 0;
+          searchingRef.current = false;
+          processingRef.current = false;
         } else {
-          // Current word not in new entries — find first untracked word
-          addLog(`  Current word not in new entries, finding continuation point`);
+          addLog(`  Current word not in new entries`);
         }
       }
 
