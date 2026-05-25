@@ -66,6 +66,42 @@ async function loadPageData(pageNumber: number): Promise<Qcf4Page> {
 const TOTAL_PAGES = 604;
 const BATCH_SIZE = 10;
 
+// Surah start pages for local surah name lookup
+const SURAH_PAGE_MAP: [number, string][] = [
+  [1,'Al-Fatihah'],[2,'Al-Baqarah'],[50,'Ali \'Imran'],[77,'An-Nisa'],[106,'Al-Ma\'idah'],
+  [128,'Al-An\'am'],[151,'Al-A\'raf'],[177,'Al-Anfal'],[187,'At-Tawbah'],[208,'Yunus'],
+  [221,'Hud'],[235,'Yusuf'],[249,'Ar-Ra\'d'],[255,'Ibrahim'],[262,'Al-Hijr'],
+  [267,'An-Nahl'],[282,'Al-Isra'],[293,'Al-Kahf'],[305,'Maryam'],[312,'Taha'],
+  [322,'Al-Anbiya'],[332,'Al-Hajj'],[342,'Al-Mu\'minun'],[350,'An-Nur'],[359,'Al-Furqan'],
+  [367,'Ash-Shu\'ara'],[377,'An-Naml'],[385,'Al-Qasas'],[396,'Al-Ankabut'],[404,'Ar-Rum'],
+  [411,'Luqman'],[415,'As-Sajdah'],[418,'Al-Ahzab'],[428,'Saba'],[434,'Fatir'],
+  [440,'Ya-Sin'],[446,'As-Saffat'],[453,'Sad'],[458,'Az-Zumar'],[467,'Ghafir'],
+  [477,'Fussilat'],[483,'Ash-Shura'],[489,'Az-Zukhruf'],[496,'Ad-Dukhan'],[499,'Al-Jathiyah'],
+  [502,'Al-Ahqaf'],[507,'Muhammad'],[511,'Al-Fath'],[515,'Al-Hujurat'],[518,'Qaf'],
+  [520,'Adh-Dhariyat'],[523,'At-Tur'],[526,'An-Najm'],[528,'Al-Qamar'],[531,'Ar-Rahman'],
+  [534,'Al-Waqi\'ah'],[537,'Al-Hadid'],[542,'Al-Mujadila'],[545,'Al-Hashr'],[548,'Al-Mumtahanah'],
+  [551,'As-Saf'],[553,'Al-Jumu\'ah'],[554,'Al-Munafiqun'],[556,'At-Taghabun'],[558,'At-Talaq'],
+  [560,'At-Tahrim'],[562,'Al-Mulk'],[564,'Al-Qalam'],[566,'Al-Haqqah'],[568,'Al-Ma\'arij'],
+  [570,'Nuh'],[572,'Al-Jinn'],[574,'Al-Muzzammil'],[575,'Al-Muddaththir'],[577,'Al-Qiyamah'],
+  [578,'Al-Insan'],[580,'Al-Mursalat'],[582,'An-Naba'],[583,'An-Nazi\'at'],[585,'Abasa'],
+  [586,'At-Takwir'],[587,'Al-Infitar'],[587,'Al-Mutaffifin'],[589,'Al-Inshiqaq'],[590,'Al-Buruj'],
+  [591,'At-Tariq'],[591,'Al-A\'la'],[592,'Al-Ghashiyah'],[593,'Al-Fajr'],[594,'Al-Balad'],
+  [595,'Ash-Shams'],[595,'Al-Lail'],[596,'Ad-Duhaa'],[596,'Ash-Sharh'],[596,'At-Tin'],
+  [597,'Al-Alaq'],[597,'Al-Qadr'],[598,'Al-Bayyinah'],[599,'Az-Zalzalah'],[599,'Al-Adiyat'],
+  [600,'Al-Qari\'ah'],[600,'At-Takathur'],[600,'Al-Asr'],[601,'Al-Humazah'],[601,'Al-Fil'],
+  [601,'Quraysh'],[602,'Al-Ma\'un'],[602,'Al-Kawthar'],[603,'Al-Kafirun'],[603,'An-Nasr'],
+  [603,'Al-Masad'],[604,'Al-Ikhlas'],[604,'Al-Falaq'],[604,'An-Nas'],
+];
+
+function getSurahNameForPage(page: number): string {
+  let name = SURAH_PAGE_MAP[0][1];
+  for (const [startPage, surahName] of SURAH_PAGE_MAP) {
+    if (page >= startPage) name = surahName;
+    else break;
+  }
+  return name;
+}
+
 interface MushafFlowingQcf4Props {
   initialPage: number;
   activeSurahName?: string;
@@ -116,6 +152,7 @@ export function MushafFlowingQcf4({
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
   const [fontSize, setFontSize] = useState(1.6); // rem
+  const [displaySurahName, setDisplaySurahName] = useState(activeSurahName ?? '');
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const initialScrollDone = useRef(false);
@@ -229,6 +266,7 @@ export function MushafFlowingQcf4({
         if (pNum && pNum !== currentVisiblePage.current) {
           currentVisiblePage.current = pNum;
           lastExternalPage.current = pNum;
+          setDisplaySurahName(getSurahNameForPage(pNum));
           onPageChange(pNum);
         }
       }
@@ -408,7 +446,7 @@ export function MushafFlowingQcf4({
               : 'bg-transparent text-gray-500 dark:text-gray-400',
           ].join(' ')}
         >
-          <span>{activeSurahName ?? ''}</span>
+          <span>{displaySurahName}</span>
           <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>

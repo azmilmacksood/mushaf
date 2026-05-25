@@ -520,7 +520,9 @@ function App() {
               getWordHighlight={getWordHighlight}
               getWordAccuracyColor={getWordAccuracyColor}
               getWordTranslation={getWordTranslation}
-              onPageChange={setCurrentPage}
+              onPageChange={(page: number) => {
+                try { localStorage.setItem('lastReadPage', String(page)); } catch { /* ignore */ }
+              }}
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}
               onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
