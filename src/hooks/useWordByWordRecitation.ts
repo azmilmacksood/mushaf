@@ -828,7 +828,6 @@ export function useWordByWordRecitation({
     }
     setStatusMessage('');
     setCurrentWordKey(null);
-    playCueTone(440, 0.2);
   }, [addLog, clearSilenceTimer]);
 
   const resetSilenceTimer = useCallback(() => {
@@ -1055,7 +1054,6 @@ export function useWordByWordRecitation({
     activeRef.current = true;
     setActive(true);
     setConnecting(true);
-    playCueTone(880, 0.15);
 
     startRecognition();
   }, [addLog, startRecognition]);
