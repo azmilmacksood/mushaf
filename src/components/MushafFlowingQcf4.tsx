@@ -121,6 +121,7 @@ export function MushafFlowingQcf4({
   const initialScrollDone = useRef(false);
   const loadingMore = useRef(false);
   const currentVisiblePage = useRef(initialPage);
+  const lastExternalPage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(1.6);
 
@@ -227,6 +228,7 @@ export function MushafFlowingQcf4({
         const pNum = Number(pe.getAttribute('data-page'));
         if (pNum && pNum !== currentVisiblePage.current) {
           currentVisiblePage.current = pNum;
+          lastExternalPage.current = pNum;
           onPageChange(pNum);
         }
       }
@@ -289,7 +291,6 @@ export function MushafFlowingQcf4({
   }, [loadedRange, onPageChange]);
 
   // Scroll to page when navigated externally (surah/juz selection)
-  const lastExternalPage = useRef(initialPage);
   useEffect(() => {
     if (initialPage === lastExternalPage.current) return;
     lastExternalPage.current = initialPage;
