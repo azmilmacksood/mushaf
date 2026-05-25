@@ -43,12 +43,26 @@ export function useChapterAudioPlayer(
   }, [activeVerseKey]);
 
   // Load chapter audio data when chapter or reciter changes
+  const reciterRef = useRef<number>(reciterId);
   useEffect(() => {
     if (!chapterNumber) return;
-    if (chapterRef.current === chapterNumber && chapterAudio) return;
+    if (chapterRef.current === chapterNumber && reciterRef.current === reciterId && chapterAudio) return;
 
     chapterRef.current = chapterNumber;
+    reciterRef.current = reciterId;
     const ctrl = new AbortController();
+
+    // Stop current playback when reciter changes
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
+      audioRef.current = null;
+      setAudioElement(null);
+      setStatus('idle');
+      resetHighlight();
+    }
+    setChapterAudio(null);
 
     fetchChapterAudioWithSegments(reciterId, chapterNumber, ctrl.signal)
       .then((data) => {
@@ -57,7 +71,7 @@ export function useChapterAudioPlayer(
       .catch(() => { /* ignore abort errors */ });
 
     return () => ctrl.abort();
-  }, [chapterNumber, reciterId, chapterAudio]);
+  }, [chapterNumber, reciterId]);
 
   const cleanup = useCallback(() => {
     if (audioRef.current) {

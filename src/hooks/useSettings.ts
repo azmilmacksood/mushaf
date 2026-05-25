@@ -20,8 +20,8 @@ export interface AppSettings {
 const STORAGE_KEY = 'quranAppSettings';
 
 const DEFAULT_SETTINGS: AppSettings = {
-  reciterId: 6,        // Sheikh Husary
-  reciterName: 'Mahmoud Khalil al-Husary',
+  reciterId: 5,        // Sheikh Hani ar-Rifai
+  reciterName: 'Sheikh Hani ar-Rifai',
   aiTier: 'quick',
   swipeDirection: 'horizontal',
   reciteHideVerses: false,
