@@ -48,6 +48,7 @@ function App() {
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'bookmarked'>('surah');
+  const [navVersion, setNavVersion] = useState(0);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
@@ -337,6 +338,7 @@ function App() {
       setSelectedVerseKey(verseKey ?? null);
     }
     setCurrentPage(page);
+    setNavVersion(v => v + 1);
     if (openPanel) setRightPanelOpen(true);
     else if (!verseKey) setRightPanelOpen(false);
   }, [audio]);
@@ -563,6 +565,7 @@ function App() {
           {settings.viewMode === 'flowing' ? (
             <MushafFlowingQcf4
               initialPage={currentPage}
+              navVersion={navVersion}
               activeSurahName={activeSurah?.englishName}
               selectedVerseKey={selectedVerseKey}
               reciteHideVerses={reciteHideVerses}

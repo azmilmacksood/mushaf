@@ -44,9 +44,13 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
   if (loadedFonts.has(fontName)) return;
   const fileName = fontName === 'QCF4_QBSML' ? `${fontName}.woff2` : `${fontName}_W.woff2`;
   const url = `/fonts/qcf4/${fileName}`;
-  const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
-  await face.load();
-  document.fonts.add(face);
+  try {
+    const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
+    await face.load();
+    document.fonts.add(face);
+  } catch {
+    // Font load failed — continue without it (text may show fallback)
+  }
   loadedFonts.add(fontName);
 }
 
@@ -109,6 +113,7 @@ function getSurahNameForPage(page: number): string {
 
 interface MushafFlowingQcf4Props {
   initialPage: number;
+  navVersion?: number;
   activeSurahName?: string;
   selectedVerseKey: string | null;
   reciteHideVerses?: boolean;
@@ -135,6 +140,7 @@ interface MushafFlowingQcf4Props {
 
 export function MushafFlowingQcf4({
   initialPage,
+  navVersion = 0,
   activeSurahName,
   selectedVerseKey,
   reciteHideVerses = false,
@@ -172,7 +178,6 @@ export function MushafFlowingQcf4({
   const pinchStartFontSize = useRef(1.6);
   const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
-  const prevInitialPage = useRef(initialPage);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -247,31 +252,18 @@ export function MushafFlowingQcf4({
 
   // ─── Navigation: go to a page ──────────────────────────────────────────────
   // On mount: load window around initialPage
-  // On prop change: if page is in window, scroll; otherwise reload window
+  // On navVersion change: navigate to initialPage (handles same-page re-selection)
+  const prevNavVersion = useRef(navVersion);
   useEffect(() => {
     const targetPage = initialPage;
+    const isMount = windowStart === 0 && windowEnd === 0;
+    const navChanged = prevNavVersion.current !== navVersion;
+    prevNavVersion.current = navVersion;
 
-    // First mount — always load
-    if (prevInitialPage.current === targetPage && windowStart === 0 && windowEnd === 0) {
-      // Initial load
-      const start = Math.max(1, targetPage - 5);
-      const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
-      (async () => {
-        const loaded = await loadPages(start, end);
-        setPages(loaded);
-        setWindowStart(start);
-        setWindowEnd(end);
-        setLoading(false);
-      })();
-      return;
-    }
-
-    // Prop didn't change — skip
-    if (prevInitialPage.current === targetPage) return;
-    prevInitialPage.current = targetPage;
+    if (!isMount && !navChanged) return;
 
     // Check if target page is already in the window
-    if (targetPage >= windowStart && targetPage <= windowEnd) {
+    if (!isMount && targetPage >= windowStart && targetPage <= windowEnd) {
       // Already loaded — just scroll to it
       const el = containerRef.current;
       if (el) {
@@ -281,7 +273,7 @@ export function MushafFlowingQcf4({
       return;
     }
 
-    // Target page is NOT in window — discard and reload
+    // Target page is NOT in window (or initial mount) — load fresh window
     setLoading(true);
     const start = Math.max(1, targetPage - 5);
     const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
@@ -292,7 +284,7 @@ export function MushafFlowingQcf4({
       setWindowEnd(end);
       setLoading(false);
     })();
-  }, [initialPage, windowStart, windowEnd]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [navVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // After loading completes, scroll to the target page
   const scrolledAfterLoad = useRef(false);
