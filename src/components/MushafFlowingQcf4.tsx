@@ -291,23 +291,23 @@ export function MushafFlowingQcf4({
     if (scrolledAfterLoad.current) return;
     scrolledAfterLoad.current = true;
     const target = navTargetPage.current;
-    // Use setTimeout to ensure fonts are painted and layout is stable
+    // Wait for layout then scroll to target page
     setTimeout(() => {
       const el = containerRef.current;
       if (!el) return;
-      // Reset scroll
-      el.scrollTop = 0;
-      // Find target page element and scroll to it
       const pageEl = el.querySelector(`[data-page="${target}"]`);
       if (pageEl) {
         const containerRect = el.getBoundingClientRect();
         const pageRect = pageEl.getBoundingClientRect();
-        const offset = pageRect.top - containerRect.top;
+        const offset = pageRect.top - containerRect.top + el.scrollTop;
         if (offset > 1) {
           el.scrollTop = offset;
         }
       }
-      // Update visible pages
+      // Update display
+      currentVisiblePage.current = target;
+      setDisplaySurahName(getSurahNameForPage(target));
+      // Report visible pages
       if (onVisiblePagesChange) {
         const pageEls = el.querySelectorAll('[data-page]');
         const containerRect = el.getBoundingClientRect();
@@ -321,9 +321,6 @@ export function MushafFlowingQcf4({
         }
         if (visible.length > 0) onVisiblePagesChange(visible);
       }
-      // Update display
-      setDisplaySurahName(getSurahNameForPage(target));
-      currentVisiblePage.current = target;
     }, 50);
   }, [loading, onVisiblePagesChange]);
 
@@ -489,6 +486,7 @@ export function MushafFlowingQcf4({
 
       {/* Scrollable flowing content */}
       <div
+        key={navVersion}
         ref={containerRef}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none scrollbar-hide"
         dir="rtl"
