@@ -324,7 +324,7 @@ export function RightPanel({
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
           inline
-            ? 'flex h-full'
+            ? (open ? 'flex h-full' : 'hidden')
             : (open ? 'flex fixed inset-0 z-40 border-0' : 'hidden'),
         ].join(' ')}
         dir="ltr"
@@ -374,7 +374,7 @@ export function RightPanel({
                 </svg>
               )}
             </button>
-            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className={`${inline ? 'hidden' : ''} p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors`}>
+            <button onClick={(e) => { e.stopPropagation(); if (fullscreen) onToggleFullscreen(); onClose(); }} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center -mr-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" title="Close panel">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
               </svg>
@@ -439,11 +439,12 @@ export function RightPanel({
 
         {/* Quick navigation: Surah + Verse */}
         {tab === 'verses' && (
-          <div className="px-4 py-2 shrink-0 flex items-center gap-2">
+          <div className="px-4 py-2 shrink-0 flex items-center gap-2 text-[13px]">
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-sm font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="flex-1 min-w-0 text-[inherit] font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
+              style={{ fontSize: 'inherit' }}
             >
               {surahs.map((s) => (
                 <option key={s.number} value={s.number}>
@@ -454,7 +455,8 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-24 text-sm font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              className="w-24 text-[inherit] font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
+              style={{ fontSize: 'inherit' }}
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
                 <option key={v} value={v}>Ayah {v}</option>
@@ -468,7 +470,7 @@ export function RightPanel({
           <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
-              className="w-full flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3 py-2"
+              className="w-full flex items-center justify-between text-[13px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3 py-2"
             >
               <span className="truncate">
                 {selectedResources.length === 0

@@ -386,27 +386,33 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
           style={{
             position: 'absolute',
             bottom: '100%',
-            ...(tooltipAlign === 'right' ? { right: 0 } :
-               tooltipAlign === 'left' ? { left: 0 } :
-               { left: '50%', transform: 'translateX(-50%)' }),
-            whiteSpace: 'nowrap',
-            minWidth: '100%',
-            textAlign: 'center',
-            fontSize: '11px',
-            fontFamily: 'system-ui, -apple-system, sans-serif',
-            color: '#fff',
-            backgroundColor: 'rgba(16, 185, 129, 0.92)',
-            padding: '2px 8px',
-            borderRadius: '4px',
+            left: 0,
+            right: 0,
+            display: 'flex',
+            justifyContent: tooltipAlign === 'right' ? 'flex-end' : tooltipAlign === 'left' ? 'flex-start' : 'center',
             pointerEvents: 'none',
             zIndex: 10,
-            lineHeight: 1.3,
-            fontWeight: 500,
-            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
             marginBottom: '2px',
           }}
         >
-          {wordTranslation}
+          <span
+            style={{
+              whiteSpace: 'nowrap',
+              textAlign: 'center',
+              direction: 'ltr',
+              fontSize: '11px',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              color: '#fff',
+              backgroundColor: 'rgba(16, 185, 129, 0.92)',
+              padding: '2px 8px',
+              borderRadius: '4px',
+              lineHeight: 1.3,
+              fontWeight: 500,
+              boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+            }}
+          >
+            {wordTranslation}
+          </span>
         </span>
       )}
       <span

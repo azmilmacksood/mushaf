@@ -96,7 +96,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           inline
-            ? 'left-0 top-0 h-full border-r border-gray-200 dark:border-stone-700'
+            ? (open ? 'left-0 top-0 h-full border-r border-gray-200 dark:border-stone-700' : 'hidden')
             : [
                 'fixed inset-0 h-dvh transition-[transform] duration-300 ease-out',
                 open ? 'translate-y-0' : 'translate-y-full',
@@ -108,11 +108,11 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        {/* Close button (mobile full-screen) */}
-        <div className={`${inline ? 'hidden' : ''} flex justify-end px-3 pt-2 capacitor:pt-0 shrink-0`}>
-          <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-500 dark:text-gray-400 rounded-full hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+        {/* Close button */}
+        <div className="flex justify-end px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 shrink-0">
+          <button onClick={onClose} className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close" title="Close panel">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
             </svg>
           </button>
         </div>

@@ -483,9 +483,9 @@ function App() {
   // - Tablet landscape (≥1024px wide & ≥600px tall): mushaf + right panel
   // - Desktop (≥1536px): sidebar + mushaf + right panel
   const gridCols = isDesktop
-    ? (rightPanelFullscreen ? '280px 1fr' : `280px minmax(0,1fr) ${rightPanelWidth}px`)
+    ? (rightPanelFullscreen ? (sidebarOpen ? '280px 1fr' : '1fr') : rightPanelOpen ? (sidebarOpen ? `280px minmax(0,1fr) ${rightPanelWidth}px` : `minmax(0,1fr) ${rightPanelWidth}px`) : (sidebarOpen ? '280px 1fr' : '1fr'))
     : isTabletWide
-      ? (rightPanelFullscreen ? '1fr' : `minmax(0,1fr) ${rightPanelWidth}px`)
+      ? (rightPanelFullscreen ? '1fr' : rightPanelOpen ? `minmax(0,1fr) ${rightPanelWidth}px` : '1fr')
       : '1fr';
 
   // Whether right panel shows inline (not as overlay)

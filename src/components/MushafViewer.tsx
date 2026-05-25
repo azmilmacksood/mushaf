@@ -83,6 +83,7 @@ export function MushafViewer({
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [labelsActive, setLabelsActive] = useState(false);
+  const isDesktop = useRef(window.matchMedia('(min-width: 1024px)').matches);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapTime = useRef(0);
 
@@ -522,7 +523,7 @@ export function MushafViewer({
       {/* Dual-mode FAB: Play/Recite */}
       {onPlay && (
         <ReciteFab
-          visible={labelsActive}
+          visible={labelsActive || isDesktop.current}
           audioPlaying={audioPlaying}
           reciting={reciting}
           reciteConnecting={reciteConnecting}
