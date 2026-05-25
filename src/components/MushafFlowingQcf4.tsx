@@ -62,6 +62,9 @@ async function loadAllPages(): Promise<Qcf4Page[]> {
   return allPagesPromise;
 }
 
+const TOTAL_PAGES = 604;
+const WINDOW_SIZE = 10;
+
 // Surah start pages for local surah name lookup
 const SURAH_PAGE_MAP: [number, string][] = [
   [1,'Al-Fatihah'],[2,'Al-Baqarah'],[50,'Ali \'Imran'],[77,'An-Nisa'],[106,'Al-Ma\'idah'],
@@ -148,6 +151,7 @@ export function MushafFlowingQcf4({
   reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
+  const [windowRange, setWindowRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
   const [fontSize, setFontSize] = useState(1.6); // rem
@@ -160,6 +164,7 @@ export function MushafFlowingQcf4({
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(1.6);
   const lastTapTime = useRef(0);
+  const loadingMore = useRef(false);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -207,27 +212,39 @@ export function MushafFlowingQcf4({
     };
   }, [fontSize]);
 
-  // Load all pages from single bundled JSON
+  // Helper: load a window of pages from the cached all-pages data
+  const loadWindow = useCallback(async (centerPage: number) => {
+    const allPages = await loadAllPages();
+    await loadFontMap();
+    // Center the window on the target page
+    const halfWindow = Math.floor(WINDOW_SIZE / 2);
+    let start = Math.max(1, centerPage - halfWindow);
+    let end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
+    // Adjust start if end hit the limit
+    start = Math.max(1, end - WINDOW_SIZE + 1);
+
+    const windowPages = allPages.slice(start - 1, end);
+    // Load fonts for these pages
+    const fontsToLoad = new Set<string>();
+    for (const page of windowPages) {
+      fontsToLoad.add(page.font);
+      for (const line of page.lines) {
+        for (const word of line.words) fontsToLoad.add(word.font);
+      }
+    }
+    await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+    return { windowPages, start, end };
+  }, []);
+
+  // Load initial window around initialPage
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      const [, allPages] = await Promise.all([loadFontMap(), loadAllPages()]);
+      const { windowPages, start, end } = await loadWindow(initialPage);
       if (cancelled) return;
-      // Only preload fonts for pages near the initial view (fast startup)
-      const windowStart = Math.max(0, initialPage - 3);
-      const windowEnd = Math.min(allPages.length, initialPage + 7);
-      const fontsToLoad = new Set<string>();
-      for (let i = windowStart; i < windowEnd; i++) {
-        const page = allPages[i];
-        fontsToLoad.add(page.font);
-        for (const line of page.lines) {
-          for (const word of line.words) fontsToLoad.add(word.font);
-        }
-      }
-      await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-      if (cancelled) return;
-      setPages(allPages);
+      setPages(windowPages);
+      setWindowRange({ start, end });
       setLoading(false);
     })();
 
@@ -246,12 +263,12 @@ export function MushafFlowingQcf4({
     }
   }, [loading, initialPage]);
 
-  // Track visible page on scroll and lazy-load fonts
+  // Track visible page on scroll + expand window as needed
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || loadingMore.current) return;
 
-    // Track visible page for reporting
+    // Track visible page
     const pageEls = el.querySelectorAll('[data-page]');
     for (const pe of pageEls) {
       const rect = pe.getBoundingClientRect();
@@ -263,34 +280,83 @@ export function MushafFlowingQcf4({
           lastExternalPage.current = pNum;
           setDisplaySurahName(getSurahNameForPage(pNum));
           onPageChange(pNum);
-          // Lazy-load fonts for nearby pages
-          const start = Math.max(0, pNum - 3);
-          const end = Math.min(pages.length, pNum + 5);
-          for (let i = start; i < end; i++) {
-            const page = pages[i];
-            if (page) {
-              ensureFontLoaded(page.font);
-              for (const line of page.lines) {
-                for (const word of line.words) ensureFontLoaded(word.font);
-              }
-            }
-          }
         }
       }
     }
-  }, [onPageChange, pages]);
 
-  // Scroll to page when navigated externally (surah/juz selection)
+    // Expand window at bottom
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowRange.end < TOTAL_PAGES) {
+      loadingMore.current = true;
+      (async () => {
+        const allPages = await loadAllPages();
+        const nextEnd = Math.min(TOTAL_PAGES, windowRange.end + WINDOW_SIZE);
+        const newPages = allPages.slice(windowRange.end, nextEnd);
+        const fontsToLoad = new Set<string>();
+        for (const page of newPages) {
+          fontsToLoad.add(page.font);
+          for (const line of page.lines) {
+            for (const word of line.words) fontsToLoad.add(word.font);
+          }
+        }
+        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+        setPages(prev => [...prev, ...newPages]);
+        setWindowRange(prev => ({ ...prev, end: nextEnd }));
+        loadingMore.current = false;
+      })();
+    }
+
+    // Expand window at top
+    if (el.scrollTop < 1500 && windowRange.start > 1) {
+      loadingMore.current = true;
+      const prevScrollHeight = el.scrollHeight;
+      (async () => {
+        const allPages = await loadAllPages();
+        const prevStart = Math.max(1, windowRange.start - WINDOW_SIZE);
+        const newPages = allPages.slice(prevStart - 1, windowRange.start - 1);
+        const fontsToLoad = new Set<string>();
+        for (const page of newPages) {
+          fontsToLoad.add(page.font);
+          for (const line of page.lines) {
+            for (const word of line.words) fontsToLoad.add(word.font);
+          }
+        }
+        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
+        setPages(prev => [...newPages, ...prev]);
+        setWindowRange(prev => ({ ...prev, start: prevStart }));
+        // Maintain scroll position
+        requestAnimationFrame(() => {
+          el.scrollTop += el.scrollHeight - prevScrollHeight;
+        });
+        loadingMore.current = false;
+      })();
+    }
+  }, [onPageChange, windowRange]);
+
+  // Navigate externally (surah/juz selection) — reload window around target
   useEffect(() => {
     if (initialPage === lastExternalPage.current) return;
     lastExternalPage.current = initialPage;
+
+    // If page is already in the window, just scroll to it
     const el = containerRef.current;
-    if (!el) return;
-    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
-    if (pageEl) {
-      pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (el) {
+      const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
+      if (pageEl) {
+        pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        return;
+      }
     }
-  }, [initialPage]);
+
+    // Otherwise reload window around target page
+    setLoading(true);
+    initialScrollDone.current = false;
+    (async () => {
+      const { windowPages, start, end } = await loadWindow(initialPage);
+      setPages(windowPages);
+      setWindowRange({ start, end });
+      setLoading(false);
+    })();
+  }, [initialPage, loadWindow]);
 
   const interactionsEnabled = !reciting;
 
