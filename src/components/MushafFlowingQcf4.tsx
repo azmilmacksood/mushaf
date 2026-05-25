@@ -214,9 +214,12 @@ export function MushafFlowingQcf4({
     (async () => {
       const [, allPages] = await Promise.all([loadFontMap(), loadAllPages()]);
       if (cancelled) return;
-      // Load all fonts
+      // Only preload fonts for pages near the initial view (fast startup)
+      const windowStart = Math.max(0, initialPage - 3);
+      const windowEnd = Math.min(allPages.length, initialPage + 7);
       const fontsToLoad = new Set<string>();
-      for (const page of allPages) {
+      for (let i = windowStart; i < windowEnd; i++) {
+        const page = allPages[i];
         fontsToLoad.add(page.font);
         for (const line of page.lines) {
           for (const word of line.words) fontsToLoad.add(word.font);
@@ -243,7 +246,7 @@ export function MushafFlowingQcf4({
     }
   }, [loading, initialPage]);
 
-  // Track visible page on scroll
+  // Track visible page on scroll and lazy-load fonts
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -260,10 +263,22 @@ export function MushafFlowingQcf4({
           lastExternalPage.current = pNum;
           setDisplaySurahName(getSurahNameForPage(pNum));
           onPageChange(pNum);
+          // Lazy-load fonts for nearby pages
+          const start = Math.max(0, pNum - 3);
+          const end = Math.min(pages.length, pNum + 5);
+          for (let i = start; i < end; i++) {
+            const page = pages[i];
+            if (page) {
+              ensureFontLoaded(page.font);
+              for (const line of page.lines) {
+                for (const word of line.words) ensureFontLoaded(word.font);
+              }
+            }
+          }
         }
       }
     }
-  }, [onPageChange]);
+  }, [onPageChange, pages]);
 
   // Scroll to page when navigated externally (surah/juz selection)
   useEffect(() => {
