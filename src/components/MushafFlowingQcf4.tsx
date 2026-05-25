@@ -476,7 +476,7 @@ export function MushafFlowingQcf4({
         dir="rtl"
         onScroll={handleScroll}
         onClick={() => showLabels()}
-        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain' }}
+        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
       >
         {pages.map(page => (
           <span key={page.page} data-page={page.page} className="flowing-page">
@@ -581,7 +581,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
   }, []);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (!isClickable || !interactionsEnabled) return;
+    if (!isClickable || !interactionsEnabled || e.touches.length > 1) return;
     didLongPress.current = false;
     touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     longPressTimer.current = setTimeout(() => {
@@ -592,6 +592,11 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     if (!touchStartPos.current) return;
+    if (e.touches.length > 1) {
+      cancelLongPress();
+      touchStartPos.current = null;
+      return;
+    }
     const dx = e.touches[0].clientX - touchStartPos.current.x;
     const dy = e.touches[0].clientY - touchStartPos.current.y;
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
