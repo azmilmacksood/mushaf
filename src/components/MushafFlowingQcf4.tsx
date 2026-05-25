@@ -227,7 +227,7 @@ export function MushafFlowingQcf4({
       el.removeEventListener('touchend', onTouchEnd);
       el.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading]); // re-run when loading finishes and container mounts
 
   // Helper: load a window of pages individually (cached)
   const loadWindow = useCallback(async (centerPage: number) => {
