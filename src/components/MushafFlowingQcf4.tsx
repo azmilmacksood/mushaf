@@ -368,22 +368,12 @@ export function MushafFlowingQcf4({
     }
   }, [onPageChange, onVisiblePagesChange, windowRange]);
 
-  // Navigate externally (surah/juz selection) — reload window around target
+  // Navigate externally (surah/juz selection) — always reload window around target
   useEffect(() => {
     if (initialPage === lastExternalPage.current) return;
     lastExternalPage.current = initialPage;
 
-    // If page is already in the window, just scroll to it
-    const el = containerRef.current;
-    if (el) {
-      const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
-      if (pageEl) {
-        pageEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        return;
-      }
-    }
-
-    // Otherwise reload window around target page
+    // Always reload the window centered on target page
     setLoading(true);
     initialScrollDone.current = false;
     (async () => {
