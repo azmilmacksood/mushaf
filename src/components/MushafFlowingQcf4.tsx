@@ -330,10 +330,12 @@ export function MushafFlowingQcf4({
   // Auto-scroll to keep currently playing word vertically centered
   const lastPlayingEl = useRef<HTMLElement | null>(null);
   const scrollAnimRef = useRef<number | null>(null);
+  const scrollDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!audioPlaying && !reciting) {
       lastPlayingEl.current = null;
       if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
+      if (scrollDelayRef.current) clearTimeout(scrollDelayRef.current);
       return;
     }
     const el = containerRef.current;
@@ -342,28 +344,37 @@ export function MushafFlowingQcf4({
     if (!playingEl || playingEl === lastPlayingEl.current) return;
     lastPlayingEl.current = playingEl;
 
-    const containerRect = el.getBoundingClientRect();
-    const wordRect = playingEl.getBoundingClientRect();
-    const wordCenter = wordRect.top + wordRect.height / 2;
-    const containerCenter = containerRect.top + containerRect.height / 2;
-    const totalOffset = wordCenter - containerCenter;
-
-    // Animate scroll gradually over ~600ms
+    // Cancel any in-progress animation/delay
     if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
-    const duration = 600;
-    const startTime = performance.now();
-    const startScroll = el.scrollTop;
-    const animate = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      // Ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.scrollTop = startScroll + totalOffset * eased;
-      if (progress < 1) {
-        scrollAnimRef.current = requestAnimationFrame(animate);
-      }
-    };
-    scrollAnimRef.current = requestAnimationFrame(animate);
+    if (scrollDelayRef.current) clearTimeout(scrollDelayRef.current);
+
+    // Wait 400ms before starting to scroll (let tooltip appear on new word first)
+    scrollDelayRef.current = setTimeout(() => {
+      const containerRect = el.getBoundingClientRect();
+      const wordRect = playingEl.getBoundingClientRect();
+      const wordCenter = wordRect.top + wordRect.height / 2;
+      const containerCenter = containerRect.top + containerRect.height / 2;
+      const totalOffset = wordCenter - containerCenter;
+
+      // Only scroll if word is not already near center
+      if (Math.abs(totalOffset) < 20) return;
+
+      // Animate scroll gradually over ~800ms
+      const duration = 800;
+      const startTime = performance.now();
+      const startScroll = el.scrollTop;
+      const animate = (now: number) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // Ease-out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.scrollTop = startScroll + totalOffset * eased;
+        if (progress < 1) {
+          scrollAnimRef.current = requestAnimationFrame(animate);
+        }
+      };
+      scrollAnimRef.current = requestAnimationFrame(animate);
+    }, 400);
   });
 
   // Compute juz number from visible page
