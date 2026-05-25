@@ -168,11 +168,11 @@ export function MushafFlowingQcf4({
   const containerRef = useRef<HTMLDivElement>(null);
   const initialScrollDone = useRef(false);
   const currentVisiblePage = useRef(initialPage);
-  const lastExternalPage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(1.6);
   const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
+  const targetPageRef = useRef(initialPage);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -232,15 +232,12 @@ export function MushafFlowingQcf4({
   // Helper: load a window of pages individually (cached)
   const loadWindow = useCallback(async (centerPage: number) => {
     await loadFontMap();
-    // Center the window on the target page
     const halfWindow = Math.floor(WINDOW_SIZE / 2);
     let start = Math.max(1, centerPage - halfWindow);
     let end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
-    // Adjust start if end hit the limit
     start = Math.max(1, end - WINDOW_SIZE + 1);
 
     const windowPages = await loadPageRange(start, end);
-    // Load fonts for these pages
     const fontsToLoad = new Set<string>();
     for (const page of windowPages) {
       fontsToLoad.add(page.font);
@@ -252,38 +249,38 @@ export function MushafFlowingQcf4({
     return { windowPages, start, end };
   }, []);
 
-  // Load window around initialPage (initial + on navigation)
+  // Navigate to target page — loads fresh window and scrolls to it
   const navVersion = useRef(0);
-  useEffect(() => {
+  const navigateToPage = useCallback(async (targetPage: number) => {
     const version = ++navVersion.current;
-    console.log(`[FlowingNav] Loading window for page ${initialPage} (version ${version})`);
+    targetPageRef.current = targetPage;
     setLoading(true);
     initialScrollDone.current = false;
+    loadingMore.current = false;
 
-    (async () => {
-      const { windowPages, start, end } = await loadWindow(initialPage);
-      if (navVersion.current !== version) {
-        console.log(`[FlowingNav] Superseded: version ${version} vs current ${navVersion.current}`);
-        return;
-      }
-      console.log(`[FlowingNav] Loaded pages ${start}-${end} for target ${initialPage}`);
-      setPages(windowPages);
-      setWindowRange({ start, end });
-      setLoading(false);
-    })();
-  }, [initialPage, loadWindow]);
+    const { windowPages, start, end } = await loadWindow(targetPage);
+    if (navVersion.current !== version) return; // superseded
 
-  // Scroll to initial page after first render
+    setPages(windowPages);
+    setWindowRange({ start, end });
+    setLoading(false);
+  }, [loadWindow]);
+
+  // On mount + whenever initialPage prop changes, navigate
+  useEffect(() => {
+    navigateToPage(initialPage);
+  }, [initialPage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Scroll to target page after loading completes
   useEffect(() => {
     if (loading || initialScrollDone.current) return;
     initialScrollDone.current = true;
     const el = containerRef.current;
     if (!el) return;
-    const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
+    const pageEl = el.querySelector(`[data-page="${targetPageRef.current}"]`);
     if (pageEl) {
       pageEl.scrollIntoView({ block: 'start' });
     }
-    // Report initial visible pages for recitation context
     if (onVisiblePagesChange) {
       const pageEls = el.querySelectorAll('[data-page]');
       const containerRect = el.getBoundingClientRect();
@@ -297,7 +294,7 @@ export function MushafFlowingQcf4({
       }
       if (visible.length > 0) onVisiblePagesChange(visible);
     }
-  }, [loading, initialPage, onVisiblePagesChange]);
+  }, [loading, onVisiblePagesChange]);
 
   // Track visible page on scroll + expand window as needed
   const handleScroll = useCallback(() => {
