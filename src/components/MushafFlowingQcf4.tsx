@@ -120,6 +120,7 @@ interface MushafFlowingQcf4Props {
   onReciteStart?: () => void;
   onReciteStop?: () => void;
   onFabModeChange?: (mode: 'play' | 'recite') => void;
+  onRevealNextWord?: () => void;
   audioPlaying?: boolean;
   reciting?: boolean;
   reciteConnecting?: boolean;
@@ -144,10 +145,11 @@ export function MushafFlowingQcf4({
   onReciteStart,
   onReciteStop,
   onFabModeChange,
+  onRevealNextWord,
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
-  reciteMode: _reciteMode = false,
+  reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
   const [loadedRange, setLoadedRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
@@ -163,6 +165,7 @@ export function MushafFlowingQcf4({
   const lastExternalPage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(1.6);
+  const lastTapTime = useRef(0);
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -475,7 +478,16 @@ export function MushafFlowingQcf4({
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none scrollbar-hide"
         dir="rtl"
         onScroll={handleScroll}
-        onClick={() => showLabels()}
+        onClick={() => {
+          const now = Date.now();
+          if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
+            lastTapTime.current = 0;
+            onRevealNextWord();
+            return;
+          }
+          lastTapTime.current = now;
+          showLabels();
+        }}
         style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
       >
         {pages.map(page => (

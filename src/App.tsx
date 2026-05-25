@@ -542,6 +542,7 @@ function App() {
               onReciteStart={handleFabReciteStart}
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
+              onRevealNextWord={handleToggleVerses}
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
