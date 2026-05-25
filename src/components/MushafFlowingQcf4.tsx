@@ -258,9 +258,11 @@ export function MushafFlowingQcf4({
   // ─── Navigation: go to a page ──────────────────────────────────────────────
   // On mount: load window around initialPage
   // On navVersion change: navigate to initialPage (handles same-page re-selection)
+  const navTargetPage = useRef(initialPage);
   useEffect(() => {
     let cancelled = false;
     const targetPage = initialPage;
+    navTargetPage.current = targetPage;
     console.log(`[Nav] effect fired: targetPage=${targetPage}, navVersion=${navVersion}, window=[${windowStart},${windowEnd}]`);
 
     // Always reload a fresh window centered on the target page
@@ -288,37 +290,42 @@ export function MushafFlowingQcf4({
     }
     if (scrolledAfterLoad.current) return;
     scrolledAfterLoad.current = true;
-    // Use double-rAF to ensure DOM has fully laid out before scrolling
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const el = containerRef.current;
-        if (!el) return;
-        // Reset scroll to top first
-        el.scrollTop = 0;
-        // If target page is not the first page in the window, scroll to it
-        const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
-        if (pageEl) {
-          const containerRect = el.getBoundingClientRect();
-          const pageRect = pageEl.getBoundingClientRect();
-          const offset = pageRect.top - containerRect.top + el.scrollTop;
+    const target = navTargetPage.current;
+    // Use setTimeout to ensure fonts are painted and layout is stable
+    setTimeout(() => {
+      const el = containerRef.current;
+      if (!el) return;
+      // Reset scroll
+      el.scrollTop = 0;
+      // Find target page element and scroll to it
+      const pageEl = el.querySelector(`[data-page="${target}"]`);
+      if (pageEl) {
+        const containerRect = el.getBoundingClientRect();
+        const pageRect = pageEl.getBoundingClientRect();
+        const offset = pageRect.top - containerRect.top;
+        if (offset > 1) {
           el.scrollTop = offset;
         }
-        if (onVisiblePagesChange) {
-          const pageEls = el.querySelectorAll('[data-page]');
-          const containerRect = el.getBoundingClientRect();
-          const visible: number[] = [];
-          for (const pe of pageEls) {
-            const rect = pe.getBoundingClientRect();
-            if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
-              const pNum = Number(pe.getAttribute('data-page'));
-              if (pNum) visible.push(pNum);
-            }
+      }
+      // Update visible pages
+      if (onVisiblePagesChange) {
+        const pageEls = el.querySelectorAll('[data-page]');
+        const containerRect = el.getBoundingClientRect();
+        const visible: number[] = [];
+        for (const pe of pageEls) {
+          const rect = pe.getBoundingClientRect();
+          if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
+            const pNum = Number(pe.getAttribute('data-page'));
+            if (pNum) visible.push(pNum);
           }
-          if (visible.length > 0) onVisiblePagesChange(visible);
         }
-      });
-    });
-  }, [loading, initialPage, onVisiblePagesChange]);
+        if (visible.length > 0) onVisiblePagesChange(visible);
+      }
+      // Update display
+      setDisplaySurahName(getSurahNameForPage(target));
+      currentVisiblePage.current = target;
+    }, 50);
+  }, [loading, onVisiblePagesChange]);
 
   // ─── Scroll handler: track visible page + expand window ────────────────────
   const handleScroll = useCallback(() => {
