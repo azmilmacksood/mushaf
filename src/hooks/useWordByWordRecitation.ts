@@ -587,6 +587,7 @@ export function useWordByWordRecitation({
         } else {
           addLog('🎉 Page complete!');
           setStatusMessage('✓ Page complete!');
+          pageCompletedRef.current = true;
           onPageComplete?.();
         }
 
@@ -661,6 +662,7 @@ export function useWordByWordRecitation({
         } else {
           addLog('🎉 Page complete!');
           setStatusMessage('✓ Page complete!');
+          pageCompletedRef.current = true;
           onPageComplete?.();
         }
       } else if (isFinal) {
@@ -741,6 +743,7 @@ export function useWordByWordRecitation({
             } else {
               addLog('🎉 Page complete!');
               setStatusMessage('✓ Page complete!');
+              pageCompletedRef.current = true;
               onPageComplete?.();
             }
             return;
@@ -1090,10 +1093,9 @@ export function useWordByWordRecitation({
     };
   }, []);
 
-  // Track page changes — preserve existing coloring, remap cursor to new entries
+  // Track page changes — handle natural page advance (after page complete)
   const wordsIdentityRef = useRef('');
-  const currentWordKeyRef = useRef(currentWordKey);
-  currentWordKeyRef.current = currentWordKey;
+  const pageCompletedRef = useRef(false);
 
   useEffect(() => {
     const identity = words.length > 0
@@ -1104,61 +1106,34 @@ export function useWordByWordRecitation({
 
     if (active) {
       const entries = wordEntriesRef.current;
-      addLog(`Page changed (${entries.length} words) — remapping cursor`);
 
-      // Remap cursor: find current word's position in new entries array
-      const curKey = currentWordKeyRef.current;
-      if (curKey) {
-        const newIdx = entries.findIndex(e => e.key === curKey);
-        if (newIdx >= 0) {
-          // Current word found — advance cursor past it to the next unmatched word
-          const nextCursor = newIdx + 1;
-          confirmedCursorRef.current = nextCursor;
-          tentativeCursorRef.current = nextCursor;
-          // Update verse floor
-          if (nextCursor < entries.length) {
-            const curVerse = entries[nextCursor].verseKey;
-            for (let i = 0; i <= nextCursor; i++) {
-              if (entries[i].verseKey === curVerse) {
-                verseFloorRef.current = i;
-                break;
-              }
-            }
-            // Mark next word as current
-            setWordStates(prev => {
-              const next = new Map<string, WordState>(prev);
-              next.set(entries[nextCursor].key, 'current');
-              return next;
-            });
-            setCurrentWordKey(entries[nextCursor].key);
-            currentVerseRef.current = entries[nextCursor].verseKey;
-          }
-          addLog(`  Cursor remapped to index ${nextCursor}`);
-          // Skip Phase 1 anchoring — this is a continuation
-          firstMatchDoneRef.current = true;
-          consecutiveMissesRef.current = 0;
-          unmatchedFinalsRef.current = 0;
-          searchingRef.current = false;
-          processingRef.current = false;
-        } else {
-          addLog(`  Current word not in new entries`);
+      if (pageCompletedRef.current) {
+        // Natural page advance after completing previous page — reset for new page
+        pageCompletedRef.current = false;
+        addLog(`New page loaded (${entries.length} words) — starting fresh`);
+        confirmedCursorRef.current = 0;
+        tentativeCursorRef.current = 0;
+        verseFloorRef.current = 0;
+        consecutiveMissesRef.current = 0;
+        unmatchedFinalsRef.current = 0;
+        searchingRef.current = false;
+        firstMatchDoneRef.current = true; // Skip anchoring — continuation
+        processingRef.current = false;
+        if (stuckTimerRef.current) {
+          clearTimeout(stuckTimerRef.current);
+          stuckTimerRef.current = null;
         }
+
+        // Set word states: first word is current, rest upcoming
+        const states = new Map<string, WordState>();
+        entries.forEach((e, i) => states.set(e.key, i === 0 ? 'current' : 'upcoming'));
+        setWordStates(states);
+        setCurrentWordKey(entries[0]?.key ?? null);
+        currentVerseRef.current = entries[0]?.verseKey ?? '';
+      } else {
+        // User swipe — do nothing, ignore the word list change
+        addLog(`Page swipe detected (${entries.length} words) — ignoring`);
       }
-
-      // Preserve existing word states — only add new words as upcoming
-      setWordStates(prev => {
-        const next = new Map<string, WordState>(prev);
-        if (allRevealedRef.current) {
-          entries.forEach((e) => next.set(e.key, 'revealed'));
-        } else {
-          entries.forEach((e) => {
-            if (!next.has(e.key)) {
-              next.set(e.key, 'upcoming');
-            }
-          });
-        }
-        return next;
-      });
     }
   }, [words, active, addLog]);
 
