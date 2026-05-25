@@ -329,9 +329,11 @@ export function MushafFlowingQcf4({
 
   // Auto-scroll to keep currently playing word vertically centered
   const lastPlayingEl = useRef<HTMLElement | null>(null);
+  const scrollAnimRef = useRef<number | null>(null);
   useEffect(() => {
     if (!audioPlaying && !reciting) {
       lastPlayingEl.current = null;
+      if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
       return;
     }
     const el = containerRef.current;
@@ -344,8 +346,24 @@ export function MushafFlowingQcf4({
     const wordRect = playingEl.getBoundingClientRect();
     const wordCenter = wordRect.top + wordRect.height / 2;
     const containerCenter = containerRect.top + containerRect.height / 2;
-    const offset = wordCenter - containerCenter;
-    el.scrollBy({ top: offset, behavior: 'smooth' });
+    const totalOffset = wordCenter - containerCenter;
+
+    // Animate scroll gradually over ~600ms
+    if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
+    const duration = 600;
+    const startTime = performance.now();
+    const startScroll = el.scrollTop;
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.scrollTop = startScroll + totalOffset * eased;
+      if (progress < 1) {
+        scrollAnimRef.current = requestAnimationFrame(animate);
+      }
+    };
+    scrollAnimRef.current = requestAnimationFrame(animate);
   });
 
   // Compute juz number from visible page
