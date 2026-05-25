@@ -583,8 +583,9 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
         position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
-        unicodeBidi: (isHeader || isBismillah) ? 'normal' : undefined,
+        unicodeBidi: (isHeader || isBismillah) ? 'isolate' as const : undefined,
         textAlign: (isHeader || isBismillah) ? 'center' : undefined,
+        direction: (isHeader || isBismillah) ? 'rtl' : undefined,
       }}
     >
       {showTooltip && (
