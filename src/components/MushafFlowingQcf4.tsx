@@ -293,9 +293,15 @@ export function MushafFlowingQcf4({
       requestAnimationFrame(() => {
         const el = containerRef.current;
         if (!el) return;
+        // Reset scroll to top first
+        el.scrollTop = 0;
+        // If target page is not the first page in the window, scroll to it
         const pageEl = el.querySelector(`[data-page="${initialPage}"]`);
         if (pageEl) {
-          pageEl.scrollIntoView({ block: 'start' });
+          const containerRect = el.getBoundingClientRect();
+          const pageRect = pageEl.getBoundingClientRect();
+          const offset = pageRect.top - containerRect.top + el.scrollTop;
+          el.scrollTop = offset;
         }
         if (onVisiblePagesChange) {
           const pageEls = el.querySelectorAll('[data-page]');
