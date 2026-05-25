@@ -520,7 +520,7 @@ function App() {
               getWordHighlight={getWordHighlight}
               getWordAccuracyColor={getWordAccuracyColor}
               getWordTranslation={getWordTranslation}
-              onPageChange={handleSelectPage}
+              onPageChange={setCurrentPage}
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}
               onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
