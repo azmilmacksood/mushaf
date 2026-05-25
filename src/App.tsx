@@ -120,9 +120,16 @@ function App() {
   // Requested tab for right panel
   const [requestedTab, setRequestedTab] = useState<'verses' | 'bookmarks' | null>(null);
 
-  const activeSurah = surahs.findLast(
-    (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
-  ) ?? null;
+  const activeSurah = (() => {
+    // Prefer selectedVerseKey for accuracy (handles shared pages)
+    if (selectedVerseKey) {
+      const chNum = parseInt(selectedVerseKey.split(':')[0]);
+      return surahs.find(s => s.number === chNum) ?? null;
+    }
+    return surahs.findLast(
+      (s) => currentPage >= s.pages[0] && currentPage <= s.pages[1]
+    ) ?? null;
+  })();
 
   const TOTAL_PAGES = 604;
 
