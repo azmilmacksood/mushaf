@@ -263,7 +263,6 @@ export function MushafFlowingQcf4({
     let cancelled = false;
     const targetPage = initialPage;
     navTargetPage.current = targetPage;
-    console.log(`[Nav] effect fired: targetPage=${targetPage}, navVersion=${navVersion}, window=[${windowStart},${windowEnd}]`);
 
     // Always reload a fresh window centered on the target page
     setLoading(true);
@@ -271,8 +270,7 @@ export function MushafFlowingQcf4({
     const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
     (async () => {
       const loaded = await loadPages(start, end);
-      if (cancelled) { console.log(`[Nav] cancelled, discarding`); return; }
-      console.log(`[Nav] loaded pages [${start},${end}], setting state`);
+      if (cancelled) return;
       setPages(loaded);
       setWindowStart(start);
       setWindowEnd(end);
