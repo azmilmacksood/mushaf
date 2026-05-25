@@ -468,6 +468,8 @@ export function MushafViewer({
             animation: pageTransition !== 'none' && !reciteHideVerses ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
           onDoubleClick={() => {
+            // Skip synthetic dblclick from touch (touch handler already handles double-tap)
+            if (Date.now() - lastTouchTime.current < 500) return;
             if ((reciting || reciteHideVerses) && onRevealNextWord) onRevealNextWord();
           }}
         >
