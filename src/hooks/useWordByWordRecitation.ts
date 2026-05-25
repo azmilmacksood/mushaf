@@ -526,10 +526,9 @@ export function useWordByWordRecitation({
         addLog(`  🎯 Anchored at position ${bestPos}`);
         const { newCursor, batch, scores: batchScores } = alignWindow(spokenWordsLoose, spokenWordsStrict, entries, bestPos, isFinal);
 
-        // Reveal everything before anchor (assumed correct)
+        // Reveal everything before anchor (skipped — no score assigned)
         for (let j = 0; j < bestPos; j++) {
           batch.set(entries[j].key, 'revealed');
-          if (!batchScores.has(entries[j].key)) batchScores.set(entries[j].key, 1.0);
         }
 
         // Enforce single green word
