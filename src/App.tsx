@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSurahList, usePageData } from './hooks/useQuran';
-import { fetchVersePageNumber } from './api/quran';
+import { fetchVersePageNumber, fetchPageWords } from './api/quran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
 import { useChapterAudioPlayer } from './hooks/useChapterAudioPlayer';
 import { useFavorites } from './hooks/useFavorites';
@@ -214,13 +214,48 @@ function App() {
   const effectiveActiveVerseKey = audio.status === 'playing' ? audio.activeVerseKey : null;
 
   // Word-by-word recitation mode (Web Speech API for instant feedback)
+  // In flowing mode, use words from all visible pages; in page mode, use current page
+  const [flowingVisiblePages, setFlowingVisiblePages] = useState<number[]>([]);
+  const [flowingWords, setFlowingWords] = useState<Array<{ verseKey: string; position: number; textUthmani: string }>>([]);
+  const flowingWordsFetchRef = useRef('');
+
+  useEffect(() => {
+    if (settings.viewMode !== 'flowing' || flowingVisiblePages.length === 0) return;
+    const key = flowingVisiblePages.join(',');
+    if (key === flowingWordsFetchRef.current) return;
+    flowingWordsFetchRef.current = key;
+
+    const ctrl = new AbortController();
+    (async () => {
+      const allWords: Array<{ verseKey: string; position: number; textUthmani: string }> = [];
+      const results = await Promise.all(
+        flowingVisiblePages.map(p => fetchPageWords(p, ctrl.signal).catch(() => ({})))
+      );
+      for (const wordsMap of results) {
+        // wordsMap is Record<string, WordInfo[]>
+        for (const [verseKey, words] of Object.entries(wordsMap as Record<string, Array<{ position: number; textUthmani: string; charType: string }>>)) {
+          for (const w of words) {
+            if (w.charType === 'word') {
+              allWords.push({ verseKey, position: w.position, textUthmani: w.textUthmani });
+            }
+          }
+        }
+      }
+      if (!ctrl.signal.aborted) setFlowingWords(allWords);
+    })();
+    return () => ctrl.abort();
+  }, [flowingVisiblePages, settings.viewMode]);
+
   const pageWords = verses.flatMap(v =>
     (v.words ?? [])
       .filter(w => w.charType === 'word')
       .map(w => ({ verseKey: v.verseKey, position: w.position, textUthmani: w.textUthmani }))
   );
+  const recitationWords = settings.viewMode === 'flowing' && flowingWords.length > 0
+    ? flowingWords
+    : pageWords;
   const wordByWord = useWordByWordRecitation({
-    words: pageWords,
+    words: recitationWords,
     onPageComplete: handlePageEnd,
     onNavigateToVerse: useCallback((verseKey: string) => {
       fetchVersePageNumber(verseKey).then(page => {
@@ -543,6 +578,7 @@ function App() {
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
+              onVisiblePagesChange={setFlowingVisiblePages}
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}

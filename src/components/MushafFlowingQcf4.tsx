@@ -126,6 +126,7 @@ interface MushafFlowingQcf4Props {
   onReciteStop?: () => void;
   onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
+  onVisiblePagesChange?: (pages: number[]) => void;
   audioPlaying?: boolean;
   reciting?: boolean;
   reciteConnecting?: boolean;
@@ -151,6 +152,7 @@ export function MushafFlowingQcf4({
   onReciteStop,
   onFabModeChange,
   onRevealNextWord,
+  onVisiblePagesChange,
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
@@ -266,27 +268,50 @@ export function MushafFlowingQcf4({
     if (pageEl) {
       pageEl.scrollIntoView({ block: 'start' });
     }
-  }, [loading, initialPage]);
+    // Report initial visible pages for recitation context
+    if (onVisiblePagesChange) {
+      const pageEls = el.querySelectorAll('[data-page]');
+      const containerRect = el.getBoundingClientRect();
+      const visible: number[] = [];
+      for (const pe of pageEls) {
+        const rect = pe.getBoundingClientRect();
+        if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
+          const pNum = Number(pe.getAttribute('data-page'));
+          if (pNum) visible.push(pNum);
+        }
+      }
+      if (visible.length > 0) onVisiblePagesChange(visible);
+    }
+  }, [loading, initialPage, onVisiblePagesChange]);
 
   // Track visible page on scroll + expand window as needed
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
 
-    // Track visible page
+    // Track visible pages (all pages intersecting the viewport)
     const pageEls = el.querySelectorAll('[data-page]');
+    const containerRect = el.getBoundingClientRect();
+    const visiblePages: number[] = [];
     for (const pe of pageEls) {
       const rect = pe.getBoundingClientRect();
-      const containerRect = el.getBoundingClientRect();
-      if (rect.top <= containerRect.top + containerRect.height / 2 && rect.bottom > containerRect.top) {
+      if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
         const pNum = Number(pe.getAttribute('data-page'));
-        if (pNum && pNum !== currentVisiblePage.current) {
-          currentVisiblePage.current = pNum;
-          lastExternalPage.current = pNum;
-          setDisplaySurahName(getSurahNameForPage(pNum));
-          onPageChange(pNum);
-        }
+        if (pNum) visiblePages.push(pNum);
       }
+    }
+
+    // Report primary (topmost) visible page
+    if (visiblePages.length > 0 && visiblePages[0] !== currentVisiblePage.current) {
+      currentVisiblePage.current = visiblePages[0];
+      lastExternalPage.current = visiblePages[0];
+      setDisplaySurahName(getSurahNameForPage(visiblePages[0]));
+      onPageChange(visiblePages[0]);
+    }
+
+    // Report all visible pages for recitation context
+    if (onVisiblePagesChange && visiblePages.length > 0) {
+      onVisiblePagesChange(visiblePages);
     }
 
     // Expand window at bottom
@@ -333,7 +358,7 @@ export function MushafFlowingQcf4({
         loadingMore.current = false;
       })();
     }
-  }, [onPageChange, windowRange]);
+  }, [onPageChange, onVisiblePagesChange, windowRange]);
 
   // Navigate externally (surah/juz selection) — reload window around target
   useEffect(() => {
