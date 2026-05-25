@@ -803,6 +803,7 @@ export function useWordByWordRecitation({
 
   const stop = useCallback(() => {
     addLog('Stopped');
+    playCueTone(440, 0.15);
     clearSilenceTimer();
     if (stuckTimerRef.current) {
       clearTimeout(stuckTimerRef.current);
@@ -879,7 +880,6 @@ export function useWordByWordRecitation({
       // Listen for state changes (logging only, restart handled by startAndRestart loop)
       await NativeSpeechRecognition.addListener('listeningState', (data: { status: 'started' | 'stopped' }) => {
         if (data.status === 'started') {
-          addLog('🎤 Listening…');
           setStatusMessage('Listening…');
           setConnecting(false);
           resetSilenceTimer();
@@ -904,7 +904,6 @@ export function useWordByWordRecitation({
           }
           // Auto-restart for continuous listening
           if (activeRef.current) {
-            addLog('🔄 Reconnecting…');
             startAndRestart();
           }
         } catch (err) {
@@ -944,7 +943,6 @@ export function useWordByWordRecitation({
     restartingRef.current = false;
 
     recognition.onstart = () => {
-      addLog('🎤 Listening…');
       setStatusMessage('Listening…');
       setConnecting(false);
       resetSilenceTimer();
@@ -979,7 +977,6 @@ export function useWordByWordRecitation({
     recognition.onend = () => {
       if (activeRef.current && !restartingRef.current && recognitionRef.current === recognition) {
         restartingRef.current = true;
-        addLog('🔄 Reconnecting…');
         setTimeout(() => {
           if (activeRef.current && recognitionRef.current === recognition) {
             restartingRef.current = false;
@@ -1054,6 +1051,7 @@ export function useWordByWordRecitation({
     activeRef.current = true;
     setActive(true);
     setConnecting(true);
+    playCueTone(880, 0.15);
 
     startRecognition();
   }, [addLog, startRecognition]);
