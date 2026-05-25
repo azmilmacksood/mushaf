@@ -327,22 +327,25 @@ export function MushafFlowingQcf4({
 
   const interactionsEnabled = !reciting;
 
-  // Auto-scroll to keep currently playing word tooltip near center of screen
+  // Auto-scroll to keep currently playing word vertically centered
+  const lastPlayingEl = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!audioPlaying) return;
+    if (!audioPlaying && !reciting) {
+      lastPlayingEl.current = null;
+      return;
+    }
     const el = containerRef.current;
     if (!el) return;
     const playingEl = el.querySelector('[data-playing="true"]') as HTMLElement | null;
-    if (playingEl) {
-      const containerRect = el.getBoundingClientRect();
-      const wordRect = playingEl.getBoundingClientRect();
-      const wordCenter = wordRect.top + wordRect.height / 2;
-      const containerCenter = containerRect.top + containerRect.height / 2;
-      const offset = wordCenter - containerCenter;
-      if (Math.abs(offset) > containerRect.height * 0.3) {
-        el.scrollBy({ top: offset, behavior: 'smooth' });
-      }
-    }
+    if (!playingEl || playingEl === lastPlayingEl.current) return;
+    lastPlayingEl.current = playingEl;
+
+    const containerRect = el.getBoundingClientRect();
+    const wordRect = playingEl.getBoundingClientRect();
+    const wordCenter = wordRect.top + wordRect.height / 2;
+    const containerCenter = containerRect.top + containerRect.height / 2;
+    const offset = wordCenter - containerCenter;
+    el.scrollBy({ top: offset, behavior: 'smooth' });
   });
 
   // Compute juz number from visible page
