@@ -248,32 +248,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   />
                 </button>
               </div>
-
-              {/* Show Diagnostics */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Show Diagnostics Logs
-                  </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Show recitation debug logs in the right panel
-                  </p>
-                </div>
-                <button
-                  onClick={() => onUpdate({ showDiagnostics: !settings.showDiagnostics })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
-                >
-                  <span
-                    className={[
-                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                      settings.showDiagnostics ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
-                </button>
-              </div>
             </div>
           </section>
 
@@ -315,6 +289,32 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               </div>
             </div>
           </section>
+
+          {/* ─── Diagnostics ─── */}
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Show Diagnostics Logs
+              </label>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                Show recitation debug logs in the right panel
+              </p>
+            </div>
+            <button
+              onClick={() => onUpdate({ showDiagnostics: !settings.showDiagnostics })}
+              className={[
+                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+              ].join(' ')}
+            >
+              <span
+                className={[
+                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                  settings.showDiagnostics ? 'translate-x-6' : 'translate-x-1',
+                ].join(' ')}
+              />
+            </button>
+          </div>
 
         </div>
 
