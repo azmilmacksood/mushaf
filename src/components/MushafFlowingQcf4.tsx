@@ -327,6 +327,24 @@ export function MushafFlowingQcf4({
 
   const interactionsEnabled = !reciting;
 
+  // Auto-scroll to keep currently playing word tooltip near center of screen
+  useEffect(() => {
+    if (!audioPlaying) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const playingEl = el.querySelector('[data-playing="true"]') as HTMLElement | null;
+    if (playingEl) {
+      const containerRect = el.getBoundingClientRect();
+      const wordRect = playingEl.getBoundingClientRect();
+      const wordCenter = wordRect.top + wordRect.height / 2;
+      const containerCenter = containerRect.top + containerRect.height / 2;
+      const offset = wordCenter - containerCenter;
+      if (Math.abs(offset) > containerRect.height * 0.3) {
+        el.scrollBy({ top: offset, behavior: 'smooth' });
+      }
+    }
+  });
+
   // Compute juz number from visible page
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
   const juzNumber = (() => {
@@ -386,29 +404,34 @@ export function MushafFlowingQcf4({
         dir="rtl"
         onScroll={handleScroll}
         onClick={() => showLabels()}
-        style={{ wordBreak: 'break-word' }}
+        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override' }}
       >
         {pages.map(page => (
-          <div key={page.page} data-page={page.page} className="flowing-page" style={{ maxWidth: '100%', overflow: 'hidden', direction: 'rtl', unicodeBidi: 'bidi-override', textAlign: 'justify', textAlignLast: 'right' }}>
+          <span key={page.page} data-page={page.page} className="flowing-page">
             {page.lines.map(line =>
-              line.words.map((word, idx) => (
-                <FlowingWord
-                  key={`${page.page}-${line.line}-${idx}`}
-                  word={word}
-                  fontSize={fontSize}
-                  selectedVerseKey={selectedVerseKey}
-                  interactionsEnabled={interactionsEnabled}
-                  reciteHideVerses={reciteHideVerses}
-                  bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
-                  wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
-                  accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
-                  wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
-                  onVerseSelect={onVerseSelect}
-                  onVerseLongPress={onVerseLongPress}
-                />
-              ))
+              line.words.map((word, idx) => {
+                const isSpecial = word.type === 'surah_header' || word.type === 'bismillah';
+                return (
+                  <span key={`${page.page}-${line.line}-${idx}`}>
+                    <FlowingWord
+                      word={word}
+                      fontSize={fontSize}
+                      selectedVerseKey={selectedVerseKey}
+                      interactionsEnabled={interactionsEnabled}
+                      reciteHideVerses={reciteHideVerses}
+                      bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
+                      wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
+                      accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
+                      wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
+                      onVerseSelect={onVerseSelect}
+                      onVerseLongPress={onVerseLongPress}
+                    />
+                    {!isSpecial && ' '}
+                  </span>
+                );
+              })
             )}
-          </div>
+          </span>
         ))}
         {loadedRange.end < TOTAL_PAGES && (
           <div className="flex justify-center py-4">
@@ -565,7 +588,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
           display: (isHeader || isBismillah) ? 'block' : 'inline-block',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,
           width: (isHeader || isBismillah) ? '100%' : undefined,
-          margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : '0 2px',
+          margin: isHeader ? '8px 0' : isBismillah ? '4px 0' : undefined,
           cursor: isClickable ? 'pointer' : 'default',
           color: reciteHideVerses && !isDecorative && (!wordHighlight || wordHighlight === 'upcoming' || wordHighlight === 'current') ? 'transparent'
             : wordHighlight === 'correct' ? '#10b981'
@@ -581,6 +604,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
           userSelect: 'none',
         }}
         className="text-black dark:text-white"
+        data-playing={wordHighlight === 'playing' ? 'true' : undefined}
         onClick={handleClick}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
