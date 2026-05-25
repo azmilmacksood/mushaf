@@ -510,38 +510,16 @@ export function useWordByWordRecitation({
             addLog(`  ⚠️ No match on page (attempt ${unmatchedFinalsRef.current})`);
 
             // Be much more patient on pages with muqattaat — require more attempts
-            const muqattatAttemptThreshold = pageHasMuqattaat ? 5 : 2;
-            const muqattatWordThreshold = pageHasMuqattaat ? 5 : 3;
+            const muqattatAttemptThreshold = pageHasMuqattaat ? 8 : 5;
+            const muqattatWordThreshold = pageHasMuqattaat ? 8 : 6;
 
-            // Search Quran after thresholds
-            const shouldSearch = !searchingRef.current && onNavigateToVerse &&
-              (spokenWordsLoose.length >= muqattatWordThreshold || unmatchedFinalsRef.current >= muqattatAttemptThreshold);
-
-            if (pageHasMuqattaat && unmatchedFinalsRef.current < muqattatAttemptThreshold) {
-              addLog(`  ⏳ Page has muqattaat — waiting (${unmatchedFinalsRef.current}/${muqattatAttemptThreshold} attempts before search)`);
-            }
-
-            if (shouldSearch) {
-              searchingRef.current = true;
-              setStatusMessage('Searching Quran…');
-              addLog(`🔍 Searching: "${text}"`);
-
-              searchQuran(text).then(({ results, totalResults }) => {
-                if (!activeRef.current) return;
-                if (totalResults > 0 && results.length > 0) {
-                  const match = results[0];
-                  addLog(`🎯 Found: ${match.verseKey} — navigating`);
-                  setStatusMessage(`Found ${match.verseKey}`);
-                  onNavigateToVerse(match.verseKey);
-                } else {
-                  addLog('❌ No match found');
-                  setStatusMessage('No match — try again');
-                  searchingRef.current = false;
-                }
-              }).catch((err) => {
-                addLog(`❌ Search error: ${err.message}`);
-                searchingRef.current = false;
-              });
+            // Only search on the same page — do not search globally
+            if (unmatchedFinalsRef.current < muqattatAttemptThreshold) {
+              if (pageHasMuqattaat) {
+                addLog(`  ⏳ Page has muqattaat — waiting (${unmatchedFinalsRef.current}/${muqattatAttemptThreshold} attempts)`);
+              } else {
+                addLog(`  ⏳ Waiting for match on page (${unmatchedFinalsRef.current}/${muqattatAttemptThreshold} attempts)`);
+              }
             }
           }
           return;

@@ -487,7 +487,7 @@ export function MushafViewer({
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
-            interactionsEnabled={!isZoomed}
+            interactionsEnabled={!isZoomed && !reciting}
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
