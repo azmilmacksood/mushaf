@@ -3,12 +3,14 @@ import { useState, useCallback } from 'react';
 export type AiTier = 'quick' | 'scholar' | 'research';
 export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
+export type ViewMode = 'mushaf' | 'flowing';
 
 export interface AppSettings {
   reciterId: number;
   reciterName: string;
   aiTier: AiTier;
   swipeDirection: SwipeDirection;
+  viewMode: ViewMode;
   reciteHideVerses: boolean;
   reciteHideVersesDefault: boolean;
   recitationAccuracy: RecitationAccuracy;
@@ -24,6 +26,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   reciterName: 'Sheikh Hani ar-Rifai',
   aiTier: 'quick',
   swipeDirection: 'horizontal',
+  viewMode: 'mushaf',
   reciteHideVerses: false,
   reciteHideVersesDefault: false,
   recitationAccuracy: 'intermediate',
