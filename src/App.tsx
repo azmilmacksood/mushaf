@@ -332,6 +332,7 @@ function App() {
   }, [settings.showWordTooltip, chapterAudio.status, chapterAudio.activeWord, verses]);
 
   const handleSelectPage= useCallback((page: number, verseKey?: string, openPanel?: boolean) => {
+    console.log(`[App] handleSelectPage: page=${page}, verseKey=${verseKey}`);
     audio.stop();
     // Don't change selectedVerseKey during chapter audio playback — it drives chapterNumber
     if (!chapterAudioPlayingRef.current) {

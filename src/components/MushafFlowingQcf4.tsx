@@ -256,25 +256,16 @@ export function MushafFlowingQcf4({
   useEffect(() => {
     let cancelled = false;
     const targetPage = initialPage;
+    console.log(`[Nav] effect fired: targetPage=${targetPage}, navVersion=${navVersion}, window=[${windowStart},${windowEnd}]`);
 
-    // Check if target page is already in the window (not on initial mount)
-    if (windowStart > 0 && targetPage >= windowStart && targetPage <= windowEnd) {
-      // Already loaded — just scroll to it
-      const el = containerRef.current;
-      if (el) {
-        const pageEl = el.querySelector(`[data-page="${targetPage}"]`);
-        if (pageEl) pageEl.scrollIntoView({ block: 'start' });
-      }
-      return;
-    }
-
-    // Target page is NOT in window (or initial mount) — load fresh window
+    // Always reload a fresh window centered on the target page
     setLoading(true);
     const start = Math.max(1, targetPage - 5);
     const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
     (async () => {
       const loaded = await loadPages(start, end);
-      if (cancelled) return;
+      if (cancelled) { console.log(`[Nav] cancelled, discarding`); return; }
+      console.log(`[Nav] loaded pages [${start},${end}], setting state`);
       setPages(loaded);
       setWindowStart(start);
       setWindowEnd(end);
