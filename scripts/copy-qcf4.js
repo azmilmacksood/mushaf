@@ -1,5 +1,5 @@
 // Copies QCF4 font and page data from node_modules/quran-qcf4 to public/
-import { cpSync, mkdirSync, existsSync } from 'fs';
+import { cpSync, mkdirSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -22,4 +22,11 @@ cpSync(resolve(src, 'pages'), resolve(pubData, 'pages'), { recursive: true });
 cpSync(resolve(src, 'font-map.json'), resolve(pubData, 'font-map.json'));
 cpSync(resolve(src, 'verses.json'), resolve(pubData, 'verses.json'));
 
+// Generate combined all-pages.json for fast single-fetch loading
+const pagesDir = resolve(pubData, 'pages');
+const pageFiles = readdirSync(pagesDir).filter(f => f.endsWith('.json')).sort();
+const allPages = pageFiles.map(f => JSON.parse(readFileSync(resolve(pagesDir, f), 'utf-8')));
+writeFileSync(resolve(pubData, 'all-pages.json'), JSON.stringify(allPages));
+
 console.log('✓ QCF4 assets copied to public/');
+console.log(`✓ all-pages.json generated (${pageFiles.length} pages)`);

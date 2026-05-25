@@ -50,19 +50,17 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
   loadedFonts.add(fontName);
 }
 
-const pageCache = new Map<number, Qcf4Page>();
+let allPagesData: Qcf4Page[] | null = null;
+let allPagesPromise: Promise<Qcf4Page[]> | null = null;
 
-async function loadPageData(pageNumber: number): Promise<Qcf4Page> {
-  if (pageCache.has(pageNumber)) return pageCache.get(pageNumber)!;
-  const padded = String(pageNumber).padStart(3, '0');
-  const res = await fetch(`/data/qcf4/pages/${padded}.json`);
-  if (!res.ok) throw new Error(`Failed to load page ${pageNumber}`);
-  const data: Qcf4Page = await res.json();
-  pageCache.set(pageNumber, data);
-  return data;
+async function loadAllPages(): Promise<Qcf4Page[]> {
+  if (allPagesData) return allPagesData;
+  if (allPagesPromise) return allPagesPromise;
+  allPagesPromise = fetch('/data/qcf4/all-pages.json')
+    .then(r => r.json())
+    .then((data: Qcf4Page[]) => { allPagesData = data; return data; });
+  return allPagesPromise;
 }
-
-const TOTAL_PAGES = 604;
 
 // Surah start pages for local surah name lookup
 const SURAH_PAGE_MAP: [number, string][] = [
@@ -209,33 +207,22 @@ export function MushafFlowingQcf4({
     };
   }, [fontSize]);
 
-  // Load all pages on mount for offline support
+  // Load all pages from single bundled JSON
   useEffect(() => {
     let cancelled = false;
 
     (async () => {
-      await loadFontMap();
-      const allPages: Qcf4Page[] = [];
-      const PARALLEL_BATCH = 50;
-      for (let batchStart = 1; batchStart <= TOTAL_PAGES; batchStart += PARALLEL_BATCH) {
-        if (cancelled) return;
-        const batchEnd = Math.min(TOTAL_PAGES, batchStart + PARALLEL_BATCH - 1);
-        const batchPromises: Promise<Qcf4Page>[] = [];
-        for (let p = batchStart; p <= batchEnd; p++) {
-          batchPromises.push(loadPageData(p));
+      const [, allPages] = await Promise.all([loadFontMap(), loadAllPages()]);
+      if (cancelled) return;
+      // Load all fonts
+      const fontsToLoad = new Set<string>();
+      for (const page of allPages) {
+        fontsToLoad.add(page.font);
+        for (const line of page.lines) {
+          for (const word of line.words) fontsToLoad.add(word.font);
         }
-        const batchPages = await Promise.all(batchPromises);
-        // Load fonts for batch
-        const fontsToLoad = new Set<string>();
-        for (const page of batchPages) {
-          fontsToLoad.add(page.font);
-          for (const line of page.lines) {
-            for (const word of line.words) fontsToLoad.add(word.font);
-          }
-        }
-        await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
-        allPages.push(...batchPages);
       }
+      await Promise.all([...fontsToLoad].map(f => ensureFontLoaded(f)));
       if (cancelled) return;
       setPages(allPages);
       setLoading(false);
