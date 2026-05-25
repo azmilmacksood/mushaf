@@ -313,7 +313,6 @@ export function MushafFlowingQcf4({
     // Report primary (topmost) visible page
     if (visiblePages.length > 0 && visiblePages[0] !== currentVisiblePage.current) {
       currentVisiblePage.current = visiblePages[0];
-      lastExternalPage.current = visiblePages[0];
       setDisplaySurahName(getSurahNameForPage(visiblePages[0]));
       onPageChange(visiblePages[0]);
     }
