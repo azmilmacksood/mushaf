@@ -15,7 +15,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
     <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center max-lg:bg-stone-100 max-lg:dark:bg-stone-900 lg:bg-black/40" onClick={onClose}>
       <div
         ref={panelRef}
-        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-lg overflow-y-auto max-lg:h-full"
+        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-lg overflow-y-auto scrollbar-hide max-lg:h-full"
         onClick={e => e.stopPropagation()}
         style={{ maxHeight: window.matchMedia('(min-width: 1024px)').matches ? '95dvh' : undefined }}
       >
@@ -41,6 +41,71 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
         </div>
 
         <div className="px-5 py-4 space-y-6">
+
+          {/* ─── Read ─── */}
+          <section>
+            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+              Read
+            </label>
+            <div className="space-y-4">
+              {/* Reading Mode */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Reading Mode
+                </label>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'mushaf' as ViewMode, label: 'Mushaf View' },
+                    { value: 'flowing' as ViewMode, label: 'Free Flowing' },
+                  ]).map(opt => {
+                    const selected = settings.viewMode === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onUpdate({ viewMode: opt.value })}
+                        className={[
+                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Page Swipe Direction */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Page Swipe Direction
+                </label>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'horizontal' as SwipeDirection, label: 'Sideways' },
+                    { value: 'vertical' as SwipeDirection, label: 'Up / Down' },
+                  ]).map(opt => {
+                    const selected = settings.swipeDirection === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onUpdate({ swipeDirection: opt.value })}
+                        className={[
+                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
 
           {/* ─── Listen ─── */}
           <section>
@@ -183,6 +248,32 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   />
                 </button>
               </div>
+
+              {/* Show Diagnostics */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Show Diagnostics Logs
+                  </label>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                    Show recitation debug logs in the right panel
+                  </p>
+                </div>
+                <button
+                  onClick={() => onUpdate({ showDiagnostics: !settings.showDiagnostics })}
+                  className={[
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                    settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                  ].join(' ')}
+                >
+                  <span
+                    className={[
+                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                      settings.showDiagnostics ? 'translate-x-6' : 'translate-x-1',
+                    ].join(' ')}
+                  />
+                </button>
+              </div>
             </div>
           </section>
 
@@ -221,97 +312,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
                   {AI_TIER_INFO[settings.aiTier].description}
                 </p>
-              </div>
-            </div>
-          </section>
-
-          {/* ─── Other ─── */}
-          <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
-              Other
-            </label>
-            <div className="space-y-4">
-              {/* Reading Mode */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Reading Mode
-                </label>
-                <div className="flex gap-2">
-                  {([
-                    { value: 'mushaf' as ViewMode, label: 'Mushaf View' },
-                    { value: 'flowing' as ViewMode, label: 'Free Flowing' },
-                  ]).map(opt => {
-                    const selected = settings.viewMode === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => onUpdate({ viewMode: opt.value })}
-                        className={[
-                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
-                          selected
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
-                        ].join(' ')}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {/* Page Swipe Direction */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Page Swipe Direction
-                </label>
-                <div className="flex gap-2">
-                  {([
-                    { value: 'horizontal' as SwipeDirection, label: 'Sideways' },
-                    { value: 'vertical' as SwipeDirection, label: 'Up / Down' },
-                  ]).map(opt => {
-                    const selected = settings.swipeDirection === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => onUpdate({ swipeDirection: opt.value })}
-                        className={[
-                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
-                          selected
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
-                        ].join(' ')}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Show Diagnostics */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Show Diagnostics Logs
-                  </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
-                    Show recitation debug logs in the right panel
-                  </p>
-                </div>
-                <button
-                  onClick={() => onUpdate({ showDiagnostics: !settings.showDiagnostics })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
-                >
-                  <span
-                    className={[
-                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                      settings.showDiagnostics ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
-                </button>
               </div>
             </div>
           </section>
