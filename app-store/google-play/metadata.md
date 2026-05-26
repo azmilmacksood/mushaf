@@ -46,7 +46,7 @@ AI-POWERED VERSE EXPLORER
 • Ask questions about any verse and get contextual AI answers
 • Educational companion for deeper Quran study
 
-Mushaf Al-Qari is free, open-source, and contains no ads. Built with love for the Muslim community.
+Mushaf Al-Qari is free and contains no ads. Built with love for the Muslim community.
 
 Note: This app is an educational companion tool. AI-generated answers should be independently validated against authoritative Islamic sources.
 

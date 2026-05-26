@@ -49,7 +49,7 @@ BEAUTIFUL DESIGN
 • Dark mode support for comfortable night reading
 • Responsive layout adapts to any screen size
 
-Mushaf Al-Qari is free, open-source, and contains no ads. Built with love for the Muslim community.
+Mushaf Al-Qari is free and contains no ads. Built with love for the Muslim community.
 
 ## Promotional Text (max 170 chars)
 The authentic Mushaf experience on your device. Beautiful Arabic typography, verse-by-verse audio, translations, and tafsir — all offline-capable.
