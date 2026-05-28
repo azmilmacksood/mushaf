@@ -7,11 +7,11 @@ import type { VersePause } from './useSettings';
 
 export type ChapterAudioStatus = 'idle' | 'loading' | 'playing' | 'paused';
 
-const VERSE_PAUSE_MULTIPLIER: Record<VersePause, number> = {
+const VERSE_PAUSE_MS: Record<VersePause, number> = {
   none: 0,
-  short: 0.5,
-  default: 1,
-  long: 2,
+  short: 2000,
+  default: 4000,
+  long: 8000,
 };
 
 /**
@@ -67,9 +67,7 @@ export function useChapterAudioPlayer(
     if (audioRef.current && status === 'playing' && chapterAudio) {
       const repeatTarget = verseRepeatRef.current;
       const prevTiming = chapterAudio.verseTimings.find(t => t.verseKey === prevVerse);
-      const pauseMultiplier = VERSE_PAUSE_MULTIPLIER[versePauseRef.current] || 0;
-      const verseDurationMs = prevTiming ? (prevTiming.timestampTo - prevTiming.timestampFrom) : 0;
-      const pauseMs = Math.round(verseDurationMs * pauseMultiplier);
+      const pauseMs = VERSE_PAUSE_MS[versePauseRef.current] || 0;
 
       // Still repeating the previous verse
       if (repeatTarget > 1 && prevTiming) {

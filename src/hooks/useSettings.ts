@@ -77,9 +77,9 @@ export const RECITATION_ACCURACY_PROFILES: Record<RecitationAccuracy, { label: s
 
 export const VERSE_PAUSE_OPTIONS: Record<VersePause, { label: string; description: string }> = {
   none: { label: 'Continuous', description: 'No pause between verses' },
-  short: { label: 'Brief', description: 'Pause for half the verse duration' },
-  default: { label: 'Natural', description: 'Pause equal to verse duration' },
-  long: { label: 'Extended', description: 'Pause for double the verse duration' },
+  short: { label: 'Brief', description: '2 second pause between verses' },
+  default: { label: 'Natural', description: '4 second pause between verses' },
+  long: { label: 'Extended', description: '8 second pause between verses' },
 };
 
 export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; limit: string }> = {
