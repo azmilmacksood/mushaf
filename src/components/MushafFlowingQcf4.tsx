@@ -131,7 +131,6 @@ interface MushafFlowingQcf4Props {
   onReciteStop?: () => void;
   onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
-  onOpenSettings?: () => void;
   onVisiblePagesChange?: (pages: number[]) => void;
   audioPlaying?: boolean;
   reciting?: boolean;
@@ -159,7 +158,6 @@ export function MushafFlowingQcf4({
   onReciteStop,
   onFabModeChange,
   onRevealNextWord,
-  onOpenSettings,
   onVisiblePagesChange,
   audioPlaying = false,
   reciting = false,

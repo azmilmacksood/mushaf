@@ -119,7 +119,6 @@ export function MushafViewer({
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartZoom = useRef(1);
   const wasPinching = useRef(false);
-  const isMobile = 'ontouchstart' in window;
 
   useEffect(() => {
     const el = containerRef.current;
