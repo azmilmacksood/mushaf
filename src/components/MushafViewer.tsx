@@ -1,7 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { MushafQcf4Page } from './MushafQcf4Page';
 import { ReciteFab } from './ReciteFab';
-import type { SwipeDirection } from '../hooks/useSettings';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 
 const TOTAL_PAGES = 604;
@@ -17,7 +16,6 @@ interface MushafViewerProps {
   selectedVerseKey: string | null;
   verseGlowActive?: boolean;
   activeSurahName?: string;
-  swipeDirection?: SwipeDirection;
   reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
@@ -43,6 +41,7 @@ interface MushafViewerProps {
   onReciteStop?: () => void;
   onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
+  onOpenSettings?: () => void;
 }
 
 export function MushafViewer({
@@ -52,7 +51,6 @@ export function MushafViewer({
   selectedVerseKey,
   verseGlowActive = false,
   activeSurahName,
-  swipeDirection = 'horizontal',
   reciteHideVerses = false,
   getBookmarkColor,
   getWordHighlight,
@@ -74,6 +72,7 @@ export function MushafViewer({
   onReciteStop,
   onFabModeChange,
   onRevealNextWord,
+  onOpenSettings,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -116,14 +115,13 @@ export function MushafViewer({
 
   const isZoomed = zoom > 1 || browserZoomed;
 
-  // Touch pinch-to-zoom (for all mobile — handles cases where native pinch is unreliable)
+  // Touch pinch-to-zoom (works on touch devices and hybrid devices like Surface)
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartZoom = useRef(1);
   const wasPinching = useRef(false);
   const isMobile = 'ontouchstart' in window;
 
   useEffect(() => {
-    if (!isMobile) return; // Only on touch devices
     const el = containerRef.current;
     if (!el) return;
 
@@ -164,7 +162,7 @@ export function MushafViewer({
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
     };
-  }, [zoom, isMobile]);
+  }, [zoom]);
 
   // Reset zoom when page changes; scroll to top
   useEffect(() => {
@@ -182,22 +180,32 @@ export function MushafViewer({
     return () => clearTimeout(timer);
   }, [pageTransition]);
 
-  // Ctrl+Wheel zoom on desktop
+  // Ctrl+Wheel zoom on desktop (trackpad pinch fires wheel with ctrlKey)
+  // Normal wheel (no ctrl) pans when zoomed
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const handler = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      setZoom(z => {
-        const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.0025));
-        if (newZ === 1) setPanOffset({ x: 0, y: 0 });
-        return newZ;
-      });
+      if (e.ctrlKey || e.metaKey) {
+        // Pinch-to-zoom
+        e.preventDefault();
+        setZoom(z => {
+          const newZ = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z - e.deltaY * 0.01));
+          if (newZ === 1) setPanOffset({ x: 0, y: 0 });
+          return newZ;
+        });
+      } else if (zoom > 1) {
+        // Two-finger swipe to pan when zoomed
+        e.preventDefault();
+        setPanOffset(p => ({
+          x: p.x - e.deltaX,
+          y: p.y - e.deltaY,
+        }));
+      }
     };
     el.addEventListener('wheel', handler, { passive: false });
     return () => el.removeEventListener('wheel', handler);
-  }, []);
+  }, [zoom]);
 
   // Pointer drag to pan when zoomed (works for both mouse and touch)
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
@@ -288,19 +296,11 @@ export function MushafViewer({
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    if (swipeDirection === 'vertical') {
-      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-        if (dy < 0) goNext();
-        else goPrev();
-        return;
-      }
-    } else {
-      // Horizontal swipe navigates pages
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx > 0) goNext();
-        else goPrev();
-        return;
-      }
+    // Horizontal swipe navigates pages
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx > 0) goNext();
+      else goPrev();
+      return;
     }
 
     // Simple tap (no swipe) — toggle label active state
@@ -319,7 +319,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels, reciting, reciteMode, reciteHideVerses, onRevealNextWord]);
+  }, [goPrev, goNext, showLabels, reciting, reciteMode, reciteHideVerses, onRevealNextWord, onOpenSettings]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -342,18 +342,11 @@ export function MushafViewer({
     const dy = e.clientY - mouseSwipeStart.current.y;
     mouseSwipeStart.current = null;
 
-    if (swipeDirection === 'vertical') {
-      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-        if (dy < 0) goNext();
-        else goPrev();
-        return;
-      }
-    } else {
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx > 0) goNext();
-        else goPrev();
-        return;
-      }
+    // Horizontal swipe navigates pages
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx > 0) goNext();
+      else goPrev();
+      return;
     }
 
     // Simple click (no drag) — toggle label active state
@@ -363,7 +356,7 @@ export function MushafViewer({
         showLabels();
       }
     }
-  }, [goPrev, goNext, swipeDirection, showLabels]);
+  }, [goPrev, goNext, showLabels]);
 
   // Compute juz and hizb fraction from page number
   const JUZ_START_PAGES = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,332,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -445,7 +438,7 @@ export function MushafViewer({
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex items-center justify-center w-full relative ${zoom > 1 ? 'overflow-visible' : 'overflow-hidden'}`}>
+      <div ref={scrollContainerRef} className={`flex-1 min-h-0 flex items-center justify-center w-full relative px-2 ${zoom > 1 ? 'overflow-visible' : 'overflow-hidden'}`}>
         {/* Desktop navigation zones — visible on xl+ screens */}
         {!isZoomed && currentPage < TOTAL_PAGES && (
           <div
@@ -535,6 +528,7 @@ export function MushafViewer({
         />
       )}
 
+      {/* Pull tab to open settings */}
     </div>
   );
 }

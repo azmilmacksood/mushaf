@@ -339,7 +339,7 @@ body {
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  #landscape-blocker {
+  #landscape-blocker.landscape-blocked {
     display: flex;
     position: fixed;
     inset: 0;

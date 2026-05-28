@@ -131,6 +131,7 @@ interface MushafFlowingQcf4Props {
   onReciteStop?: () => void;
   onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
+  onOpenSettings?: () => void;
   onVisiblePagesChange?: (pages: number[]) => void;
   audioPlaying?: boolean;
   reciting?: boolean;
@@ -158,6 +159,7 @@ export function MushafFlowingQcf4({
   onReciteStop,
   onFabModeChange,
   onRevealNextWord,
+  onOpenSettings,
   onVisiblePagesChange,
   audioPlaying = false,
   reciting = false,
@@ -165,6 +167,13 @@ export function MushafFlowingQcf4({
   reciteMode = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
+
+  // Unlock orientation in flowing mode (MushafViewer locks to portrait)
+  useEffect(() => {
+    if (screen.orientation?.unlock) {
+      screen.orientation.unlock();
+    }
+  }, []);
   const [windowStart, setWindowStart] = useState(0);
   const [windowEnd, setWindowEnd] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -239,11 +248,23 @@ export function MushafFlowingQcf4({
     el.addEventListener('touchmove', onTouchMove, { passive: false });
     el.addEventListener('touchend', onTouchEnd);
     el.addEventListener('touchcancel', onTouchEnd);
+
+    // Trackpad pinch-to-zoom (fires wheel with ctrlKey on macOS/Windows)
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        const delta = -e.deltaY * 0.01;
+        setFontSize(prev => Math.min(4, Math.max(0.8, prev + delta)));
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+
     return () => {
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
       el.removeEventListener('touchcancel', onTouchEnd);
+      el.removeEventListener('wheel', onWheel);
     };
   }, [loading]); // re-run when loading finishes and container mounts
 
@@ -267,14 +288,17 @@ export function MushafFlowingQcf4({
   // On mount: load window around initialPage
   // On navVersion change: navigate to initialPage (handles same-page re-selection)
   const navTargetPage = useRef(initialPage);
+  const navTargetVerseKey = useRef(selectedVerseKey);
   useEffect(() => {
     let cancelled = false;
     const targetPage = initialPage;
     navTargetPage.current = targetPage;
+    navTargetVerseKey.current = selectedVerseKey;
 
-    // Always reload a fresh window centered on the target page
+    // Clear old pages immediately to prevent showing stale content
+    setPages([]);
     setLoading(true);
-    const start = Math.max(1, targetPage - 5);
+    const start = Math.max(1, targetPage);
     const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
     (async () => {
       const loaded = await loadPages(start, end);
@@ -283,57 +307,66 @@ export function MushafFlowingQcf4({
       setWindowStart(start);
       setWindowEnd(end);
       setLoading(false);
+
+      // Scroll to target after React commits the new pages to DOM
+      setTimeout(() => {
+        if (cancelled) return;
+        const el = containerRef.current;
+        if (!el) return;
+        const verseKey = navTargetVerseKey.current;
+        let scrollEl: Element | null = null;
+
+        // Try to find the surah header element for the target surah
+        if (verseKey) {
+          const surahNum = verseKey.split(':')[0];
+          scrollEl = el.querySelector(`[data-sura-header="${surahNum}"]`);
+          if (!scrollEl) {
+            scrollEl = el.querySelector(`[data-verse-key="${verseKey}"]`);
+          }
+        }
+
+        if (scrollEl) {
+          const containerRect = el.getBoundingClientRect();
+          const elRect = scrollEl.getBoundingClientRect();
+          const offset = elRect.top - containerRect.top + el.scrollTop - (containerRect.height / 2) + (elRect.height / 2);
+          el.scrollTop = Math.max(0, offset);
+        } else {
+          el.scrollTop = 0;
+        }
+
+        // Suppress auto-scroll for 2s after nav scroll
+        navScrollTime.current = Date.now();
+
+        // Update display
+        currentVisiblePage.current = targetPage;
+        setDisplaySurahName(getSurahNameForPage(targetPage));
+        if (onVisiblePagesChange) {
+          const pageEls = el.querySelectorAll('[data-page]');
+          const containerRect = el.getBoundingClientRect();
+          const visible: number[] = [];
+          for (const pe of pageEls) {
+            const rect = pe.getBoundingClientRect();
+            if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
+              const pNum = Number(pe.getAttribute('data-page'));
+              if (pNum) visible.push(pNum);
+            }
+          }
+          if (visible.length > 0) onVisiblePagesChange(visible);
+        }
+      }, 50);
     })();
     return () => { cancelled = true; };
   }, [navVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // After loading completes, scroll to the target page
-  const scrolledAfterLoad = useRef(false);
-  useEffect(() => {
-    if (loading) {
-      scrolledAfterLoad.current = false;
-      return;
-    }
-    if (scrolledAfterLoad.current) return;
-    scrolledAfterLoad.current = true;
-    const target = navTargetPage.current;
-    // Wait for layout then scroll to target page
-    setTimeout(() => {
-      const el = containerRef.current;
-      if (!el) return;
-      const pageEl = el.querySelector(`[data-page="${target}"]`);
-      if (pageEl) {
-        const containerRect = el.getBoundingClientRect();
-        const pageRect = pageEl.getBoundingClientRect();
-        const offset = pageRect.top - containerRect.top + el.scrollTop;
-        if (offset > 1) {
-          el.scrollTop = offset;
-        }
-      }
-      // Update display
-      currentVisiblePage.current = target;
-      setDisplaySurahName(getSurahNameForPage(target));
-      // Report visible pages
-      if (onVisiblePagesChange) {
-        const pageEls = el.querySelectorAll('[data-page]');
-        const containerRect = el.getBoundingClientRect();
-        const visible: number[] = [];
-        for (const pe of pageEls) {
-          const rect = pe.getBoundingClientRect();
-          if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
-            const pNum = Number(pe.getAttribute('data-page'));
-            if (pNum) visible.push(pNum);
-          }
-        }
-        if (visible.length > 0) onVisiblePagesChange(visible);
-      }
-    }, 50);
-  }, [loading, onVisiblePagesChange]);
+  const navScrollTime = useRef(0);
 
   // ─── Scroll handler: track visible page + expand window ────────────────────
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
+
+    // Suppress expansion for 2s after navigation to prevent scroll-position corruption
+    const suppressExpand = Date.now() - navScrollTime.current < 2000;
 
     // Track visible pages
     const pageEls = el.querySelectorAll('[data-page]');
@@ -356,6 +389,8 @@ export function MushafFlowingQcf4({
     if (onVisiblePagesChange && visiblePages.length > 0) {
       onVisiblePagesChange(visiblePages);
     }
+
+    if (suppressExpand) return;
 
     // Expand at bottom
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowEnd < TOTAL_PAGES) {
@@ -399,6 +434,8 @@ export function MushafFlowingQcf4({
       if (scrollDelayRef.current) clearTimeout(scrollDelayRef.current);
       return;
     }
+    // Suppress auto-scroll for 1.5s after navigation to prevent overriding nav scroll
+    if (Date.now() - navScrollTime.current < 1500) return;
     const el = containerRef.current;
     if (!el) return;
     const playingEl = el.querySelector('[data-playing="true"]') as HTMLElement | null;
@@ -492,7 +529,6 @@ export function MushafFlowingQcf4({
 
       {/* Scrollable flowing content */}
       <div
-        key={navVersion}
         ref={containerRef}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none scrollbar-hide"
         dir="rtl"
@@ -516,7 +552,7 @@ export function MushafFlowingQcf4({
                 const isSpecial = word.type === 'surah_header' || word.type === 'bismillah';
                 if (isSpecial) {
                   return (
-                    <div key={`${page.page}-${line.line}-${idx}`} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                    <div key={`${page.page}-${line.line}-${idx}`} data-sura-header={word.type === 'surah_header' ? word.sura : undefined} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                       <FlowingWord
                         word={word}
                         fontSize={fontSize}
@@ -570,6 +606,7 @@ export function MushafFlowingQcf4({
           onModeChange={onFabModeChange}
         />
       )}
+
     </div>
   );
 }
@@ -598,6 +635,7 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
   const didLongPress = useRef(false);
   const touchStartPos = useRef<{ x: number; y: number } | null>(null);
   const lastClickTime = useRef(0);
+  const wordRef = useRef<HTMLSpanElement>(null);
 
   const cancelLongPress = useCallback(() => {
     if (longPressTimer.current) {
@@ -666,45 +704,55 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
 
   const showTooltip = wordHighlight === 'playing' && wordTranslation;
 
+  // Compute tooltip position in fixed coordinates to avoid clipping by overflow containers
+  const getTooltipStyle = (): React.CSSProperties => {
+    if (!wordRef.current) return { display: 'none' };
+    const rect = wordRef.current.getBoundingClientRect();
+    const tooltipStyle: React.CSSProperties = {
+      position: 'fixed',
+      bottom: `${window.innerHeight - rect.top + 2}px`,
+      pointerEvents: 'none',
+      zIndex: 9999,
+      whiteSpace: 'nowrap',
+      textAlign: 'center',
+      direction: 'ltr',
+      fontSize: `${Math.max(11, fontSize * 7)}px`,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      color: '#fff',
+      backgroundColor: 'rgba(16, 185, 129, 0.92)',
+      padding: '2px 8px',
+      borderRadius: '4px',
+      lineHeight: 1.3,
+      fontWeight: 500,
+      boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+    };
+    const margin = 80;
+    if (rect.left < margin) {
+      // Near left edge — align tooltip's left with word's left
+      tooltipStyle.left = `${Math.max(4, rect.left)}px`;
+    } else if (rect.right > window.innerWidth - margin) {
+      // Near right edge — align tooltip's right with word's right
+      tooltipStyle.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+    } else {
+      // Center tooltip on word
+      tooltipStyle.left = `${rect.left + rect.width / 2}px`;
+      tooltipStyle.transform = 'translateX(-50%)';
+    }
+    return tooltipStyle;
+  };
+
   return (
     <span
+      ref={wordRef}
+      data-verse-key={word.verse_key && word.position === 1 ? word.verse_key : undefined}
       style={{
         position: 'relative',
         display: 'inline-block',
       }}
     >
       {showTooltip && (
-        <span
-          style={{
-            position: 'absolute',
-            bottom: '100%',
-            left: 0,
-            right: 0,
-            display: 'flex',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            zIndex: 10,
-            marginBottom: '2px',
-          }}
-        >
-          <span
-            style={{
-              whiteSpace: 'nowrap',
-              textAlign: 'center',
-              direction: 'ltr',
-              fontSize: `${Math.max(11, fontSize * 7)}px`,
-              fontFamily: 'system-ui, -apple-system, sans-serif',
-              color: '#fff',
-              backgroundColor: 'rgba(16, 185, 129, 0.92)',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              lineHeight: 1.3,
-              fontWeight: 500,
-              boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-            }}
-          >
-            {wordTranslation}
-          </span>
+        <span style={getTooltipStyle()}>
+          {wordTranslation}
         </span>
       )}
       <span

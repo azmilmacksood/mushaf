@@ -4,6 +4,7 @@ export type AiTier = 'quick' | 'scholar' | 'research';
 export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 export type ViewMode = 'mushaf' | 'flowing';
+export type VersePause = 'none' | 'short' | 'default' | 'long';
 
 export interface AppSettings {
   reciterId: number;
@@ -17,6 +18,8 @@ export interface AppSettings {
   showDiagnostics: boolean;
   showWordTooltip: boolean;
   showAccuracyColors: boolean;
+  verseRepeat: number;
+  versePause: VersePause;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -33,6 +36,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   showDiagnostics: false,
   showWordTooltip: true,
   showAccuracyColors: false,
+  verseRepeat: 1,
+  versePause: 'none',
 };
 
 export const POPULAR_RECITERS = [
@@ -64,6 +69,13 @@ export const RECITATION_ACCURACY_PROFILES: Record<RecitationAccuracy, { label: s
     description: 'Strict matching, expects precise pronunciation',
     threshold: 0.82,
   },
+};
+
+export const VERSE_PAUSE_OPTIONS: Record<VersePause, { label: string; description: string }> = {
+  none: { label: 'Continuous', description: 'No pause between verses' },
+  short: { label: 'Brief', description: 'Short pause before next verse' },
+  default: { label: 'Natural', description: 'Pause equal to verse duration' },
+  long: { label: 'Extended', description: 'Long pause for practice' },
 };
 
 export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; limit: string }> = {

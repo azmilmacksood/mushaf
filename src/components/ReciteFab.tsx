@@ -139,7 +139,7 @@ export function ReciteFab({
         onMouseLeave={handleCancel}
         onContextMenu={(e) => e.preventDefault()}
         className={[
-          'relative w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none',
+          'relative w-16 h-16 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none',
           reciteConnecting
             ? 'bg-amber-500 text-white shadow-amber-500/30'
             : 'bg-emerald-500 text-white shadow-emerald-500/30',
@@ -150,12 +150,12 @@ export function ReciteFab({
         {mode === 'recite' ? (
           reciting ? (
             // Stop icon (square)
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
               <rect x="6" y="6" width="12" height="12" rx="2" />
             </svg>
           ) : (
             // Mic icon
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 10v2a7 7 0 01-14 0v-2" />
               <line x1="12" y1="19" x2="12" y2="23" />
@@ -165,13 +165,13 @@ export function ReciteFab({
         ) : (
           audioPlaying ? (
             // Pause icon
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
               <rect x="6" y="4" width="4" height="16" rx="1" />
               <rect x="14" y="4" width="4" height="16" rx="1" />
             </svg>
           ) : (
             // Play icon
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
               <path d="M8 5v14l11-7z" />
             </svg>
           )

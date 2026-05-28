@@ -80,6 +80,18 @@ function App() {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  // Toggle landscape blocker based on view mode (only block in mushaf/page mode)
+  useEffect(() => {
+    const blocker = document.getElementById('landscape-blocker');
+    if (blocker) {
+      if (settings.viewMode === 'flowing') {
+        blocker.classList.remove('landscape-blocked');
+      } else {
+        blocker.classList.add('landscape-blocked');
+      }
+    }
+  }, [settings.viewMode]);
+
   // Resource selections
   const [translationId, setTranslationId] = useState(20);
   const reciterId = settings.reciterId;
@@ -505,7 +517,6 @@ function App() {
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
             activeSurahName={activeSurah?.englishName}
-            swipeDirection={settings.swipeDirection}
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
@@ -525,6 +536,7 @@ function App() {
             onReciteStop={handleFabReciteStop}
             onFabModeChange={handleFabModeChange}
             onRevealNextWord={handleToggleVerses}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         </main>
       </div>
@@ -588,6 +600,7 @@ function App() {
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
+              onOpenSettings={() => setSettingsOpen(true)}
               onVisiblePagesChange={setFlowingVisiblePages}
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
@@ -602,7 +615,6 @@ function App() {
               selectedVerseKey={selectedVerseKey}
               verseGlowActive={verseGlowActive}
               activeSurahName={activeSurah?.englishName}
-              swipeDirection={settings.swipeDirection}
               reciteHideVerses={reciteHideVerses}
               getBookmarkColor={getBookmarkColor}
               getWordHighlight={getWordHighlight}
@@ -624,6 +636,7 @@ function App() {
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
+              onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
         </main>
@@ -669,6 +682,17 @@ function App() {
           onUpdate={updateSettings}
           onClose={() => setSettingsOpen(false)}
         />
+      )}
+
+      {/* Pull tab to open settings (always visible except when settings is open) */}
+      {!settingsOpen && (
+        <div
+          className="fixed bottom-1 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center p-2 cursor-pointer md:hidden"
+          onClick={() => setSettingsOpen(true)}
+          onTouchEnd={(e) => { e.stopPropagation(); setSettingsOpen(true); }}
+        >
+          <div className="w-9 h-1 rounded-full bg-stone-400/60" />
+        </div>
       )}
 
       </div>
