@@ -168,9 +168,14 @@ export function MushafFlowingQcf4({
 
   // Unlock orientation in flowing mode (MushafViewer locks to portrait)
   useEffect(() => {
-    if (screen.orientation?.unlock) {
-      screen.orientation.unlock();
-    }
+    import('@capacitor/screen-orientation').then(({ ScreenOrientation }) => {
+      ScreenOrientation.unlock().catch(() => {});
+    }).catch(() => {
+      // Fallback to web API
+      if (screen.orientation?.unlock) {
+        screen.orientation.unlock();
+      }
+    });
   }, []);
   const [windowStart, setWindowStart] = useState(0);
   const [windowEnd, setWindowEnd] = useState(0);

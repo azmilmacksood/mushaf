@@ -91,8 +91,15 @@ export function MushafViewer({
   // Lock to portrait on mobile devices
   useEffect(() => {
     const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobileDevice && screen.orientation?.lock) {
-      screen.orientation.lock('portrait').catch(() => {});
+    if (isMobileDevice) {
+      import('@capacitor/screen-orientation').then(({ ScreenOrientation }) => {
+        ScreenOrientation.lock({ orientation: 'portrait' }).catch(() => {});
+      }).catch(() => {
+        // Fallback to web API
+        if (screen.orientation?.lock) {
+          screen.orientation.lock('portrait').catch(() => {});
+        }
+      });
     }
   }, []);
 

@@ -1,7 +1,7 @@
 {
   "name": "quran-app",
   "private": true,
-  "version": "1.0.27",
+  "version": "1.0.28",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-qcf4.js",
@@ -21,6 +21,7 @@
     "@capacitor/android": "^8.3.3",
     "@capacitor/core": "^8.3.3",
     "@capacitor/ios": "^8.3.3",
+    "@capacitor/screen-orientation": "^8.0.1",
     "@huggingface/transformers": "^4.2.0",
     "@tailwindcss/typography": "^0.5.19",
     "fastest-levenshtein": "^1.0.16",

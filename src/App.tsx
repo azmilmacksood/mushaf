@@ -683,15 +683,28 @@ function App() {
         />
       )}
 
-      {/* Pull tab to open settings (always visible except when settings is open) */}
+      {/* Left-edge swipe zone to open settings on mobile */}
       {!settingsOpen && (
         <div
-          className="fixed bottom-1 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center p-2 cursor-pointer md:hidden"
-          onClick={() => setSettingsOpen(true)}
-          onTouchEnd={(e) => { e.stopPropagation(); setSettingsOpen(true); }}
-        >
-          <div className="w-9 h-1 rounded-full bg-stone-400/60" />
-        </div>
+          className="fixed top-0 left-0 bottom-0 w-[10vw] z-50 md:hidden"
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            (e.currentTarget as HTMLElement).dataset.startX = String(t.clientX);
+            (e.currentTarget as HTMLElement).dataset.startY = String(t.clientY);
+          }}
+          onTouchEnd={(e) => {
+            const el = e.currentTarget as HTMLElement;
+            const startX = Number(el.dataset.startX ?? 0);
+            const startY = Number(el.dataset.startY ?? 0);
+            const endX = e.changedTouches[0].clientX;
+            const endY = e.changedTouches[0].clientY;
+            const dx = endX - startX;
+            const dy = Math.abs(endY - startY);
+            if (dx > 40 && dy < dx) {
+              setSettingsOpen(true);
+            }
+          }}
+        />
       )}
 
       </div>
