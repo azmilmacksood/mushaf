@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { PageVerse } from '../api/quran';
+import type { VersePause } from './useSettings';
 
 export type AudioStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked';
 
@@ -8,12 +9,19 @@ interface AudioState {
   activeVerseKey: string | null;
 }
 
+const VERSE_PAUSE_MS: Record<VersePause, number> = {
+  none: 0,
+  short: 1500,
+  default: 3000,
+  long: 6000,
+};
+
 /**
  * Verse-level audio player. Reuses a single HTMLAudioElement to avoid iOS
  * autoplay restrictions and support lock-screen / background playback.
  */
 
-export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void, surahName?: string, reciterName?: string) {
+export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void, surahName?: string, reciterName?: string, verseRepeat?: number, versePause?: VersePause) {
   const [state, setState] = useState<AudioState>({ status: 'idle', activeVerseKey: null });
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playlistRef = useRef<PageVerse[]>([]);
@@ -33,12 +41,27 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void,
   const repeatTargetRef = useRef(0);
   const repeatCountRef = useRef(0);
   const [repeatMode, setRepeatModeState] = useState(0);
+  const versePauseRef = useRef<VersePause>(versePause ?? 'none');
+  const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setRepeatMode = useCallback((mode: number) => {
     repeatTargetRef.current = mode;
     repeatCountRef.current = 0;
     setRepeatModeState(mode);
   }, []);
+
+  // Sync verseRepeat setting to repeat mode
+  useEffect(() => {
+    const repeat = verseRepeat ?? 1;
+    repeatTargetRef.current = repeat <= 1 ? 0 : repeat;
+    repeatCountRef.current = 0;
+    setRepeatModeState(repeat <= 1 ? 0 : repeat);
+  }, [verseRepeat]);
+
+  // Sync versePause setting
+  useEffect(() => {
+    versePauseRef.current = versePause ?? 'none';
+  }, [versePause]);
 
   useEffect(() => { onPageEndRef.current = onPageEnd; }, [onPageEnd]);
 
@@ -73,7 +96,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void,
         if (!isActiveRef.current) return;
         const idx = currentIdxRef.current;
 
-        // Handle verse repeat
+        // Handle verse repeat (no pause between repeats)
         const target = repeatTargetRef.current;
         if (target !== 0) {
           repeatCountRef.current++;
@@ -84,16 +107,29 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void,
           repeatCountRef.current = 0;
         }
 
-        const next = idx + 1;
-        if (next < playlistRef.current.length && playlistRef.current[next]?.audioUrl) {
-          playFnRef.current(next);
-        } else if (onPageEndRef.current) {
-          waitingForNextPage.current = true;
-          setState({ status: 'loading', activeVerseKey: null });
-          onPageEndRef.current();
+        // Determine pause duration before next verse
+        const pauseMs = VERSE_PAUSE_MS[versePauseRef.current] || 0;
+
+        const advanceToNext = () => {
+          if (!isActiveRef.current) return;
+          const next = idx + 1;
+          if (next < playlistRef.current.length && playlistRef.current[next]?.audioUrl) {
+            playFnRef.current(next);
+          } else if (onPageEndRef.current) {
+            waitingForNextPage.current = true;
+            setState({ status: 'loading', activeVerseKey: null });
+            onPageEndRef.current();
+          } else {
+            isActiveRef.current = false;
+            setState({ status: 'idle', activeVerseKey: null });
+          }
+        };
+
+        if (pauseMs > 0) {
+          setState(s => ({ ...s, status: 'paused' }));
+          pauseTimerRef.current = setTimeout(advanceToNext, pauseMs);
         } else {
-          isActiveRef.current = false;
-          setState({ status: 'idle', activeVerseKey: null });
+          advanceToNext();
         }
       });
 
@@ -291,6 +327,7 @@ export function useVerseAudioPlayer(verses: PageVerse[], onPageEnd?: () => void,
     waitingForNextPage.current = false;
     loadTokenRef.current++;
     currentIdxRef.current = -1;
+    if (pauseTimerRef.current) { clearTimeout(pauseTimerRef.current); pauseTimerRef.current = null; }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');

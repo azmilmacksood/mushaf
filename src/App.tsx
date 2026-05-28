@@ -151,7 +151,7 @@ function App() {
   }, []);
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
-  const audio = useVerseAudioPlayer(verses, handlePageEnd, activeSurah?.englishName, settings.reciterName);
+  const audio = useVerseAudioPlayer(verses, handlePageEnd, activeSurah?.englishName, settings.reciterName, settings.verseRepeat, settings.versePause);
   const { bookmarks, toggleBookmark, setBookmarkColor, isBookmarked, getBookmarkColor } = useBookmarks();
   const verseNotes = useVerseNotes();
 
@@ -178,7 +178,7 @@ function App() {
       setSelectedVerseKey(nextVerseKey);
     });
   }, []);
-  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd);
+  const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd, settings.verseRepeat, settings.versePause);
 
   // Auto-play next chapter once its audio data is loaded
   useEffect(() => {

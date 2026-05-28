@@ -188,6 +188,7 @@ export function MushafQcf4Page({
         padding: '4px 4px 4px 0',
         boxSizing: 'border-box',
         overflowY: 'hidden',
+        overflowX: 'hidden',
         containerType: 'size' as unknown as string,
       } as React.CSSProperties}
     >
@@ -265,7 +266,7 @@ function MushafLine({ line, centered, highlightKey, interactionsEnabled, reciteH
           wordHighlight={word.verse_key && word.position != null ? getWordHighlight?.(word.verse_key, word.position) : undefined}
           accuracyColor={word.verse_key && word.position != null ? getWordAccuracyColor?.(word.verse_key, word.position) : undefined}
           wordTranslation={word.verse_key && word.position != null ? getWordTranslation?.(word.verse_key, word.position) : undefined}
-          tooltipAlign={idx <= 1 ? 'right' : idx >= line.words.length - 2 ? 'left' : 'center'}
+          tooltipAlign={idx <= 1 ? 'left' : idx >= line.words.length - 2 ? 'right' : 'center'}
           onClick={onWordClick}
           onLongPress={onWordLongPress}
         />

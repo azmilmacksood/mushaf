@@ -3,8 +3,16 @@ import { fetchChapterAudioWithSegments } from '../api/quran';
 import { useWordHighlight } from './useWordHighlight';
 import type { ChapterAudioData } from '../api/quran';
 import type { WordLocation } from './useWordHighlight';
+import type { VersePause } from './useSettings';
 
 export type ChapterAudioStatus = 'idle' | 'loading' | 'playing' | 'paused';
+
+const VERSE_PAUSE_MS: Record<VersePause, number> = {
+  none: 0,
+  short: 1500,
+  default: 3000,
+  long: 6000,
+};
 
 /**
  * Chapter-level audio player with word-by-word highlighting.
@@ -15,6 +23,8 @@ export function useChapterAudioPlayer(
   reciterId: number,
   onVerseChange?: (verseKey: string) => void,
   onChapterEnd?: (finishedChapter: number) => void,
+  verseRepeat?: number,
+  versePause?: VersePause,
 ) {
   const [status, setStatus] = useState<ChapterAudioStatus>('idle');
   const [chapterAudio, setChapterAudio] = useState<ChapterAudioData | null>(null);
@@ -23,9 +33,15 @@ export function useChapterAudioPlayer(
   const chapterRef = useRef<number | null>(null);
   const onVerseChangeRef = useRef(onVerseChange);
   const onChapterEndRef = useRef(onChapterEnd);
+  const verseRepeatRef = useRef(verseRepeat ?? 1);
+  const versePauseRef = useRef<VersePause>(versePause ?? 'none');
+  const repeatCountRef = useRef(0);
+  const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { onVerseChangeRef.current = onVerseChange; }, [onVerseChange]);
   useEffect(() => { onChapterEndRef.current = onChapterEnd; }, [onChapterEnd]);
+  useEffect(() => { verseRepeatRef.current = verseRepeat ?? 1; }, [verseRepeat]);
+  useEffect(() => { versePauseRef.current = versePause ?? 'none'; }, [versePause]);
 
   const { activeWord, activeVerseKey, reset: resetHighlight } = useWordHighlight(
     audioElement,
@@ -33,14 +49,54 @@ export function useChapterAudioPlayer(
     status === 'playing',
   );
 
-  // Notify parent when verse changes
+  // Handle verse repeat and pause between verses
   const prevVerseRef = useRef<string | null>(null);
   useEffect(() => {
-    if (activeVerseKey && activeVerseKey !== prevVerseRef.current) {
-      prevVerseRef.current = activeVerseKey;
+    if (!activeVerseKey || activeVerseKey === prevVerseRef.current) return;
+
+    const prevVerse = prevVerseRef.current;
+    prevVerseRef.current = activeVerseKey;
+
+    // First verse — just notify, no repeat/pause logic
+    if (!prevVerse) {
       onVerseChangeRef.current?.(activeVerseKey);
+      return;
     }
-  }, [activeVerseKey]);
+
+    // Previous verse just ended — handle repeat
+    if (audioRef.current && status === 'playing' && chapterAudio) {
+      const repeatTarget = verseRepeatRef.current;
+      const prevTiming = chapterAudio.verseTimings.find(t => t.verseKey === prevVerse);
+
+      if (repeatTarget > 1 && prevTiming) {
+        repeatCountRef.current++;
+        if (repeatCountRef.current < repeatTarget) {
+          // Seek back to repeat the previous verse
+          audioRef.current.currentTime = prevTiming.timestampFrom / 1000;
+          prevVerseRef.current = prevVerse;
+          return;
+        }
+        repeatCountRef.current = 0;
+      }
+
+      // Handle pause between verses
+      const pauseMs = VERSE_PAUSE_MS[versePauseRef.current] || 0;
+      if (pauseMs > 0) {
+        audioRef.current.pause();
+        setStatus('paused');
+        pauseTimerRef.current = setTimeout(() => {
+          if (audioRef.current) {
+            audioRef.current.play().then(() => setStatus('playing')).catch(() => {});
+          }
+          pauseTimerRef.current = null;
+        }, pauseMs);
+        onVerseChangeRef.current?.(activeVerseKey);
+        return;
+      }
+    }
+
+    onVerseChangeRef.current?.(activeVerseKey);
+  }, [activeVerseKey, chapterAudio, status]);
 
   // Load chapter audio data when chapter or reciter changes
   const reciterRef = useRef<number>(reciterId);
@@ -74,6 +130,8 @@ export function useChapterAudioPlayer(
   }, [chapterNumber, reciterId]);
 
   const cleanup = useCallback(() => {
+    if (pauseTimerRef.current) { clearTimeout(pauseTimerRef.current); pauseTimerRef.current = null; }
+    repeatCountRef.current = 0;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');

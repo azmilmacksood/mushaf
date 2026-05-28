@@ -271,6 +271,44 @@ export function MushafFlowingQcf4({
     };
   }, [loading]); // re-run when loading finishes and container mounts
 
+  // Preserve visible verse across orientation/resize changes
+  const topVisibleVerseRef = useRef<string | null>(null);
+
+  // Update top visible verse during scroll (already fires frequently)
+  const updateTopVisibleVerse = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const verseEls = el.querySelectorAll('[data-verse-key]');
+    const containerTop = el.scrollTop;
+    for (const ve of verseEls) {
+      const offsetTop = (ve as HTMLElement).offsetTop;
+      if (offsetTop >= containerTop - 50) {
+        topVisibleVerseRef.current = (ve as HTMLElement).getAttribute('data-verse-key');
+        return;
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const handleResize = () => {
+      const verseKey = topVisibleVerseRef.current;
+      if (!verseKey) return;
+      // After reflow, scroll back to that verse
+      setTimeout(() => {
+        const target = el.querySelector(`[data-verse-key="${verseKey}"]`) as HTMLElement | null;
+        if (target) {
+          el.scrollTop = target.offsetTop - 20;
+        }
+      }, 150);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [loading]);
+
   // ─── Page Loading ─────────────────────────────────────────────────────────
   // Load pages [start..end], load their fonts, return them
   async function loadPages(start: number, end: number) {
@@ -367,6 +405,9 @@ export function MushafFlowingQcf4({
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
+
+    // Track top visible verse for orientation preservation
+    updateTopVisibleVerse();
 
     // Suppress expansion for 2s after navigation to prevent scroll-position corruption
     const suppressExpand = Date.now() - navScrollTime.current < 2000;
