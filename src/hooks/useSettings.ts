@@ -42,14 +42,18 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export const POPULAR_RECITERS = [
   { id: 6, name: 'Sheikh Mahmoud Khalil al-Husary' },
-  { id: 7, name: 'Sheikh Mishari Rashid al-Afasy' },
+  { id: 7, name: 'Sheikh Mishari Rashid al-Afasy - 1' },
+  { id: 173, name: 'Sheikh Mishari Rashid al-Afasy - 2' },
   { id: 1, name: 'Sheikh AbdulBaset AbdulSamad (Murattal)' },
   { id: 2, name: 'Sheikh AbdulBaset AbdulSamad (Mujawwad)' },
   { id: 3, name: 'Sheikh Abdur-Rahman as-Sudais' },
   { id: 4, name: 'Sheikh Abu Bakr al-Shatri' },
   { id: 5, name: 'Sheikh Hani ar-Rifai' },
   { id: 9, name: 'Sheikh Mohamed Siddiq al-Minshawi' },
+  { id: 168, name: 'Sheikh Mohamed Siddiq al-Minshawi (Kids Repeat)' },
   { id: 10, name: 'Sheikh Sa\'ud ash-Shuraym' },
+  { id: 97, name: 'Sheikh Yasser ad-Dossari' },
+  { id: 161, name: 'Sheikh Khalifah al-Tunaiji' },
   { id: 12, name: 'Sheikh Mahmoud Khalil al-Husary (Muallim)' },
 ];
 
