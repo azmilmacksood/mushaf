@@ -7,11 +7,11 @@ import type { VersePause } from './useSettings';
 
 export type ChapterAudioStatus = 'idle' | 'loading' | 'playing' | 'paused';
 
-const VERSE_PAUSE_MS: Record<VersePause, number> = {
+const VERSE_PAUSE_MULTIPLIER: Record<VersePause, number> = {
   none: 0,
-  short: 1500,
-  default: 3000,
-  long: 6000,
+  short: 0.5,
+  default: 1,
+  long: 2,
 };
 
 /**
@@ -63,24 +63,44 @@ export function useChapterAudioPlayer(
       return;
     }
 
-    // Previous verse just ended — handle repeat
+    // Previous verse just ended — handle pause and repeat
     if (audioRef.current && status === 'playing' && chapterAudio) {
       const repeatTarget = verseRepeatRef.current;
       const prevTiming = chapterAudio.verseTimings.find(t => t.verseKey === prevVerse);
+      const pauseMultiplier = VERSE_PAUSE_MULTIPLIER[versePauseRef.current] || 0;
+      const verseDurationMs = prevTiming ? (prevTiming.timestampTo - prevTiming.timestampFrom) : 0;
+      const pauseMs = Math.round(verseDurationMs * pauseMultiplier);
 
+      // Still repeating the previous verse
       if (repeatTarget > 1 && prevTiming) {
         repeatCountRef.current++;
         if (repeatCountRef.current < repeatTarget) {
-          // Seek back to repeat the previous verse
-          audioRef.current.currentTime = prevTiming.timestampFrom / 1000;
-          prevVerseRef.current = prevVerse;
+          const seekBack = () => {
+            if (audioRef.current && prevTiming) {
+              audioRef.current.currentTime = prevTiming.timestampFrom / 1000;
+              prevVerseRef.current = prevVerse;
+              audioRef.current.play().then(() => setStatus('playing')).catch(() => {});
+            }
+          };
+
+          // Pause before each repeat
+          if (pauseMs > 0) {
+            audioRef.current.pause();
+            setStatus('paused');
+            pauseTimerRef.current = setTimeout(() => {
+              seekBack();
+              pauseTimerRef.current = null;
+            }, pauseMs);
+          } else {
+            audioRef.current.currentTime = prevTiming.timestampFrom / 1000;
+            prevVerseRef.current = prevVerse;
+          }
           return;
         }
         repeatCountRef.current = 0;
       }
 
-      // Handle pause between verses
-      const pauseMs = VERSE_PAUSE_MS[versePauseRef.current] || 0;
+      // Pause before advancing to next verse
       if (pauseMs > 0) {
         audioRef.current.pause();
         setStatus('paused');

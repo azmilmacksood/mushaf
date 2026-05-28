@@ -116,7 +116,15 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     return (
                       <button
                         key={n}
-                        onClick={() => onUpdate({ verseRepeat: n })}
+                        onClick={() => {
+                          const updates: Partial<typeof settings> = { verseRepeat: n };
+                          // Auto-switch to Husary (Muallim) when entering hifz mode
+                          if (n > 1 && settings.verseRepeat <= 1) {
+                            updates.reciterId = 12;
+                            updates.reciterName = 'Sheikh Mahmoud Khalil al-Husary (Muallim)';
+                          }
+                          onUpdate(updates);
+                        }}
                         className={[
                           'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
@@ -146,7 +154,15 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     return (
                       <button
                         key={key}
-                        onClick={() => onUpdate({ versePause: key })}
+                        onClick={() => {
+                          const updates: Partial<typeof settings> = { versePause: key };
+                          // Auto-switch to Husary (Muallim) when entering hifz mode
+                          if (key !== 'none' && settings.versePause === 'none' && settings.verseRepeat <= 1) {
+                            updates.reciterId = 12;
+                            updates.reciterName = 'Sheikh Mahmoud Khalil al-Husary (Muallim)';
+                          }
+                          onUpdate(updates);
+                        }}
                         className={[
                           'flex-1 flex items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
                           selected
