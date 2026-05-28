@@ -600,7 +600,6 @@ function App() {
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
-              onOpenSettings={() => setSettingsOpen(true)}
               onVisiblePagesChange={setFlowingVisiblePages}
               audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
               reciting={wordByWord.active}
