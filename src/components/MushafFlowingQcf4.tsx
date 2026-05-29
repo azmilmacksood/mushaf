@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, memo } from 'react';
+import { flushSync } from 'react-dom';
 import { ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
@@ -55,10 +56,7 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
 }
 
 const TOTAL_PAGES = 604;
-const WINDOW_SIZE = 5; // Keep max 5 pages in DOM
-const BUFFER_PAGES = 2; // Pages ahead/behind current
 const pageCache = new Map<number, Qcf4Page>();
-const pageHeightCache = new Map<number, number>(); // Estimated heights for evicted pages
 
 
 async function loadPageData(pageNum: number): Promise<Qcf4Page> {
@@ -180,8 +178,8 @@ export function MushafFlowingQcf4({
       }
     });
   }, []);
-  const [windowStart, setWindowStart] = useState(0);
-  const [windowEnd, setWindowEnd] = useState(0);
+  const windowStartRef = useRef(0);
+  const windowEndRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [labelsActive, setLabelsActive] = useState(false);
   const [fontSize, setFontSize] = useState(() => {
@@ -276,6 +274,7 @@ export function MushafFlowingQcf4({
 
   // Preserve visible verse across orientation/resize changes
   const topVisibleVerseRef = useRef<string | null>(null);
+  const resizingRef = useRef(false);
 
   // Update top visible verse during scroll (already fires frequently)
   const updateTopVisibleVerse = useCallback(() => {
@@ -296,20 +295,28 @@ export function MushafFlowingQcf4({
     const el = containerRef.current;
     if (!el) return;
 
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+
     const handleResize = () => {
-      const verseKey = topVisibleVerseRef.current;
-      if (!verseKey) return;
-      // After reflow, scroll back to that verse
-      setTimeout(() => {
+      // Debounce: only act after resize events stop for 300ms
+      resizingRef.current = true;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        resizingRef.current = false;
+        const verseKey = topVisibleVerseRef.current;
+        if (!verseKey) return;
         const target = el.querySelector(`[data-verse-key="${verseKey}"]`) as HTMLElement | null;
         if (target) {
           el.scrollTop = target.offsetTop - 20;
         }
-      }, 150);
+      }, 300);
     };
 
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (resizeTimer) clearTimeout(resizeTimer);
+    };
   }, [loading]);
 
   // ─── Page Loading ─────────────────────────────────────────────────────────
@@ -329,8 +336,6 @@ export function MushafFlowingQcf4({
   }
 
   // ─── Navigation: go to a page ──────────────────────────────────────────────
-  // On mount: load window around initialPage
-  // On navVersion change: navigate to initialPage (handles same-page re-selection)
   const navTargetPage = useRef(initialPage);
   const navTargetVerseKey = useRef(selectedVerseKey);
   useEffect(() => {
@@ -339,20 +344,24 @@ export function MushafFlowingQcf4({
     navTargetPage.current = targetPage;
     navTargetVerseKey.current = selectedVerseKey;
 
-    // Clear old pages immediately to prevent showing stale content
+    // Reset everything on navigation
     setPages([]);
     setLoading(true);
-    const start = Math.max(1, targetPage - BUFFER_PAGES);
-    const end = Math.min(TOTAL_PAGES, targetPage + BUFFER_PAGES);
+    loadingMore.current = false;
+
+    // Load target page ± 2 (up to 5 pages centered on target)
+    const start = Math.max(1, targetPage - 2);
+    const end = Math.min(TOTAL_PAGES, targetPage + 2);
+    windowStartRef.current = start;
+    windowEndRef.current = end;
+
     (async () => {
       const loaded = await loadPages(start, end);
       if (cancelled) return;
       setPages(loaded);
-      setWindowStart(start);
-      setWindowEnd(end);
       setLoading(false);
 
-      // Scroll to target after React commits the new pages to DOM
+      // Scroll to target after React commits
       setTimeout(() => {
         if (cancelled) return;
         const el = containerRef.current;
@@ -360,7 +369,6 @@ export function MushafFlowingQcf4({
         const verseKey = navTargetVerseKey.current;
         let scrollEl: Element | null = null;
 
-        // Try to find the surah header element for the target surah
         if (verseKey) {
           const surahNum = verseKey.split(':')[0];
           scrollEl = el.querySelector(`[data-sura-header="${surahNum}"]`);
@@ -378,10 +386,7 @@ export function MushafFlowingQcf4({
           el.scrollTop = 0;
         }
 
-        // Suppress auto-scroll for 2s after nav scroll
         navScrollTime.current = Date.now();
-
-        // Update display
         currentVisiblePage.current = targetPage;
         setDisplaySurahName(getSurahNameForPage(targetPage));
         if (onVisiblePagesChange) {
@@ -404,27 +409,24 @@ export function MushafFlowingQcf4({
 
   const navScrollTime = useRef(0);
 
-  // ─── Scroll handler: track visible page + sliding window ────────────────────
+  // ─── Scroll handler: track visible page + load more pages ────────────────────
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
 
-    // Track top visible verse for orientation preservation
     updateTopVisibleVerse();
 
-    // Suppress expansion for 2s after navigation to prevent scroll-position corruption
-    const suppressExpand = Date.now() - navScrollTime.current < 2000;
+    // Suppress all expansion during resize/orientation change
+    if (resizingRef.current) return;
 
-    // Track visible pages and measure rendered page heights
+    // Track visible pages
     const pageEls = el.querySelectorAll('[data-page]');
     const containerRect = el.getBoundingClientRect();
     const visiblePages: number[] = [];
     for (const pe of pageEls) {
       const rect = pe.getBoundingClientRect();
-      // Record actual rendered height for scroll position estimation
-      const pNum = Number(pe.getAttribute('data-page'));
-      if (pNum) pageHeightCache.set(pNum, rect.height);
       if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
+        const pNum = Number(pe.getAttribute('data-page'));
         if (pNum) visiblePages.push(pNum);
       }
     }
@@ -434,77 +436,53 @@ export function MushafFlowingQcf4({
       setDisplaySurahName(getSurahNameForPage(visiblePages[0]));
       onPageChange(visiblePages[0]);
     }
-
     if (onVisiblePagesChange && visiblePages.length > 0) {
       onVisiblePagesChange(visiblePages);
     }
 
-    if (suppressExpand) return;
+    // Suppress expansion for 2s after navigation
+    if (Date.now() - navScrollTime.current < 2000) return;
 
-    // Expand at bottom
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowEnd < TOTAL_PAGES) {
+    // Near bottom → append pages
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowEndRef.current < TOTAL_PAGES) {
       loadingMore.current = true;
-      const nextEnd = Math.min(TOTAL_PAGES, windowEnd + BUFFER_PAGES);
-      // Evict from top if window would exceed max size
-      const newStart = Math.max(1, Math.max(windowStart, nextEnd - WINDOW_SIZE + 1));
+      const wEnd = windowEndRef.current;
+      const nextEnd = Math.min(TOTAL_PAGES, wEnd + 3);
       (async () => {
-        const newPages = await loadPages(windowEnd + 1, nextEnd);
-        const prevScrollHeight = el.scrollHeight;
-        const prevScrollTop = el.scrollTop;
+        const newPages = await loadPages(wEnd + 1, nextEnd);
+        windowEndRef.current = nextEnd;
         setPages(prev => {
           const existing = new Set(prev.map(p => p.page));
-          const combined = [...prev, ...newPages.filter(p => !existing.has(p.page))];
-          // Evict pages from top
-          return combined.filter(p => p.page >= newStart);
+          return [...prev, ...newPages.filter(p => !existing.has(p.page))];
         });
-        setWindowStart(newStart);
-        setWindowEnd(nextEnd);
-        // If we evicted from top, scroll position needs adjustment
-        if (newStart > windowStart) {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              const removedHeight = prevScrollHeight - el.scrollHeight;
-              if (removedHeight > 0) {
-                el.scrollTop = prevScrollTop - removedHeight;
-              }
-              loadingMore.current = false;
-            });
+        loadingMore.current = false;
+      })();
+    }
+
+    // Near top → prepend pages
+    if (el.scrollTop < 1500 && windowStartRef.current > 1) {
+      loadingMore.current = true;
+      const wStart = windowStartRef.current;
+      const newStart = Math.max(1, wStart - 3);
+      (async () => {
+        const newPages = await loadPages(newStart, wStart - 1);
+        const prevScrollHeight = el.scrollHeight;
+        windowStartRef.current = newStart;
+        // Use flushSync so DOM updates and scroll correction happen in same frame
+        flushSync(() => {
+          setPages(prev => {
+            const existing = new Set(prev.map(p => p.page));
+            return [...newPages.filter(p => !existing.has(p.page)), ...prev];
           });
-        } else {
-          loadingMore.current = false;
+        });
+        const addedHeight = el.scrollHeight - prevScrollHeight;
+        if (addedHeight > 0) {
+          el.scrollTop += addedHeight;
         }
+        loadingMore.current = false;
       })();
     }
-
-    // Expand at top
-    if (el.scrollTop < 1500 && windowStart > 1) {
-      loadingMore.current = true;
-      const newStart = Math.max(1, windowStart - BUFFER_PAGES);
-      // Evict from bottom if window would exceed max size
-      const newEnd = Math.min(TOTAL_PAGES, Math.min(windowEnd, newStart + WINDOW_SIZE - 1));
-      (async () => {
-        const newPages = await loadPages(newStart, windowStart - 1);
-        const prevScrollHeight = el.scrollHeight;
-        const prevScrollTop = el.scrollTop;
-        setPages(prev => {
-          const existing = new Set(prev.map(p => p.page));
-          const combined = [...newPages.filter(p => !existing.has(p.page)), ...prev];
-          // Evict pages from bottom
-          return combined.filter(p => p.page <= newEnd);
-        });
-        setWindowStart(newStart);
-        setWindowEnd(newEnd);
-        // Restore scroll position after prepending
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            const addedHeight = el.scrollHeight - prevScrollHeight;
-            el.scrollTop = prevScrollTop + addedHeight;
-            loadingMore.current = false;
-          });
-        });
-      })();
-    }
-  }, [onPageChange, onVisiblePagesChange, windowStart, windowEnd]);
+  }, [onPageChange, onVisiblePagesChange]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const interactionsEnabled = !reciting;
 
@@ -713,7 +691,7 @@ interface FlowingWordProps {
   onVerseLongPress?: (verseKey: string) => void;
 }
 
-function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, onVerseSelect, onVerseLongPress }: FlowingWordProps) {
+function FlowingWordInner({ word, fontSize, selectedVerseKey, interactionsEnabled, reciteHideVerses, bookmarkColor, wordHighlight, accuracyColor, wordTranslation, onVerseSelect, onVerseLongPress }: FlowingWordProps) {
   const isClickable = word.type === 'word' || word.type === 'end';
   const isHeader = word.type === 'surah_header';
   const isBismillah = word.type === 'bismillah';
@@ -880,3 +858,20 @@ function FlowingWord({ word, fontSize, selectedVerseKey, interactionsEnabled, re
     </span>
   );
 }
+
+const FlowingWord = memo(FlowingWordInner, (prev, next) => {
+  // Only re-render when props that affect visual output change
+  return (
+    prev.word === next.word &&
+    prev.fontSize === next.fontSize &&
+    prev.interactionsEnabled === next.interactionsEnabled &&
+    prev.reciteHideVerses === next.reciteHideVerses &&
+    prev.bookmarkColor === next.bookmarkColor &&
+    prev.wordHighlight === next.wordHighlight &&
+    prev.accuracyColor === next.accuracyColor &&
+    prev.wordTranslation === next.wordTranslation &&
+    // Only care about selectedVerseKey if this word belongs to the selected or previously-selected verse
+    (prev.selectedVerseKey === next.selectedVerseKey ||
+      (prev.word.verse_key !== prev.selectedVerseKey && prev.word.verse_key !== next.selectedVerseKey))
+  );
+});
