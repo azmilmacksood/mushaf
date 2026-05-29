@@ -451,7 +451,10 @@ export function MushafFlowingQcf4({
       const nextEnd = Math.min(TOTAL_PAGES, windowEnd + WINDOW_SIZE);
       (async () => {
         const newPages = await loadPages(windowEnd + 1, nextEnd);
-        setPages(prev => [...prev, ...newPages]);
+        setPages(prev => {
+          const existing = new Set(prev.map(p => p.page));
+          return [...prev, ...newPages.filter(p => !existing.has(p.page))];
+        });
         setWindowEnd(nextEnd);
         loadingMore.current = false;
       })();
@@ -464,7 +467,10 @@ export function MushafFlowingQcf4({
       const newStart = Math.max(1, windowStart - WINDOW_SIZE);
       (async () => {
         const newPages = await loadPages(newStart, windowStart - 1);
-        setPages(prev => [...newPages, ...prev]);
+        setPages(prev => {
+          const existing = new Set(prev.map(p => p.page));
+          return [...newPages.filter(p => !existing.has(p.page)), ...prev];
+        });
         setWindowStart(newStart);
         requestAnimationFrame(() => {
           el.scrollTop += el.scrollHeight - prevScrollHeight;
