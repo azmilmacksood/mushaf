@@ -117,6 +117,7 @@ interface MushafFlowingQcf4Props {
   navVersion?: number;
   activeSurahName?: string;
   selectedVerseKey: string | null;
+  verseGlowActive?: boolean;
   reciteHideVerses?: boolean;
   getBookmarkColor?: (verseKey: string) => BookmarkColor | undefined;
   getWordHighlight?: (verseKey: string, position: number) => string | undefined;
@@ -144,6 +145,7 @@ export function MushafFlowingQcf4({
   navVersion = 0,
   activeSurahName,
   selectedVerseKey,
+  verseGlowActive = false,
   reciteHideVerses = false,
   getBookmarkColor,
   getWordHighlight,
@@ -486,56 +488,68 @@ export function MushafFlowingQcf4({
 
   const interactionsEnabled = !reciting;
 
-  // Auto-scroll to keep currently playing word vertically centered
-  const lastPlayingEl = useRef<HTMLElement | null>(null);
+  // Only show verse selection highlight while glow is active (fades after timeout)
+  const effectiveSelectedVerseKey = verseGlowActive ? selectedVerseKey : null;
+
+  // Auto-scroll: when playing word moves to a new line, show tooltip first then scroll smoothly
+  const lastPlayingTop = useRef<number>(-9999);
   const scrollAnimRef = useRef<number | null>(null);
   const scrollDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     if (!audioPlaying && !reciting) {
-      lastPlayingEl.current = null;
-      if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
-      if (scrollDelayRef.current) clearTimeout(scrollDelayRef.current);
+      lastPlayingTop.current = -9999;
+      if (scrollAnimRef.current) { cancelAnimationFrame(scrollAnimRef.current); scrollAnimRef.current = null; }
+      if (scrollDelayRef.current) { clearTimeout(scrollDelayRef.current); scrollDelayRef.current = null; }
       return;
     }
-    // Suppress auto-scroll for 1.5s after navigation to prevent overriding nav scroll
+    // Suppress auto-scroll for 1.5s after navigation
     if (Date.now() - navScrollTime.current < 1500) return;
     const el = containerRef.current;
     if (!el) return;
     const playingEl = el.querySelector('[data-playing="true"]') as HTMLElement | null;
-    if (!playingEl || playingEl === lastPlayingEl.current) return;
-    lastPlayingEl.current = playingEl;
+    if (!playingEl) return;
+
+    // Detect line change: word's top position relative to container scroll
+    // Use the parent span (position:relative wrapper) to get the actual line position
+    const wrapper = playingEl.parentElement;
+    if (!wrapper) return;
+    const wordAbsoluteTop = wrapper.getBoundingClientRect().top + el.scrollTop;
+    // Same line if within 5px (accounts for sub-pixel rendering)
+    if (Math.abs(wordAbsoluteTop - lastPlayingTop.current) < 5) return;
+    lastPlayingTop.current = wordAbsoluteTop;
 
     // Cancel any in-progress animation/delay
-    if (scrollAnimRef.current) cancelAnimationFrame(scrollAnimRef.current);
-    if (scrollDelayRef.current) clearTimeout(scrollDelayRef.current);
+    if (scrollAnimRef.current) { cancelAnimationFrame(scrollAnimRef.current); scrollAnimRef.current = null; }
+    if (scrollDelayRef.current) { clearTimeout(scrollDelayRef.current); scrollDelayRef.current = null; }
 
-    // Wait 400ms before starting to scroll (let tooltip appear on new word first)
+    // Short delay: let tooltip appear on the new line first
     scrollDelayRef.current = setTimeout(() => {
       const containerRect = el.getBoundingClientRect();
-      const wordRect = playingEl.getBoundingClientRect();
+      const wordRect = (wrapper).getBoundingClientRect();
       const wordCenter = wordRect.top + wordRect.height / 2;
       const containerCenter = containerRect.top + containerRect.height / 2;
       const totalOffset = wordCenter - containerCenter;
 
       // Only scroll if word is not already near center
-      if (Math.abs(totalOffset) < 20) return;
+      if (Math.abs(totalOffset) < 30) return;
 
-      // Animate scroll gradually over ~800ms
-      const duration = 800;
+      // Smooth linear scroll over ~1200ms — gentle constant speed
+      const duration = 1200;
       const startTime = performance.now();
       const startScroll = el.scrollTop;
       const animate = (now: number) => {
         const elapsed = now - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        // Ease-out cubic
-        const eased = 1 - Math.pow(1 - progress, 3);
-        el.scrollTop = startScroll + totalOffset * eased;
+        el.scrollTop = startScroll + totalOffset * progress;
         if (progress < 1) {
           scrollAnimRef.current = requestAnimationFrame(animate);
+        } else {
+          scrollAnimRef.current = null;
         }
       };
       scrollAnimRef.current = requestAnimationFrame(animate);
-    }, 400);
+    }, 300);
   });
 
   // Compute juz number from visible page
@@ -622,7 +636,7 @@ export function MushafFlowingQcf4({
                       <FlowingWord
                         word={word}
                         fontSize={fontSize}
-                        selectedVerseKey={selectedVerseKey}
+                        selectedVerseKey={effectiveSelectedVerseKey}
                         interactionsEnabled={interactionsEnabled}
                         reciteHideVerses={reciteHideVerses}
                         bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
@@ -640,7 +654,7 @@ export function MushafFlowingQcf4({
                     <FlowingWord
                       word={word}
                       fontSize={fontSize}
-                      selectedVerseKey={selectedVerseKey}
+                      selectedVerseKey={effectiveSelectedVerseKey}
                       interactionsEnabled={interactionsEnabled}
                       reciteHideVerses={reciteHideVerses}
                       bookmarkColor={word.verse_key ? getBookmarkColor?.(word.verse_key) : undefined}
@@ -770,41 +784,57 @@ function FlowingWordInner({ word, fontSize, selectedVerseKey, interactionsEnable
 
   const showTooltip = wordHighlight === 'playing' && wordTranslation;
 
-  // Compute tooltip position in fixed coordinates to avoid clipping by overflow containers
-  const getTooltipStyle = (): React.CSSProperties => {
-    if (!wordRef.current) return { display: 'none' };
-    const rect = wordRef.current.getBoundingClientRect();
-    const tooltipStyle: React.CSSProperties = {
-      position: 'fixed',
-      bottom: `${window.innerHeight - rect.top + 2}px`,
-      pointerEvents: 'none',
-      zIndex: 9999,
-      whiteSpace: 'nowrap',
-      textAlign: 'center',
-      direction: 'ltr',
-      fontSize: `${Math.max(11, fontSize * 7)}px`,
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      color: '#fff',
-      backgroundColor: 'rgba(16, 185, 129, 0.92)',
-      padding: '2px 8px',
-      borderRadius: '4px',
-      lineHeight: 1.3,
-      fontWeight: 500,
-      boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-    };
-    const margin = 80;
-    if (rect.left < margin) {
-      // Near left edge — align tooltip's left with word's left
-      tooltipStyle.left = `${Math.max(4, rect.left)}px`;
-    } else if (rect.right > window.innerWidth - margin) {
-      // Near right edge — align tooltip's right with word's right
-      tooltipStyle.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
-    } else {
-      // Center tooltip on word
-      tooltipStyle.left = `${rect.left + rect.width / 2}px`;
-      tooltipStyle.transform = 'translateX(-50%)';
+  // Use RAF loop to keep tooltip positioned correctly during scroll animations
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!showTooltip) {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+      return;
     }
-    return tooltipStyle;
+    const updatePosition = () => {
+      const wordEl = wordRef.current;
+      const tipEl = tooltipRef.current;
+      if (wordEl && tipEl) {
+        const rect = wordEl.getBoundingClientRect();
+        tipEl.style.bottom = `${window.innerHeight - rect.top + 2}px`;
+        const margin = 80;
+        // Reset positioning
+        tipEl.style.left = '';
+        tipEl.style.right = '';
+        tipEl.style.transform = '';
+        if (rect.left < margin) {
+          tipEl.style.left = `${Math.max(4, rect.left)}px`;
+        } else if (rect.right > window.innerWidth - margin) {
+          tipEl.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+        } else {
+          tipEl.style.left = `${rect.left + rect.width / 2}px`;
+          tipEl.style.transform = 'translateX(-50%)';
+        }
+      }
+      rafRef.current = requestAnimationFrame(updatePosition);
+    };
+    rafRef.current = requestAnimationFrame(updatePosition);
+    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+  }, [showTooltip]);
+
+  const tooltipBaseStyle: React.CSSProperties = {
+    position: 'fixed',
+    pointerEvents: 'none',
+    zIndex: 9999,
+    whiteSpace: 'nowrap',
+    textAlign: 'center',
+    direction: 'ltr',
+    fontSize: `${Math.max(11, fontSize * 7)}px`,
+    fontFamily: 'system-ui, -apple-system, sans-serif',
+    color: '#fff',
+    backgroundColor: 'rgba(16, 185, 129, 0.92)',
+    padding: '2px 8px',
+    borderRadius: '4px',
+    lineHeight: 1.3,
+    fontWeight: 500,
+    boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
   };
 
   return (
@@ -817,7 +847,7 @@ function FlowingWordInner({ word, fontSize, selectedVerseKey, interactionsEnable
       }}
     >
       {showTooltip && (
-        <span style={getTooltipStyle()}>
+        <span ref={tooltipRef} style={tooltipBaseStyle}>
           {wordTranslation}
         </span>
       )}

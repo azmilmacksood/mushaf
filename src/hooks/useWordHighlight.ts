@@ -19,6 +19,10 @@ export function useWordHighlight(
   const [activeVerseKey, setActiveVerseKey] = useState<string | null>(null);
   const rafRef = useRef<number>(0);
   const timingsRef = useRef<VerseTiming[]>([]);
+  // Debounce: only commit a new word after it's been stable for DEBOUNCE_MS
+  const DEBOUNCE_MS = 80;
+  const pendingWord = useRef<WordLocation | null>(null);
+  const pendingSince = useRef<number>(0);
 
   useEffect(() => {
     timingsRef.current = chapterAudio?.verseTimings ?? [];
@@ -48,16 +52,25 @@ export function useWordHighlight(
     if (!activeTiming) return null;
 
     // Find active word within the verse segments
+    let lastPassedWord: number | null = null;
     for (const seg of activeTiming.segments) {
       const [wordPos, startMs, endMs] = seg;
       if (currentTimeMs >= startMs && currentTimeMs < endMs) {
         return { verseKey: activeTiming.verseKey, wordPosition: wordPos };
       }
+      // Track the most recent word whose segment has already ended
+      if (currentTimeMs >= endMs) {
+        lastPassedWord = wordPos;
+      }
     }
 
-    // If between segments, return last word of the verse (avoid jumping back to start)
-    const lastSeg = activeTiming.segments[activeTiming.segments.length - 1];
-    return { verseKey: activeTiming.verseKey, wordPosition: lastSeg ? lastSeg[0] : 1 };
+    // Between segments: return the most recent word that finished (not the last word of verse)
+    if (lastPassedWord != null) {
+      return { verseKey: activeTiming.verseKey, wordPosition: lastPassedWord };
+    }
+    // Before first segment starts: return first word
+    const firstSeg = activeTiming.segments[0];
+    return { verseKey: activeTiming.verseKey, wordPosition: firstSeg ? firstSeg[0] : 1 };
   }, []);
 
   useEffect(() => {
@@ -71,11 +84,20 @@ export function useWordHighlight(
       const word = findActiveWord(currentTimeMs);
 
       if (word) {
-        setActiveWord((prev) => {
-          if (prev?.verseKey === word.verseKey && prev?.wordPosition === word.wordPosition) return prev;
-          return word;
-        });
-        setActiveVerseKey(word.verseKey);
+        const now = performance.now();
+        const isSame = pendingWord.current?.verseKey === word.verseKey && pendingWord.current?.wordPosition === word.wordPosition;
+        if (!isSame) {
+          pendingWord.current = word;
+          pendingSince.current = now;
+        }
+        // Only commit if the word has been stable for DEBOUNCE_MS
+        if (now - pendingSince.current >= DEBOUNCE_MS || isSame) {
+          setActiveWord((prev) => {
+            if (prev?.verseKey === word.verseKey && prev?.wordPosition === word.wordPosition) return prev;
+            return word;
+          });
+          setActiveVerseKey(word.verseKey);
+        }
       }
 
       rafRef.current = requestAnimationFrame(tick);

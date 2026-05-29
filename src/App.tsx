@@ -589,6 +589,7 @@ function App() {
               navVersion={navVersion}
               activeSurahName={activeSurah?.englishName}
               selectedVerseKey={selectedVerseKey}
+              verseGlowActive={verseGlowActive}
               reciteHideVerses={reciteHideVerses}
               getBookmarkColor={getBookmarkColor}
               getWordHighlight={getWordHighlight}
