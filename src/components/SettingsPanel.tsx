@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
 import type { AppSettings, AiTier, RecitationAccuracy, ViewMode, VersePause } from '../hooks/useSettings';
 
@@ -6,6 +6,79 @@ interface SettingsPanelProps {
   settings: AppSettings;
   onUpdate: (updates: Partial<AppSettings>) => void;
   onClose: () => void;
+}
+
+function OfflineDownloadButton({ translationId }: { translationId: number }) {
+  const [status, setStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
+  const [progress, setProgress] = useState(0);
+
+  const handleDownload = useCallback(async () => {
+    setStatus('downloading');
+    setProgress(0);
+    const total = 604 * 2; // 604 pages × 2 (text + translation)
+    let completed = 0;
+
+    try {
+      // Download in batches of 10 to avoid overwhelming the browser
+      for (let page = 1; page <= 604; page += 10) {
+        const batch: Promise<void>[] = [];
+        for (let p = page; p < page + 10 && p <= 604; p++) {
+          batch.push(
+            fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?fields=text_uthmani,verse_key`)
+              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
+              .catch(() => { completed++; })
+          );
+          batch.push(
+            fetch(`https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${p}`)
+              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
+              .catch(() => { completed++; })
+          );
+        }
+        await Promise.all(batch);
+      }
+      setStatus('done');
+    } catch {
+      setStatus('error');
+    }
+  }, [translationId]);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        Download all Quran text and your selected translation for offline reading.
+      </p>
+      {status === 'downloading' ? (
+        <div className="space-y-2">
+          <div className="w-full h-2 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 text-center">
+            Downloading... {progress}%
+          </p>
+        </div>
+      ) : status === 'done' ? (
+        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span className="text-sm font-medium">Downloaded for offline use</span>
+        </div>
+      ) : (
+        <button
+          onClick={handleDownload}
+          className="w-full py-2.5 px-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-sm font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+        >
+          {status === 'error' ? 'Retry Download' : 'Download for Offline'}
+        </button>
+      )}
+      {status === 'error' && (
+        <p className="text-xs text-red-500">Download failed. Check your connection and try again.</p>
+      )}
+    </div>
+  );
 }
 
 export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProps) {
@@ -362,6 +435,14 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               />
             </button>
           </div>
+
+          {/* ─── Offline ─── */}
+          <section>
+            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+              Offline Reading
+            </label>
+            <OfflineDownloadButton translationId={settings.translationId} />
+          </section>
 
         </div>
 

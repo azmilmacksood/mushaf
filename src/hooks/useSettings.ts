@@ -9,6 +9,7 @@ export type VersePause = 'none' | 'short' | 'default' | 'long';
 export interface AppSettings {
   reciterId: number;
   reciterName: string;
+  translationId: number;
   aiTier: AiTier;
   swipeDirection: SwipeDirection;
   viewMode: ViewMode;
@@ -27,6 +28,7 @@ const STORAGE_KEY = 'quranAppSettings';
 const DEFAULT_SETTINGS: AppSettings = {
   reciterId: 5,        // Sheikh Hani ar-Rifai
   reciterName: 'Sheikh Hani ar-Rifai',
+  translationId: 20,   // Saheeh English
   aiTier: 'quick',
   swipeDirection: 'horizontal',
   viewMode: 'mushaf',
