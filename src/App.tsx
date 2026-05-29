@@ -97,7 +97,11 @@ function App() {
   const reciterId = settings.reciterId;
 
   // Selected verse (via word click) — auto-clears after 3s
-  const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(null);
+  const [selectedVerseKey, setSelectedVerseKey] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('lastReadVerse') || null;
+    } catch { return null; }
+  });
   const [verseGlowActive, setVerseGlowActive] = useState(false);
   const selectedVerseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wordByWordRef = useRef<any>(null);
@@ -433,9 +437,14 @@ function App() {
     }
   }, [audio.activeVerseKey]);
 
-  // Persist last-read page and sync URL path (/:surah/:verse or /:surah)
+  // Persist last-read page/verse and sync URL path (/:surah/:verse or /:surah)
   useEffect(() => {
-    try { localStorage.setItem('lastReadPage', String(currentPage)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem('lastReadPage', String(currentPage));
+      if (selectedVerseKey) {
+        localStorage.setItem('lastReadVerse', selectedVerseKey);
+      }
+    } catch { /* ignore */ }
     if (!surahs.length) return;
     const surah = surahs.findLast(s => currentPage >= s.pages[0] && currentPage <= s.pages[1]);
     if (surah) {
