@@ -15,11 +15,10 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
   const handleDownload = useCallback(async () => {
     setStatus('downloading');
     setProgress(0);
-    const total = 604 * 2; // 604 pages × 2 (text + translation)
+    const total = 604 * 3; // 604 pages × 3 (text + translation + word-by-word)
     let completed = 0;
 
     try {
-      // Download in batches of 10 to avoid overwhelming the browser
       for (let page = 1; page <= 604; page += 10) {
         const batch: Promise<void>[] = [];
         for (let p = page; p < page + 10 && p <= 604; p++) {
@@ -30,6 +29,11 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
           );
           batch.push(
             fetch(`https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${p}`)
+              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
+              .catch(() => { completed++; })
+          );
+          batch.push(
+            fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`)
               .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
               .catch(() => { completed++; })
           );
@@ -45,7 +49,7 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
   return (
     <div className="space-y-3">
       <p className="text-[11px] text-gray-500 dark:text-gray-400">
-        Download all Quran text and your selected translation for offline reading.
+        Download all Quran text, word-by-word tooltips, and your selected translation for offline reading.
       </p>
       {status === 'downloading' ? (
         <div className="space-y-2">
@@ -410,6 +414,14 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </div>
           </section>
 
+          {/* ─── Offline ─── */}
+          <section>
+            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+              Offline Reading
+            </label>
+            <OfflineDownloadButton translationId={settings.translationId} />
+          </section>
+
           {/* ─── Diagnostics ─── */}
           <div className="flex items-center justify-between">
             <div>
@@ -435,14 +447,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               />
             </button>
           </div>
-
-          {/* ─── Offline ─── */}
-          <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
-              Offline Reading
-            </label>
-            <OfflineDownloadButton translationId={settings.translationId} />
-          </section>
 
         </div>
 
