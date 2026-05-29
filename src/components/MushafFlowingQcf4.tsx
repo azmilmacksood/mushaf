@@ -55,8 +55,10 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
 }
 
 const TOTAL_PAGES = 604;
-const WINDOW_SIZE = 10;
+const WINDOW_SIZE = 5; // Keep max 5 pages in DOM
+const BUFFER_PAGES = 2; // Pages ahead/behind current
 const pageCache = new Map<number, Qcf4Page>();
+const pageHeightCache = new Map<number, number>(); // Estimated heights for evicted pages
 
 
 async function loadPageData(pageNum: number): Promise<Qcf4Page> {
@@ -340,8 +342,8 @@ export function MushafFlowingQcf4({
     // Clear old pages immediately to prevent showing stale content
     setPages([]);
     setLoading(true);
-    const start = Math.max(1, targetPage - 5);
-    const end = Math.min(TOTAL_PAGES, targetPage + WINDOW_SIZE - 1);
+    const start = Math.max(1, targetPage - BUFFER_PAGES);
+    const end = Math.min(TOTAL_PAGES, targetPage + BUFFER_PAGES);
     (async () => {
       const loaded = await loadPages(start, end);
       if (cancelled) return;
@@ -402,7 +404,7 @@ export function MushafFlowingQcf4({
 
   const navScrollTime = useRef(0);
 
-  // ─── Scroll handler: track visible page + expand window ────────────────────
+  // ─── Scroll handler: track visible page + sliding window ────────────────────
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
     if (!el || loadingMore.current) return;
@@ -413,14 +415,16 @@ export function MushafFlowingQcf4({
     // Suppress expansion for 2s after navigation to prevent scroll-position corruption
     const suppressExpand = Date.now() - navScrollTime.current < 2000;
 
-    // Track visible pages
+    // Track visible pages and measure rendered page heights
     const pageEls = el.querySelectorAll('[data-page]');
     const containerRect = el.getBoundingClientRect();
     const visiblePages: number[] = [];
     for (const pe of pageEls) {
       const rect = pe.getBoundingClientRect();
+      // Record actual rendered height for scroll position estimation
+      const pNum = Number(pe.getAttribute('data-page'));
+      if (pNum) pageHeightCache.set(pNum, rect.height);
       if (rect.bottom > containerRect.top && rect.top < containerRect.bottom) {
-        const pNum = Number(pe.getAttribute('data-page'));
         if (pNum) visiblePages.push(pNum);
       }
     }
@@ -440,32 +444,57 @@ export function MushafFlowingQcf4({
     // Expand at bottom
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 1500 && windowEnd < TOTAL_PAGES) {
       loadingMore.current = true;
-      const nextEnd = Math.min(TOTAL_PAGES, windowEnd + WINDOW_SIZE);
+      const nextEnd = Math.min(TOTAL_PAGES, windowEnd + BUFFER_PAGES);
+      // Evict from top if window would exceed max size
+      const newStart = Math.max(1, Math.max(windowStart, nextEnd - WINDOW_SIZE + 1));
       (async () => {
         const newPages = await loadPages(windowEnd + 1, nextEnd);
+        const prevScrollHeight = el.scrollHeight;
+        const prevScrollTop = el.scrollTop;
         setPages(prev => {
           const existing = new Set(prev.map(p => p.page));
-          return [...prev, ...newPages.filter(p => !existing.has(p.page))];
+          const combined = [...prev, ...newPages.filter(p => !existing.has(p.page))];
+          // Evict pages from top
+          return combined.filter(p => p.page >= newStart);
         });
+        setWindowStart(newStart);
         setWindowEnd(nextEnd);
-        loadingMore.current = false;
+        // If we evicted from top, scroll position needs adjustment
+        if (newStart > windowStart) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const removedHeight = prevScrollHeight - el.scrollHeight;
+              if (removedHeight > 0) {
+                el.scrollTop = prevScrollTop - removedHeight;
+              }
+              loadingMore.current = false;
+            });
+          });
+        } else {
+          loadingMore.current = false;
+        }
       })();
     }
 
     // Expand at top
     if (el.scrollTop < 1500 && windowStart > 1) {
       loadingMore.current = true;
-      const newStart = Math.max(1, windowStart - WINDOW_SIZE);
+      const newStart = Math.max(1, windowStart - BUFFER_PAGES);
+      // Evict from bottom if window would exceed max size
+      const newEnd = Math.min(TOTAL_PAGES, Math.min(windowEnd, newStart + WINDOW_SIZE - 1));
       (async () => {
         const newPages = await loadPages(newStart, windowStart - 1);
         const prevScrollHeight = el.scrollHeight;
         const prevScrollTop = el.scrollTop;
         setPages(prev => {
           const existing = new Set(prev.map(p => p.page));
-          return [...newPages.filter(p => !existing.has(p.page)), ...prev];
+          const combined = [...newPages.filter(p => !existing.has(p.page)), ...prev];
+          // Evict pages from bottom
+          return combined.filter(p => p.page <= newEnd);
         });
         setWindowStart(newStart);
-        // Wait for React to commit DOM, then restore scroll position
+        setWindowEnd(newEnd);
+        // Restore scroll position after prepending
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             const addedHeight = el.scrollHeight - prevScrollHeight;
