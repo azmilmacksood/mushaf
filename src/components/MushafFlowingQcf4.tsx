@@ -463,19 +463,24 @@ export function MushafFlowingQcf4({
     // Expand at top
     if (el.scrollTop < 1500 && windowStart > 1) {
       loadingMore.current = true;
-      const prevScrollHeight = el.scrollHeight;
       const newStart = Math.max(1, windowStart - WINDOW_SIZE);
       (async () => {
         const newPages = await loadPages(newStart, windowStart - 1);
+        const prevScrollHeight = el.scrollHeight;
+        const prevScrollTop = el.scrollTop;
         setPages(prev => {
           const existing = new Set(prev.map(p => p.page));
           return [...newPages.filter(p => !existing.has(p.page)), ...prev];
         });
         setWindowStart(newStart);
+        // Wait for React to commit DOM, then restore scroll position
         requestAnimationFrame(() => {
-          el.scrollTop += el.scrollHeight - prevScrollHeight;
+          requestAnimationFrame(() => {
+            const addedHeight = el.scrollHeight - prevScrollHeight;
+            el.scrollTop = prevScrollTop + addedHeight;
+            loadingMore.current = false;
+          });
         });
-        loadingMore.current = false;
       })();
     }
   }, [onPageChange, onVisiblePagesChange, windowStart, windowEnd]);
