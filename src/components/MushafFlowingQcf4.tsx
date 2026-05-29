@@ -58,12 +58,6 @@ const TOTAL_PAGES = 604;
 const WINDOW_SIZE = 10;
 const pageCache = new Map<number, Qcf4Page>();
 
-// Juz start verses — maps verse_key to juz number (1-30)
-const JUZ_START_MAP: Record<string, number> = {
-  '1:1':1,'2:142':2,'2:253':3,'3:93':4,'4:24':5,'4:148':6,'5:83':7,'6:111':8,'7:88':9,'8:41':10,
-  '9:93':11,'11:6':12,'12:53':13,'15:1':14,'17:1':15,'18:75':16,'21:1':17,'23:1':18,'25:21':19,'27:56':20,
-  '29:46':21,'33:31':22,'36:28':23,'39:32':24,'41:47':25,'46:1':26,'51:31':27,'58:1':28,'67:1':29,'78:1':30,
-};
 
 async function loadPageData(pageNum: number): Promise<Qcf4Page> {
   if (pageCache.has(pageNum)) return pageCache.get(pageNum)!;
@@ -200,7 +194,6 @@ export function MushafFlowingQcf4({
   const pinchStartFontSize = useRef(fontSize);
   const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
-  const renderedJuzMarkers = useRef(new Set<number>());
 
   const showLabels = useCallback(() => {
     setLabelsActive(true);
@@ -346,7 +339,6 @@ export function MushafFlowingQcf4({
 
     // Clear old pages immediately to prevent showing stale content
     setPages([]);
-    renderedJuzMarkers.current = new Set<number>();
     setLoading(true);
     const start = Math.max(1, targetPage - 5);
     const end = Math.min(TOTAL_PAGES, targetPage + WINDOW_SIZE - 1);
@@ -613,50 +605,13 @@ export function MushafFlowingQcf4({
           <span key={page.page} data-page={page.page} className="flowing-page">
             {page.lines.map(line =>
               line.words.map((word, idx) => {
-                // Handle quarter/juz markers
-                if (word.type === 'quarter') {
-                  const juzNum = word.verse_key ? JUZ_START_MAP[word.verse_key] : undefined;
-                  if (juzNum) renderedJuzMarkers.current.add(juzNum);
-                  const label = juzNum ? `Juz ${juzNum}` : '';
-                  return (
-                    <div key={`${page.page}-${line.line}-${idx}`} className="w-full flex items-center justify-center gap-3 py-2 my-1" dir="ltr">
-                      <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                      {label && (
-                        <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                          {label}
-                        </span>
-                      )}
-                      <span style={{ fontFamily: word.font, fontSize: fontSize * 0.7 }} className="text-emerald-500/60 dark:text-emerald-400/50">
-                        {word.char}
-                      </span>
-                      {label && (
-                        <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                          {label}
-                        </span>
-                      )}
-                      <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                    </div>
-                  );
-                }
-
-                // Insert standalone juz marker before first word of a juz-start verse
-                const juzNum = (word.type === 'word' && word.position === 1 && word.verse_key) ? JUZ_START_MAP[word.verse_key] : undefined;
-                const showJuzMarker = juzNum && !renderedJuzMarkers.current.has(juzNum);
-                if (showJuzMarker) renderedJuzMarkers.current.add(juzNum);
+                // Skip quarter markers (hizb ornaments) — not rendered in flowing mode
+                if (word.type === 'quarter') return null;
 
                 const isSpecial = word.type === 'surah_header' || word.type === 'bismillah';
                 if (isSpecial) {
                   return (
                     <div key={`${page.page}-${line.line}-${idx}`} data-sura-header={word.type === 'surah_header' ? word.sura : undefined} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-                      {showJuzMarker && (
-                        <div className="w-full flex items-center justify-center gap-3 py-2 mb-1" dir="ltr">
-                          <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                          <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Juz {juzNum}</span>
-                          <span className="text-emerald-500/60 dark:text-emerald-400/50">❖</span>
-                          <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Juz {juzNum}</span>
-                          <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                        </div>
-                      )}
                       <FlowingWord
                         word={word}
                         fontSize={fontSize}
@@ -675,15 +630,6 @@ export function MushafFlowingQcf4({
                 }
                 return (
                   <span key={`${page.page}-${line.line}-${idx}`}>
-                    {showJuzMarker && (
-                      <div className="w-full flex items-center justify-center gap-3 py-2 my-1" dir="ltr">
-                        <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                        <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Juz {juzNum}</span>
-                        <span className="text-emerald-500/60 dark:text-emerald-400/50">❖</span>
-                        <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap">Juz {juzNum}</span>
-                        <div className="flex-1 h-px bg-emerald-300/40 dark:bg-emerald-600/30" />
-                      </div>
-                    )}
                     <FlowingWord
                       word={word}
                       fontSize={fontSize}
