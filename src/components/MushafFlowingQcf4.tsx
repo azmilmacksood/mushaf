@@ -348,8 +348,8 @@ export function MushafFlowingQcf4({
     setPages([]);
     renderedJuzMarkers.current = new Set<number>();
     setLoading(true);
-    const start = Math.max(1, targetPage);
-    const end = Math.min(TOTAL_PAGES, start + WINDOW_SIZE - 1);
+    const start = Math.max(1, targetPage - 5);
+    const end = Math.min(TOTAL_PAGES, targetPage + WINDOW_SIZE - 1);
     (async () => {
       const loaded = await loadPages(start, end);
       if (cancelled) return;
