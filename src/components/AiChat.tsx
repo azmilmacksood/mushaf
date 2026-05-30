@@ -14,6 +14,7 @@ const mdComponents = {
 };
 
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
+const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
 const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
 
@@ -84,6 +85,11 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     tierRef.current = tier;
   }, [tier]);
 
+  // Warmup ping to prevent Azure Function cold start
+  useEffect(() => {
+    fetch(AI_PING_URL, { method: 'GET', mode: 'no-cors' }).catch(() => {});
+  }, []);
+
   // Typing animation effect
   useEffect(() => {
     if (!isTyping || streamingRef.current) return; // Skip animation during SSE streaming
