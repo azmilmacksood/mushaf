@@ -7,12 +7,12 @@ namespace QuranAiFunc;
 public class PingFunction
 {
     [Function("Ping")]
-    public HttpResponseData Run(
+    public async Task<HttpResponseData> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "ping")] HttpRequestData req)
     {
         var response = req.CreateResponse(HttpStatusCode.OK);
         response.Headers.Add("Content-Type", "text/plain");
-        response.WriteString("ok");
+        await response.WriteStringAsync("ok");
         return response;
     }
 }
