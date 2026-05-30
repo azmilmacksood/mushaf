@@ -1,6 +1,12 @@
 {
     "version": "2.0",
     "telemetryMode": "OpenTelemetry",
+    "extensions": {
+        "http": {
+            "routePrefix": "api"
+        }
+    },
+    "functionTimeout": "00:05:00",
     "logging": {
         "applicationInsights": {
             "samplingSettings": {

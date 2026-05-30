@@ -210,24 +210,33 @@ public class AskFunction
                 MaxOutputTokenCount = maxTokens,
             };
 
-            var completion = await chatClient.CompleteChatAsync(messages, options);
-            var content = completion.Value.Content;
-            if (content == null || content.Count == 0 || string.IsNullOrEmpty(content[0].Text))
-            {
-                var emptyResponse = req.CreateResponse(HttpStatusCode.OK);
-                emptyResponse.Headers.Add("Content-Type", "application/json");
-                await emptyResponse.WriteStringAsync(JsonSerializer.Serialize(new
-                {
-                    answer = "I wasn't able to generate a response for this question. Please try rephrasing.",
-                    followUps = new List<string>(),
-                    actualTier,
-                    remainingScholar,
-                }));
-                return emptyResponse;
-            }
-            var rawAnswer = content[0].Text;
+            // Use streaming for faster time-to-first-token
+            var response = req.CreateResponse(HttpStatusCode.OK);
+            response.Headers.Add("Content-Type", "text/event-stream");
+            response.Headers.Add("Cache-Control", "no-cache");
+            response.Headers.Add("X-Accel-Buffering", "no");
+            response.Headers.Add("X-RateLimit-Remaining", remaining.ToString());
 
-            // Parse follow-up suggestions from the response
+            var fullText = new System.Text.StringBuilder();
+            var stream = response.Body;
+            var writer = new System.IO.StreamWriter(stream, leaveOpen: true);
+
+            await foreach (var update in chatClient.CompleteChatStreamingAsync(messages, options))
+            {
+                foreach (var part in update.ContentUpdate)
+                {
+                    if (!string.IsNullOrEmpty(part.Text))
+                    {
+                        fullText.Append(part.Text);
+                        var escaped = JsonSerializer.Serialize(part.Text);
+                        await writer.WriteAsync($"data: {{\"token\":{escaped}}}\n\n");
+                        await writer.FlushAsync();
+                    }
+                }
+            }
+
+            // Parse follow-ups from the full response
+            var rawAnswer = fullText.ToString();
             var lines = rawAnswer.Split('\n');
             var followUps = new List<string>();
             var answerLines = new List<string>();
@@ -246,7 +255,7 @@ public class AskFunction
                 }
             }
 
-            // Fallback: if no >>>FOLLOWUP: markers found, try to extract trailing questions
+            // Fallback: extract trailing questions as follow-ups
             if (followUps.Count == 0)
             {
                 var trailingQuestions = new List<int>();
@@ -254,8 +263,6 @@ public class AskFunction
                 {
                     var trimmed = answerLines[i].Trim();
                     if (string.IsNullOrEmpty(trimmed)) continue;
-
-                    // Match lines that look like questions: start with number/dash/bullet or end with ?
                     var cleaned = System.Text.RegularExpressions.Regex.Replace(trimmed, @"^[\d]+[\.\)]\s*|^[-•–]\s*", "").Trim();
                     if (cleaned.EndsWith("?") && cleaned.Length > 10)
                     {
@@ -263,11 +270,8 @@ public class AskFunction
                         if (trailingQuestions.Count >= 3) break;
                     }
                     else if (trailingQuestions.Count > 0)
-                    {
-                        break; // Stop once we hit a non-question after finding some
-                    }
+                        break;
                 }
-
                 if (trailingQuestions.Count > 0)
                 {
                     trailingQuestions.Reverse();
@@ -276,26 +280,15 @@ public class AskFunction
                         var cleaned = System.Text.RegularExpressions.Regex.Replace(answerLines[idx].Trim(), @"^[\d]+[\.\)]\s*|^[-•–]\s*", "").Trim();
                         followUps.Add(cleaned);
                     }
-                    // Remove those lines from the answer
-                    foreach (var idx in trailingQuestions.OrderByDescending(x => x))
-                    {
-                        answerLines.RemoveAt(idx);
-                    }
                 }
             }
 
-            var answer = string.Join('\n', answerLines).TrimEnd();
+            // Send final event with metadata
+            var donePayload = JsonSerializer.Serialize(new { done = true, followUps, actualTier, remainingScholar });
+            await writer.WriteAsync($"data: {donePayload}\n\n");
+            await writer.FlushAsync();
+            await writer.DisposeAsync();
 
-            var response = req.CreateResponse(HttpStatusCode.OK);
-            response.Headers.Add("Content-Type", "application/json");
-            response.Headers.Add("X-RateLimit-Remaining", remaining.ToString());
-            await response.WriteStringAsync(JsonSerializer.Serialize(new
-            {
-                answer,
-                followUps,
-                actualTier,
-                remainingScholar,
-            }));
             return response;
         }
         catch (Exception ex)

@@ -57,6 +57,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [actualTier, setActualTier] = useState<string | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
   const fullTextRef = useRef('');
+  const streamingRef = useRef(false); // true when using SSE streaming (skip typing animation)
   const tierRef = useRef(tier);
 
   // Clear chat when verse context changes
@@ -85,7 +86,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
 
   // Typing animation effect
   useEffect(() => {
-    if (!isTyping) return;
+    if (!isTyping || streamingRef.current) return; // Skip animation during SSE streaming
     const fullText = fullTextRef.current;
     const usedTier = actualTier;
     let index = 0;
@@ -134,47 +135,108 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         verseText,
         translation,
         tier: tierRef.current,
-        history: messages.map(m => ({ role: m.role, content: m.content })),
+        // Limit history to last 4 messages to reduce token count and latency
+        history: messages.slice(-4).map(m => ({ role: m.role, content: m.content })),
       };
 
-      let data: { answer: string; followUps?: string[]; actualTier?: string; remainingScholar?: number; error?: string };
-      let statusCode: number;
-
       if (Capacitor.isNativePlatform()) {
+        // Native: no streaming support, use regular POST
         const nativeRes = await CapacitorHttp.post({
           url: AI_FUNCTION_URL,
           headers: { 'Content-Type': 'application/json' },
           data: payload,
         });
-        statusCode = nativeRes.status;
-        data = typeof nativeRes.data === 'string' ? JSON.parse(nativeRes.data) : nativeRes.data;
+        if (nativeRes.status === 429) {
+          const d = typeof nativeRes.data === 'string' ? JSON.parse(nativeRes.data) : nativeRes.data;
+          throw new Error(d?.error || 'You have reached the question limit. Please wait a minute before asking more.');
+        }
+        if (nativeRes.status < 200 || nativeRes.status >= 300) throw new Error('Failed to get response');
+        // Native gets SSE text — parse it
+        const text = typeof nativeRes.data === 'string' ? nativeRes.data : JSON.stringify(nativeRes.data);
+        let fullAnswer = '';
+        let followUpsResult: string[] = [];
+        let resTier: string | undefined;
+        let resRemaining: number | undefined;
+        for (const line of text.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          try {
+            const evt = JSON.parse(line.slice(6));
+            if (evt.token) fullAnswer += evt.token;
+            if (evt.done) {
+              followUpsResult = evt.followUps || [];
+              resTier = evt.actualTier;
+              resRemaining = evt.remainingScholar;
+            }
+          } catch { /* skip malformed lines */ }
+        }
+        setCachedResponse(question, verseKey, tierRef.current, fullAnswer, followUpsResult, resTier);
+        if (resTier) setActualTier(resTier);
+        if (resRemaining != null) setRemainingScholar(resRemaining);
+        fullTextRef.current = fullAnswer;
+        setTypingText('');
+        setIsTyping(true);
+        if (followUpsResult.length > 0) setFollowUps(followUpsResult);
       } else {
+        // Web: use streaming fetch for real-time token display
         const res = await fetch(AI_FUNCTION_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        statusCode = res.status;
-        data = await res.json();
-      }
 
-      if (statusCode < 200 || statusCode >= 300) {
-        if (statusCode === 429) {
-          throw new Error(data?.error || 'You have reached the question limit. Please wait a minute before asking more.');
+        if (res.status === 429) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(d?.error || 'You have reached the question limit. Please wait a minute before asking more.');
         }
-        throw new Error('Failed to get response');
-      }
-      // Cache the response
-      setCachedResponse(question, verseKey, tierRef.current, data.answer, data.followUps, data.actualTier);
-      // Track tier info from response
-      if (data.actualTier) setActualTier(data.actualTier);
-      if (data.remainingScholar != null) setRemainingScholar(data.remainingScholar);
-      // Start typing animation instead of adding message immediately
-      fullTextRef.current = data.answer;
-      setTypingText('');
-      setIsTyping(true);
-      if (data.followUps && data.followUps.length > 0) {
-        setFollowUps(data.followUps);
+        if (!res.ok) throw new Error('Failed to get response');
+
+        // Stream tokens as they arrive
+        const reader = res.body?.getReader();
+        const decoder = new TextDecoder();
+        let fullAnswer = '';
+        let followUpsResult: string[] = [];
+        let resTier: string | undefined;
+        let resRemaining: number | undefined;
+        let buffer = '';
+
+        if (reader) {
+          setLoading(false); // Hide loading spinner, show streaming text
+          streamingRef.current = true;
+          setIsTyping(true); // Show typing bubble for streamed content
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || ''; // Keep incomplete line in buffer
+            for (const line of lines) {
+              if (!line.startsWith('data: ')) continue;
+              try {
+                const evt = JSON.parse(line.slice(6));
+                if (evt.token) {
+                  fullAnswer += evt.token;
+                  setTypingText(fullAnswer);
+                }
+                if (evt.done) {
+                  followUpsResult = evt.followUps || [];
+                  resTier = evt.actualTier;
+                  resRemaining = evt.remainingScholar;
+                }
+              } catch { /* skip malformed */ }
+            }
+          }
+        }
+
+        setCachedResponse(question, verseKey, tierRef.current, fullAnswer, followUpsResult, resTier);
+        if (resTier) setActualTier(resTier);
+        if (resRemaining != null) setRemainingScholar(resRemaining);
+        // Add completed message
+        streamingRef.current = false;
+        setIsTyping(false);
+        setTypingText('');
+        setMessages(prev => [...prev, { role: 'assistant', content: fullAnswer, tier: resTier ?? undefined }]);
+        if (followUpsResult.length > 0) setFollowUps(followUpsResult);
+        return; // Skip the finally setLoading(false) — already done
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sorry, I was unable to process your question. Please try again.';
