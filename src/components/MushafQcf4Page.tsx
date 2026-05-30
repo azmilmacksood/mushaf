@@ -422,8 +422,8 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
           fontFamily: `"${word.font}"`,
           fontSize: isHeader
             ? 'clamp(1.4em, 6cqw, 4em)'
-            : 'clamp(1.2em, min(5.5cqw, 5.5cqh), 4em)',
-          lineHeight: 1.6,
+            : 'clamp(1.2em, min(6cqw, 6cqh), 4em)',
+          lineHeight: 1.45,
           display: (isHeader || isBismillah) ? 'block' : 'inline-block',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,
           width: (isHeader || isBismillah) ? '100%' : undefined,
