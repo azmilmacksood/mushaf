@@ -865,11 +865,14 @@ export function useWordByWordRecitation({
         if (data.status === 'started') {
           setStatusMessage('Listening…');
           setConnecting(false);
-          resetSilenceTimer();
+          // Don't reset silence timer here — restart loop would prevent timeout.
+          // Timer only resets on actual speech (partialResults or final result).
         }
       });
 
       nativeActiveRef.current = true;
+      // Start the silence timer once — only actual speech resets it
+      resetSilenceTimer();
       // Android's SpeechRecognizer ends after brief silence (~2s).
       // We restart seamlessly in a loop so the user perceives continuous listening.
       let sessionCount = 0;
