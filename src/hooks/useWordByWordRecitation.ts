@@ -870,10 +870,13 @@ export function useWordByWordRecitation({
       });
 
       nativeActiveRef.current = true;
-      // With partialResults: true, start() resolves when session ends (with final matches)
+      // Android's SpeechRecognizer ends after brief silence (~2s).
+      // We restart seamlessly in a loop so the user perceives continuous listening.
+      let sessionCount = 0;
       const startAndRestart = async () => {
         if (!activeRef.current) return;
         try {
+          sessionCount++;
           const result = await NativeSpeechRecognition.start({
             language: 'ar-SA',
             partialResults: true,
@@ -885,17 +888,21 @@ export function useWordByWordRecitation({
             resetSilenceTimer();
             processResult(result.matches[0], true);
           }
-          // Auto-restart for continuous listening
+          // Auto-restart for continuous listening with a brief pause
+          // to avoid hammering the recognizer and causing audible clicks
           if (activeRef.current) {
+            await new Promise(r => setTimeout(r, 150));
             startAndRestart();
           }
         } catch (err) {
           if (activeRef.current) {
-            addLog(`❌ Session error: ${err}`);
-            // Try to restart after error
-            setTimeout(() => {
-              if (activeRef.current) startAndRestart();
-            }, 500);
+            // Only log first few errors to avoid spam
+            if (sessionCount <= 3) {
+              addLog(`❌ Session error: ${err}`);
+            }
+            // Wait longer before retrying after error
+            await new Promise(r => setTimeout(r, 1000));
+            if (activeRef.current) startAndRestart();
           }
         }
       };
