@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useSurahList, usePageData } from './hooks/useQuran';
 import { fetchVersePageNumber, fetchPageWords } from './api/quran';
 import { useVerseAudioPlayer } from './hooks/useAudioPlayer';
@@ -17,6 +18,26 @@ import './index.css';
 
 /** Shared auto-hide timeout for verse glow and UI labels/FAB (ms) */
 const UI_AUTO_HIDE_MS = 5000;
+
+/** Debug overlay for Android speech recognition - shows logs on screen */
+function ReciteDebugOverlay({ logs, active, show }: { logs: string[]; active: boolean; show: boolean }) {
+  if (!show) return null;
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  if (!isAndroid) return null;
+  const recentLogs = logs.length > 0 ? logs.slice(-15) : [`[waiting] active=${active}, logs=${logs.length}`];
+  return (
+    <div style={{
+      position: 'fixed', bottom: 60, left: 4, right: 4, zIndex: 9999,
+      background: 'rgba(0,0,0,0.9)', color: '#0f0', fontSize: 11,
+      fontFamily: 'monospace', padding: 8, borderRadius: 6,
+      maxHeight: 220, overflowY: 'auto', pointerEvents: 'none',
+      border: '1px solid #0f0',
+    }}>
+      <div style={{ color: '#ff0', marginBottom: 4 }}>🐛 DEBUG {active ? '🎙️ ACTIVE' : '⏸️ IDLE'}</div>
+      {recentLogs.map((l, i) => <div key={i} style={{ marginBottom: 1 }}>{l}</div>)}
+    </div>
+  );
+}
 
 function App() {
   const isPwa = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
@@ -547,6 +568,7 @@ function App() {
             onRevealNextWord={handleToggleVerses}
             onOpenSettings={() => setSettingsOpen(true)}
           />
+          <ReciteDebugOverlay logs={wordByWord.logs} active={wordByWord.active} show={settings.showDiagnostics} />
         </main>
       </div>
     );
@@ -718,6 +740,7 @@ function App() {
       )}
 
       </div>
+      <ReciteDebugOverlay logs={wordByWord.logs} active={wordByWord.active} show={settings.showDiagnostics} />
     </div>
   );
 }

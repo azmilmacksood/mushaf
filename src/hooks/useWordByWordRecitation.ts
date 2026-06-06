@@ -309,6 +309,9 @@ export function useWordByWordRecitation({
   }, []);
 
   const isNativePlatform = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  // On Android Capacitor, use our custom native bridge (handles continuous recognition properly)
+  // Web Speech API is not available in Android WebView, only in full Chrome
+  const useNative = isNativePlatform;
   const isSupported = isNativePlatform || (typeof window !== 'undefined' && !!(
     (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
@@ -804,7 +807,16 @@ export function useWordByWordRecitation({
     // Stop native speech recognition
     if (nativeActiveRef.current) {
       nativeActiveRef.current = false;
-      NativeSpeechRecognition.stop().catch(() => { /* ignore */ });
+      // Use our custom bridge to stop
+      const androidAudio = (window as unknown as {
+        AndroidAudio?: { stopContinuousRecognition: () => void; unmuteSpeechBeep: () => void }
+      }).AndroidAudio;
+      if (androidAudio) {
+        androidAudio.stopContinuousRecognition();
+        androidAudio.unmuteSpeechBeep();
+      }
+      // Clean up callback
+      (window as unknown as { __speechCallback?: unknown }).__speechCallback = undefined;
       if (nativeListenerRef.current) {
         nativeListenerRef.current.remove().catch(() => { /* ignore */ });
         nativeListenerRef.current = null;
@@ -828,8 +840,9 @@ export function useWordByWordRecitation({
 
   const startNativeRecognition = useCallback(async () => {
     try {
-      // Request permissions
+      addLog('[NATIVE] Requesting permissions...');
       const perms = await NativeSpeechRecognition.requestPermissions();
+      addLog(`[NATIVE] Permission: ${perms.speechRecognition}`);
       if (perms.speechRecognition !== 'granted') {
         setStatusMessage('Microphone access denied');
         addLog('ERROR: Permission denied');
@@ -837,65 +850,55 @@ export function useWordByWordRecitation({
         return;
       }
 
-      // Check availability
-      const { available } = await NativeSpeechRecognition.available();
-      if (!available) {
-        setStatusMessage('Speech recognition not available');
-        addLog('ERROR: Native speech recognition not available');
+      const androidAudio = (window as unknown as {
+        AndroidAudio?: {
+          muteSpeechBeep: () => void;
+          unmuteSpeechBeep: () => void;
+          startContinuousRecognition: (lang: string) => void;
+          stopContinuousRecognition: () => void;
+        }
+      }).AndroidAudio;
+
+      if (!androidAudio) {
+        addLog('ERROR: AndroidAudio bridge not available');
         stop();
         return;
       }
 
-      // Remove any previous listeners
-      await NativeSpeechRecognition.removeAllListeners();
-
-      // Listen for partial results — this is the primary way we get transcriptions
-      const listener = await NativeSpeechRecognition.addListener('partialResults', (data: { matches: string[] }) => {
+      // Set up the callback that Java will invoke
+      (window as unknown as { __speechCallback?: (type: string, ...args: unknown[]) => void }).__speechCallback = (type: string, ...args: unknown[]) => {
         if (!activeRef.current) return;
-        resetSilenceTimer();
-        const transcript = data.matches?.[0];
-        if (transcript && transcript.trim().length > 0) {
-          processResult(transcript, false);
-        }
-      });
-      nativeListenerRef.current = listener;
 
-      // Helper to start a single recognition session
-      const startSession = () => {
-        if (!activeRef.current) return;
-        NativeSpeechRecognition.start({
-          language: 'ar-SA',
-          partialResults: true,
-          popup: false,
-          maxResults: 3,
-        }).catch((err: unknown) => {
-          if (activeRef.current) {
-            addLog(`❌ Session error: ${err}`);
-            // Retry after delay
-            setTimeout(() => { if (activeRef.current) startSession(); }, 1000);
+        if (type === 'onResult') {
+          const transcript = args[0] as string;
+          const isFinal = args[1] as boolean;
+          if (transcript && transcript.trim().length > 0) {
+            resetSilenceTimer();
+            addLog(`[RESULT] "${transcript}" final=${isFinal}`);
+            processResult(transcript, isFinal);
           }
-        });
+        } else if (type === 'onState') {
+          const status = args[0] as string;
+          addLog(`[STATE] ${status}`);
+          if (status === 'started') {
+            setStatusMessage('Listening…');
+            setConnecting(false);
+          }
+        } else if (type === 'onError') {
+          addLog(`[ERROR] code=${args[0]}`);
+        }
       };
 
-      // Listen for state changes — restart when session ends
-      await NativeSpeechRecognition.addListener('listeningState', (data: { status: 'started' | 'stopped' }) => {
-        if (data.status === 'started') {
-          setStatusMessage('Listening…');
-          setConnecting(false);
-        } else if (data.status === 'stopped') {
-          // Android's SpeechRecognizer ends after brief silence (~2-3s).
-          // Restart seamlessly after a short pause.
-          if (activeRef.current) {
-            setTimeout(() => { if (activeRef.current) startSession(); }, 300);
-          }
-        }
-      });
-
       nativeActiveRef.current = true;
-      // Start the silence timer once — only actual speech resets it
+      // Mute system beeps
+      androidAudio.muteSpeechBeep();
+      // Start the silence timer
       resetSilenceTimer();
-      // Start the first recognition session
-      startSession();
+      // Start continuous recognition (Java handles restart loop internally)
+      addLog('[NATIVE] Starting continuous recognition...');
+      androidAudio.startContinuousRecognition('ar-SA');
+      setStatusMessage('Listening…');
+      setConnecting(false);
     } catch (err) {
       addLog(`❌ Native start failed: ${err}`);
       setStatusMessage('Failed to start');
@@ -995,12 +998,13 @@ export function useWordByWordRecitation({
   }, [addLog, processResult, resetSilenceTimer, stop]);
 
   const startRecognition = useCallback(() => {
-    if (isNativePlatform) {
+    addLog(`[PATH] useNative=${useNative}`);
+    if (useNative) {
       startNativeRecognition();
     } else {
       startWebRecognition();
     }
-  }, [isNativePlatform, startNativeRecognition, startWebRecognition]);
+  }, [useNative, addLog, startNativeRecognition, startWebRecognition]);
 
   // ─── Public Start ────────────────────────────────────────────────────────
 
