@@ -849,7 +849,7 @@ export function useWordByWordRecitation({
       // Remove any previous listeners
       await NativeSpeechRecognition.removeAllListeners();
 
-      // Listen for partial results
+      // Listen for partial results — this is the primary way we get transcriptions
       const listener = await NativeSpeechRecognition.addListener('partialResults', (data: { matches: string[] }) => {
         if (!activeRef.current) return;
         resetSilenceTimer();
@@ -860,56 +860,42 @@ export function useWordByWordRecitation({
       });
       nativeListenerRef.current = listener;
 
-      // Listen for state changes (logging only, restart handled by startAndRestart loop)
+      // Helper to start a single recognition session
+      const startSession = () => {
+        if (!activeRef.current) return;
+        NativeSpeechRecognition.start({
+          language: 'ar-SA',
+          partialResults: true,
+          popup: false,
+          maxResults: 3,
+        }).catch((err: unknown) => {
+          if (activeRef.current) {
+            addLog(`❌ Session error: ${err}`);
+            // Retry after delay
+            setTimeout(() => { if (activeRef.current) startSession(); }, 1000);
+          }
+        });
+      };
+
+      // Listen for state changes — restart when session ends
       await NativeSpeechRecognition.addListener('listeningState', (data: { status: 'started' | 'stopped' }) => {
         if (data.status === 'started') {
           setStatusMessage('Listening…');
           setConnecting(false);
-          // Don't reset silence timer here — restart loop would prevent timeout.
-          // Timer only resets on actual speech (partialResults or final result).
+        } else if (data.status === 'stopped') {
+          // Android's SpeechRecognizer ends after brief silence (~2-3s).
+          // Restart seamlessly after a short pause.
+          if (activeRef.current) {
+            setTimeout(() => { if (activeRef.current) startSession(); }, 300);
+          }
         }
       });
 
       nativeActiveRef.current = true;
       // Start the silence timer once — only actual speech resets it
       resetSilenceTimer();
-      // Android's SpeechRecognizer ends after brief silence (~2s).
-      // We restart seamlessly in a loop so the user perceives continuous listening.
-      let sessionCount = 0;
-      const startAndRestart = async () => {
-        if (!activeRef.current) return;
-        try {
-          sessionCount++;
-          const result = await NativeSpeechRecognition.start({
-            language: 'ar-SA',
-            partialResults: true,
-            popup: false,
-            maxResults: 3,
-          });
-          // start() resolves when the session ends — process final result if available
-          if (activeRef.current && result?.matches?.[0]) {
-            resetSilenceTimer();
-            processResult(result.matches[0], true);
-          }
-          // Auto-restart for continuous listening with a brief pause
-          // to avoid hammering the recognizer and causing audible clicks
-          if (activeRef.current) {
-            await new Promise(r => setTimeout(r, 150));
-            startAndRestart();
-          }
-        } catch (err) {
-          if (activeRef.current) {
-            // Only log first few errors to avoid spam
-            if (sessionCount <= 3) {
-              addLog(`❌ Session error: ${err}`);
-            }
-            // Wait longer before retrying after error
-            await new Promise(r => setTimeout(r, 1000));
-            if (activeRef.current) startAndRestart();
-          }
-        }
-      };
-      startAndRestart();
+      // Start the first recognition session
+      startSession();
     } catch (err) {
       addLog(`❌ Native start failed: ${err}`);
       setStatusMessage('Failed to start');
