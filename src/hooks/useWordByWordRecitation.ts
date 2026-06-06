@@ -15,8 +15,10 @@ import { levenshteinSimilarity } from '../utils/verseMatcher';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeechRecognition } from '@capacitor-community/speech-recognition';
 
-/** Play a short cue tone using Web Audio API */
+/** Play a short cue tone using Web Audio API (disabled on Android Capacitor) */
 function playCueTone(frequency: number, duration: number, volume = 0.3) {
+  // Skip cue tones on Android — they interfere with speech recognition as click sounds
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') return;
   try {
     const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     const osc = ctx.createOscillator();
@@ -309,9 +311,9 @@ export function useWordByWordRecitation({
   }, []);
 
   const isNativePlatform = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-  // On Android Capacitor, use our custom native bridge (handles continuous recognition properly)
-  // Web Speech API is not available in Android WebView, only in full Chrome
-  const useNative = isNativePlatform;
+  // Always use Web Speech API (works in Chrome-based WebView same as web app)
+  // Native plugin is no longer used — Web Speech API supports continuous:true properly
+  const useNative = false;
   const isSupported = isNativePlatform || (typeof window !== 'undefined' && !!(
     (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
@@ -804,6 +806,10 @@ export function useWordByWordRecitation({
       try { recognitionRef.current.abort(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+    // Unmute system sounds on Android
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      try { (window as unknown as { AndroidAudio?: { unmuteSpeechBeep: () => void } }).AndroidAudio?.unmuteSpeechBeep(); } catch { /* ignore */ }
+    }
     // Stop native speech recognition
     if (nativeActiveRef.current) {
       nativeActiveRef.current = false;
@@ -1048,6 +1054,11 @@ export function useWordByWordRecitation({
     setActive(true);
     setConnecting(true);
     playCueTone(880, 0.15);
+
+    // Mute system sounds on Android to suppress speech recognizer clicks
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      try { (window as unknown as { AndroidAudio?: { muteSpeechBeep: () => void } }).AndroidAudio?.muteSpeechBeep(); } catch { /* ignore */ }
+    }
 
     startRecognition();
   }, [addLog, startRecognition]);

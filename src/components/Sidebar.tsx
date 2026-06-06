@@ -244,7 +244,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
 
         {/* Settings button — bottom of sidebar */}
         {onToggleSettings && (
-          <div className="hidden md:block shrink-0 px-4 py-2 capacitor:py-1 border-t border-gray-200 dark:border-stone-700">
+          <div className="shrink-0 px-4 py-2 capacitor:py-1 border-t border-gray-200 dark:border-stone-700">
             <button
               onClick={() => { onToggleSettings(); onClose(); }}
               className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 min-h-[44px] px-2 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
