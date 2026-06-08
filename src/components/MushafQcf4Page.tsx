@@ -354,20 +354,23 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
     if (e.ctrlKey || e.metaKey) return;
 
     const now = Date.now();
-    if (now - lastClickTime.current < 350) {
-      // Double-click → open tafsir/bookmark panel
+    if (now - lastClickTime.current < 350 && isHighlighted) {
+      // Double-click on already highlighted verse → open tafsir/bookmark panel
       lastClickTime.current = 0;
       onLongPress(word.verse_key);
     } else {
       lastClickTime.current = now;
-      // Single click on desktop
-      if (window.matchMedia('(pointer: fine)').matches) {
-        if (isHighlighted) {
-          // Already glowing — open tafsir panel
-          onLongPress(word.verse_key);
-        } else {
-          onClick(word.verse_key);
-        }
+      // First click (desktop or mobile): always just highlight
+      if (!isHighlighted) {
+        onClick(word.verse_key);
+      } else {
+        // Single click on already highlighted verse on desktop → open tafsir
+        // Use a short delay to allow double-click detection
+        setTimeout(() => {
+          if (lastClickTime.current === now) {
+            onLongPress(word.verse_key);
+          }
+        }, 350);
       }
     }
   }, [isClickable, interactionsEnabled, isHighlighted, word.verse_key, onClick, onLongPress]);
