@@ -175,10 +175,16 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             }
           } catch { /* skip malformed lines */ }
         }
-        setCachedResponse(question, verseKey, tierRef.current, fullAnswer, followUpsResult, resTier);
+        // Strip >>>FOLLOWUP: lines from display text
+        const cleanedAnswer = fullAnswer
+          .split('\n')
+          .filter(l => !l.trimStart().startsWith('>>>FOLLOWUP:'))
+          .join('\n')
+          .replace(/\n{2,}$/, '\n');
+        setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
-        fullTextRef.current = fullAnswer;
+        fullTextRef.current = cleanedAnswer;
         setTypingText('');
         setIsTyping(true);
         if (followUpsResult.length > 0) setFollowUps(followUpsResult);
@@ -221,7 +227,9 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                 const evt = JSON.parse(line.slice(6));
                 if (evt.token) {
                   fullAnswer += evt.token;
-                  setTypingText(fullAnswer);
+                  // Strip >>>FOLLOWUP: lines from live display
+                  const displayText = fullAnswer.split('\n').filter(l => !l.trimStart().startsWith('>>>FOLLOWUP:')).join('\n');
+                  setTypingText(displayText);
                 }
                 if (evt.done) {
                   followUpsResult = evt.followUps || [];
@@ -231,16 +239,35 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
               } catch { /* skip malformed */ }
             }
           }
+          // Process any remaining buffer after stream ends
+          if (buffer.startsWith('data: ')) {
+            try {
+              const evt = JSON.parse(buffer.slice(6));
+              if (evt.token) fullAnswer += evt.token;
+              if (evt.done) {
+                followUpsResult = evt.followUps || [];
+                resTier = evt.actualTier;
+                resRemaining = evt.remainingScholar;
+              }
+            } catch { /* skip */ }
+          }
         }
 
-        setCachedResponse(question, verseKey, tierRef.current, fullAnswer, followUpsResult, resTier);
+        // Strip >>>FOLLOWUP: lines and trailing follow-up questions from display text
+        const cleanedAnswer = fullAnswer
+          .split('\n')
+          .filter(l => !l.trimStart().startsWith('>>>FOLLOWUP:'))
+          .join('\n')
+          .replace(/\n{2,}$/, '\n');
+
+        setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
         // Add completed message
         streamingRef.current = false;
         setIsTyping(false);
         setTypingText('');
-        setMessages(prev => [...prev, { role: 'assistant', content: fullAnswer, tier: resTier ?? undefined }]);
+        setMessages(prev => [...prev, { role: 'assistant', content: cleanedAnswer, tier: resTier ?? undefined }]);
         if (followUpsResult.length > 0) setFollowUps(followUpsResult);
         return; // Skip the finally setLoading(false) — already done
       }
