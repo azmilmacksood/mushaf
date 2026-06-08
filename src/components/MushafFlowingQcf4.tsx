@@ -620,7 +620,7 @@ export function MushafFlowingQcf4({
           lastTapTime.current = now;
           showLabels();
         }}
-        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'right', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
+        style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'center', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
       >
         {pages.map(page => (
           <span key={page.page} data-page={page.page} className="flowing-page">
