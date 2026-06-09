@@ -296,6 +296,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
   const isDecorative = word.type !== 'word'; // headers, bismillah, end markers, quarter markers
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPress = useRef(false);
+  const touchHandled = useRef(false); // prevents click from firing after touch
   const touchStartPos = useRef<{ x: number; y: number } | null>(null);
 
   const cancelLongPress = useCallback(() => {
@@ -328,6 +329,7 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
 
   const handleTouchEnd = useCallback(() => {
     cancelLongPress();
+    touchHandled.current = true;
     // Single tap on mobile selects verse (only if no long-press fired and finger didn't move)
     if (!didLongPress.current && touchStartPos.current && isClickable && interactionsEnabled) {
       if (isHighlighted) {
@@ -345,6 +347,11 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
   // Desktop: single-click selects verse, double-click opens tafsir panel
   // Mobile: only long-press works (handled above)
   const handleClick = useCallback((e: React.MouseEvent) => {
+    // Skip if this click was triggered by a touch event (mobile webview fires both)
+    if (touchHandled.current) {
+      touchHandled.current = false;
+      return;
+    }
     if (didLongPress.current) {
       didLongPress.current = false;
       return;
