@@ -19,6 +19,9 @@ Affected files:
 - `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png`
 - `public/apple-touch-icon.png`, `public/apple-touch-icon-dark.png`
 - `public/og-image.png`
+- `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`
+- `ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732*.png`
+- `android/app/src/main/res/mipmap-*/ic_launcher*.png`
 
 ## KFGQPC QCF4 (Mushaf rendering only)
 
