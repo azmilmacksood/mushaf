@@ -273,7 +273,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
     ].join(' ')}>
       <button
         onClick={() => onSelect(surah)}
-        className="flex items-center gap-3 px-3 py-2.5 text-left flex-1 min-w-0"
+        className="flex items-center gap-3 px-3 py-3 min-h-[56px] text-left flex-1 min-w-0"
       >
         <span className={[
           'w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0',
@@ -287,7 +287,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
               'text-sm font-medium truncate',
               isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200',
             ].join(' ')}>{surah.englishName}</span>
-            <span className="text-sm font-arabic shrink-0 ml-2 text-gray-500 dark:text-gray-400" dir="rtl">{surah.name}</span>
+            <span className="text-xl font-arabic shrink-0 ml-2 leading-normal text-gray-500 dark:text-gray-400" dir="rtl">{surah.name}</span>
           </div>
           <div className="text-[11px] text-gray-400 dark:text-gray-500">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
         </div>
@@ -295,7 +295,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
       <button
         onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
         className={[
-          'px-2.5 py-2.5 shrink-0 transition-colors',
+          'px-3 py-3 min-h-[56px] flex items-center shrink-0 transition-colors',
           isFavorite ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
         ].join(' ')}
         title={isFavorite ? 'Remove bookmark' : 'Bookmark surah'}
@@ -422,13 +422,13 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
     <div className="flex items-center mx-3 mb-0.5 rounded-xl hover:bg-gray-50 dark:hover:bg-stone-800 transition-colors">
       <button
         onClick={onNavigate}
-        className="flex items-center gap-3 px-3 py-2.5 text-left flex-1 min-w-0"
+        className="flex items-center gap-3 px-3 py-3 min-h-[56px] text-left flex-1 min-w-0"
       >
         <div className="min-w-0 flex-1 flex items-center gap-2">
           <span className="text-sm font-medium shrink-0 text-gray-700 dark:text-gray-200">
             {surahName}:{ayahNum}
           </span>
-          <span className="text-[11px] text-gray-400 dark:text-gray-500 font-arabic truncate" dir="rtl">
+          <span className="text-base font-arabic leading-normal text-gray-400 dark:text-gray-500 truncate" dir="rtl">
             {bookmark.textUthmani}
           </span>
         </div>
@@ -460,7 +460,7 @@ function JuzList({ activeJuz, onSelect }: {
             <button
               onClick={() => onSelect(juz)}
               className={[
-                'w-[calc(100%-1.5rem)] flex items-center gap-3 mx-3 px-3 py-2.5 rounded-xl text-left transition-colors',
+                'w-[calc(100%-1.5rem)] flex items-center gap-3 mx-3 px-3 py-3 min-h-[56px] rounded-xl text-left transition-colors',
                 isActive
                   ? 'bg-emerald-50 dark:bg-emerald-900/20'
                   : 'hover:bg-gray-50 dark:hover:bg-stone-800',

@@ -296,7 +296,7 @@ export function RightPanel({
     } catch { /* ignore */ }
   }, [selectedVerseKey, navSurah, navVerse, surahs, onNavigateToPage, onVerseSelect]);
 
-  // Swipe navigation for mobile (RTL: swipe left = next, swipe right = prev)
+  // Swipe navigation for mobile (RTL: swipe right = next, swipe left = prev)
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
@@ -307,8 +307,9 @@ export function RightPanel({
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     const dy = e.changedTouches[0].clientY - touchStartY.current;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      // RTL: swipe left (negative dx) = next verse, swipe right = prev verse
-      goAdjacentVerse(dx < 0 ? 1 : -1);
+      // RTL: the next verse sits to the left, so dragging the content to the
+      // right (positive dx) advances, matching the mushaf page swipe.
+      goAdjacentVerse(dx > 0 ? 1 : -1);
     }
   }, [goAdjacentVerse]);
 
@@ -540,9 +541,9 @@ export function RightPanel({
         {tab === 'verses' && (
           <div className="flex items-center justify-between px-4 py-2 shrink-0">
             <button
-              onClick={() => goAdjacentVerse(-1)}
-              className="p-1.5 text-gray-400 hover:text-emerald-600 transition-colors"
-              aria-label="Previous verse"
+              onClick={() => goAdjacentVerse(1)}
+              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-emerald-600 transition-colors"
+              aria-label="Next verse"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
@@ -580,9 +581,9 @@ export function RightPanel({
 
             </div>
             <button
-              onClick={() => goAdjacentVerse(1)}
-              className="p-1.5 text-gray-400 hover:text-emerald-600 transition-colors"
-              aria-label="Next verse"
+              onClick={() => goAdjacentVerse(-1)}
+              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-emerald-600 transition-colors"
+              aria-label="Previous verse"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
@@ -594,7 +595,7 @@ export function RightPanel({
         {/* Scrollable verse list */}
         <div
           className="flex-1 overflow-y-auto overscroll-contain origin-top"
-          style={{ WebkitOverflowScrolling: 'touch', fontSize: `${panelFontScale * 100}%` }}
+          style={{ WebkitOverflowScrolling: 'touch', fontSize: `${panelFontScale * 115}%` }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -933,8 +934,8 @@ function UnifiedVerseList({
                 {v.words.filter(w => w.charType === 'word').map((w) => (
                   <span key={w.position} className="inline-flex flex-col items-center">
                     <span className="font-arabic text-[1em] text-gray-800 dark:text-gray-200" dir="rtl">{w.textUthmani}</span>
-                    <span className="text-[0.5625em] text-emerald-600 dark:text-emerald-400 leading-tight">{w.transliteration}</span>
-                    <span className="text-[0.5625em] text-gray-500 dark:text-gray-400 leading-tight">{w.translation}</span>
+                    <span className="text-[0.6875em] text-emerald-600 dark:text-emerald-400 leading-tight">{w.transliteration}</span>
+                    <span className="text-[0.6875em] text-gray-500 dark:text-gray-400 leading-tight">{w.translation}</span>
                   </span>
                 ))}
               </div>
@@ -944,7 +945,7 @@ function UnifiedVerseList({
 
             {/* Resource name label */}
             {primaryResourceName && (
-              <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{primaryResourceName}</p>
+              <p className="text-[0.6875em] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{primaryResourceName}</p>
             )}
 
             {/* Content: either translation or tafsir */}
@@ -959,7 +960,7 @@ function UnifiedVerseList({
                   <span className="text-xs text-gray-400 italic">{tafsir}</span>
                   <button
                     onClick={() => retryLoad(cacheKey, v.verseKey, resource.id)}
-                    className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
+                    className="text-[0.6875em] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
                   >
                     ↻ Retry
                   </button>
@@ -971,7 +972,7 @@ function UnifiedVerseList({
                       'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1 dark:[&_*]:!text-gray-300',
                       isArabicTafsir
                         ? 'font-arabic text-[1em] [&_h1]:text-[1.125em] [&_h2]:text-[1em]'
-                        : 'text-[0.9375em] [&_h1]:text-[1em] [&_h2]:text-[0.875em]',
+                        : 'text-[1em] [&_h1]:text-[1.125em] [&_h2]:text-[1em]',
                     ].join(' ')}
                     dir={isArabicTafsir ? 'rtl' : 'ltr'}
                     dangerouslySetInnerHTML={{ __html: tafsir }}
@@ -981,7 +982,7 @@ function UnifiedVerseList({
                 <p className="text-sm text-gray-400 italic">No tafsir available.</p>
               )
             ) : v.translation ? (
-              <p className="text-[0.9375em] text-gray-700 dark:text-gray-300 leading-[1.8] break-words">
+              <p className="text-[1em] text-gray-700 dark:text-gray-300 leading-[1.8] break-words">
                 {stripHtml(v.translation)}
               </p>
             ) : null}
@@ -1010,7 +1011,7 @@ function UnifiedVerseList({
               const addText = tafsirText[cacheKey];
               return (
                 <div key={resKey} className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
-                  <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{label}</p>
+                  <p className="text-[0.6875em] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{label}</p>
                   {addText?.startsWith('Failed') ? (
                     <div className="flex items-center gap-2 py-1">
                       <span className="text-[11px] text-gray-400 italic">{addText}</span>
@@ -1019,7 +1020,7 @@ function UnifiedVerseList({
                           setTafsirText(prev => { const next = { ...prev }; delete next[cacheKey]; return next; });
                           if (kind === 'tafsir') retryLoad(cacheKey, v.verseKey, id);
                         }}
-                        className="text-[10px] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
+                        className="text-[0.6875em] px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors"
                       >
                         ↻ Retry
                       </button>
@@ -1028,7 +1029,7 @@ function UnifiedVerseList({
                     <div
                       className={[
                         'text-gray-700 dark:text-gray-300 leading-[1.8] prose prose-sm max-w-none [&_h1]:font-bold [&_h1]:mt-2 [&_h2]:font-semibold [&_p]:my-1 dark:[&_*]:!text-gray-300',
-                        isArabic ? 'font-arabic text-[1em]' : 'text-[0.9375em]',
+                        isArabic ? 'font-arabic text-[1em]' : 'text-[1em]',
                       ].join(' ')}
                       dir={isArabic ? 'rtl' : 'ltr'}
                       dangerouslySetInnerHTML={{ __html: addText }}
@@ -1046,7 +1047,7 @@ function UnifiedVerseList({
             {/* Personal note */}
             {noteOpen.has(v.verseKey) && (
               <div className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
-                <label className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block mb-1 tracking-wide uppercase">Personal Note</label>
+                <label className="text-[0.6875em] font-medium text-amber-600 dark:text-amber-400 block mb-1 tracking-wide uppercase">Personal Note</label>
                 <textarea
                   className="w-full text-xs rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 dark:text-stone-200 dark:placeholder-stone-400 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
                   placeholder="Write your note here…"
@@ -1185,7 +1186,7 @@ function BookmarksList({
             {textUthmani}
           </p>
           {translation && (
-            <p className="text-[0.9375em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
+            <p className="text-[1em] text-gray-600 dark:text-gray-400 leading-relaxed break-words">
               {stripHtml(translation)}
             </p>
           )}

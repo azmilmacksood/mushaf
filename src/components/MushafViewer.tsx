@@ -409,7 +409,7 @@ export function MushafViewer({
             onToggleSidebar?.('surah');
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
@@ -429,7 +429,7 @@ export function MushafViewer({
             onToggleSidebar?.('juz');
           }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'

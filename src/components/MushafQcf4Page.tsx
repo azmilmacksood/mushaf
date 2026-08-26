@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
+import { qcf4Family, qcf4FontUrl } from '../utils/qcf4Fonts';
 
 interface Qcf4Word {
   code: number;
@@ -41,14 +42,17 @@ async function loadFontMap(): Promise<FontMap> {
 
 async function ensureFontLoaded(fontName: string): Promise<void> {
   if (loadedFonts.has(fontName)) return;
-  // BSML font has no _W suffix; Hafs fonts do
-  const fileName = fontName === 'QCF4_QBSML' ? `${fontName}.woff2` : `${fontName}_W.woff2`;
-  const url = `/fonts/qcf4/${fileName}`;
-  const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
+  const face = new FontFace(qcf4Family(fontName), `url(${qcf4FontUrl(fontName)})`, { display: 'swap' });
   await face.load();
   document.fonts.add(face);
   loadedFonts.add(fontName);
 }
+
+// Smallest gap (in em, relative to the word font size) that must remain between two
+// adjacent words on a justified line so glyphs never touch or overlap.
+const MIN_WORD_GAP_EM = 0.06;
+// Never shrink a page below this fraction of its natural size.
+const MIN_PAGE_SCALE = 0.7;
 
 const pageCache = new Map<number, Qcf4Page>();
 
@@ -158,6 +162,70 @@ export function MushafQcf4Page({
     preload(pageNumber + 1);
     preload(pageNumber - 1);
   }, [pageNumber]);
+
+  // Fit every line inside the page width.
+  //
+  // Lines are laid out as `justify-content: space-between` flex rows. When a line's
+  // natural width exceeds the available width the flex items used to shrink, which
+  // squeezed the word glyphs into each other and made the text look chopped. Words
+  // no longer shrink, so instead the whole page is scaled down just enough for the
+  // widest line to fit while keeping a minimum gap between adjacent words. Scaling
+  // the page (rather than the single offending line) keeps all lines the same size.
+  const appliedScaleRef = useRef(1);
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el || !pageData || !fontsReady) return;
+
+    let disposed = false;
+
+    const fit = () => {
+      if (disposed) return;
+      const current = appliedScaleRef.current;
+      const lines = Array.from(el.querySelectorAll<HTMLElement>('.mushaf-qcf4-line'));
+      if (lines.length === 0) return;
+
+      let ratio = Infinity;
+      for (const line of lines) {
+        const available = line.clientWidth;
+        const words = Array.from(line.children) as HTMLElement[];
+        if (!available || words.length === 0) continue;
+
+        let natural = 0;
+        for (const word of words) {
+          const glyph = word.querySelector<HTMLElement>('.mushaf-qcf4-word');
+          // Surah headers and the bismillah are full-width blocks, so their wrapper
+          // width says nothing about the glyph. scrollWidth exposes the real ink run.
+          natural += Math.max(word.getBoundingClientRect().width, glyph?.scrollWidth ?? 0);
+        }
+        if (natural <= 0) continue;
+
+        const glyph = words[0].querySelector<HTMLElement>('.mushaf-qcf4-word') ?? words[0];
+        const fontPx = parseFloat(getComputedStyle(glyph).fontSize) || 0;
+        const gaps = (words.length - 1) * fontPx * MIN_WORD_GAP_EM;
+
+        // Widths scale linearly with font size, so the scale that makes this line
+        // fit exactly is (available / required) relative to the scale in effect now.
+        ratio = Math.min(ratio, available / (natural + gaps));
+      }
+      if (!Number.isFinite(ratio)) return;
+
+      const next = Math.min(1, Math.max(MIN_PAGE_SCALE, current * ratio));
+      if (Math.abs(next - current) < 0.002) return;
+      appliedScaleRef.current = next;
+      el.style.setProperty('--qcf4-page-scale', String(next));
+    };
+
+    // Reset to natural size for the new page before measuring.
+    appliedScaleRef.current = 1;
+    el.style.setProperty('--qcf4-page-scale', '1');
+    fit();
+
+    const observer = new ResizeObserver(() => fit());
+    observer.observe(el);
+    document.fonts.ready.then(() => fit());
+
+    return () => { disposed = true; observer.disconnect(); };
+  }, [pageData, fontsReady]);
 
   if (!pageData || !fontsReady) {
     return (
@@ -390,6 +458,10 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         position: 'relative',
         display: (isHeader || isBismillah) ? 'block' : 'inline-block',
         width: (isHeader || isBismillah) ? '100%' : undefined,
+        // Words must keep their natural width. Without this they were squeezed by
+        // flex shrinking on dense lines, which made the glyphs overlap ("chopped").
+        flexShrink: 0,
+        minWidth: 0,
       }}
     >
       {showTooltip && (
@@ -429,10 +501,10 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
       <span
         className={`mushaf-qcf4-word${isHighlighted ? ' mushaf-qcf4-word--highlighted' : ''}`}
         style={{
-          fontFamily: `"${word.font}"`,
+          fontFamily: `"${qcf4Family(word.font)}"`,
           fontSize: isHeader
-            ? 'clamp(1.4em, 6cqw, 4em)'
-            : 'clamp(1.2em, min(6cqw, 6cqh), 4em)',
+            ? 'calc(clamp(1.4em, 6cqw, 4em) * var(--qcf4-page-scale, 1))'
+            : 'calc(clamp(1.2em, min(6cqw, 6cqh), 4em) * var(--qcf4-page-scale, 1))',
           lineHeight: 1.45,
           display: (isHeader || isBismillah) ? 'block' : 'inline-block',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,

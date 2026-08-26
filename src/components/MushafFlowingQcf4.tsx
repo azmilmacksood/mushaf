@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
+import { qcf4Family, qcf4FontUrl } from '../utils/qcf4Fonts';
 
 interface Qcf4Word {
   code: number;
@@ -43,16 +44,14 @@ async function loadFontMap(): Promise<FontMap> {
 
 async function ensureFontLoaded(fontName: string): Promise<void> {
   if (loadedFonts.has(fontName)) return;
-  const fileName = fontName === 'QCF4_QBSML' ? `${fontName}.woff2` : `${fontName}_W.woff2`;
-  const url = `/fonts/qcf4/${fileName}`;
   try {
-    const face = new FontFace(fontName, `url(${url})`, { display: 'swap' });
+    const face = new FontFace(qcf4Family(fontName), `url(${qcf4FontUrl(fontName)})`, { display: 'swap' });
     await face.load();
     document.fonts.add(face);
+    loadedFonts.add(fontName);
   } catch {
-    // Font load failed — continue without it (text may show fallback)
+    // Font load failed — leave it unmarked so a later render can retry.
   }
-  loadedFonts.add(fontName);
 }
 
 const TOTAL_PAGES = 604;
@@ -577,7 +576,7 @@ export function MushafFlowingQcf4({
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('surah'); }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
@@ -591,7 +590,7 @@ export function MushafFlowingQcf4({
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('juz'); }}
           className={[
-            'flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
             labelsActive
               ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
@@ -853,7 +852,7 @@ function FlowingWordInner({ word, fontSize, selectedVerseKey, interactionsEnable
       )}
       <span
         style={{
-          fontFamily: `"${word.font}"`,
+          fontFamily: `"${qcf4Family(word.font)}"`,
           fontSize: isHeader ? `${fontSize * 1.125}rem` : isBismillah ? `${fontSize * 0.94}rem` : `${fontSize}rem`,
           lineHeight: 2.2,
           display: 'inline-block',
