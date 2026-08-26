@@ -1,7 +1,7 @@
 {
   "name": "quran-app",
   "private": true,
-  "version": "1.0.42",
+  "version": "1.0.43",
   "type": "module",
   "scripts": {
     "predev": "node scripts/copy-qcf4.js",
