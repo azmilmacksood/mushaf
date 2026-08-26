@@ -572,11 +572,11 @@ export function MushafFlowingQcf4({
   return (
     <div className="flex flex-col h-full bg-stone-100 dark:bg-stone-900 relative">
       {/* Top labels */}
-      <div className="flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
+      <div className="relative z-20 flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('surah'); }}
           className={[
-            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
             labelsActive
               ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
@@ -590,7 +590,7 @@ export function MushafFlowingQcf4({
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('juz'); }}
           className={[
-            'flex items-center justify-center gap-1 px-4 py-2 min-h-[44px] min-w-[72px] rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95',
+            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
             labelsActive
               ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
               : 'bg-transparent text-gray-500 dark:text-gray-400',
