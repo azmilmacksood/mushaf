@@ -22,7 +22,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-        globIgnores: ['**/fonts/qcf4/**', '**/data/qcf4/**', '**/data/ayahinfo.json', '**/data/mushaf-layout.json'],
+        globIgnores: ['**/fonts/qcf4/**', '**/data/qcf4/**', '**/data/ayahinfo.json', '**/data/mushaf-layout.json', '**/og-image.png'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/raw\.githubusercontent\.com\/QuranHub/,
