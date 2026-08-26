@@ -48,11 +48,21 @@ async function ensureFontLoaded(fontName: string): Promise<void> {
   loadedFonts.add(fontName);
 }
 
-// Smallest gap (in em, relative to the word font size) that must remain between two
-// adjacent words on a justified line so glyphs never touch or overlap.
-const MIN_WORD_GAP_EM = 0.06;
+// QCF v4 pages are typeset so the densest line of every page is ~16.4em wide, and each
+// word glyph already carries its own side bearings. Because word spans never shrink
+// (flex-shrink: 0), a justified line can only ever open gaps up, never overlap — so the
+// single requirement is that the line's natural ink width fits the column. We therefore
+// size the page purely by fitting, rather than guessing a font size from the viewport.
+//
+// Vertical companion constraint: glyph ink runs taller than the 1.45em line box (stacked
+// harakat), so lines need ~2.15em of pitch to clear each other. Measured from a printed
+// mushaf rendering at 2.15.
+const MIN_LINE_PITCH_EM = 2.15;
+// Shave a hair off the width fit to absorb sub-pixel rounding, so a line that fits
+// mathematically can never be clipped by a fraction of a pixel.
+const WIDTH_FIT_SAFETY = 0.998;
 // Never shrink a page below this fraction of its natural size.
-const MIN_PAGE_SCALE = 0.7;
+const MIN_PAGE_SCALE = 0.5;
 
 const pageCache = new Map<number, Qcf4Page>();
 
@@ -163,20 +173,21 @@ export function MushafQcf4Page({
     preload(pageNumber - 1);
   }, [pageNumber]);
 
-  // Fit every line inside the page width.
+  // Size the page so its widest line exactly fills the column.
   //
-  // Lines are laid out as `justify-content: space-between` flex rows. When a line's
-  // natural width exceeds the available width the flex items used to shrink, which
-  // squeezed the word glyphs into each other and made the text look chopped. Words
-  // no longer shrink, so instead the whole page is scaled down just enough for the
-  // widest line to fit while keeping a minimum gap between adjacent words. Scaling
-  // the page (rather than the single offending line) keeps all lines the same size.
+  // Lines are `justify-content: space-between` flex rows whose words never shrink, so a
+  // line can only ever open its gaps wider — words can never overlap. That means the one
+  // thing we must guarantee is that a line's natural ink width fits the column, and the
+  // largest font size satisfying that is the *best* size, not merely a safe one. The page
+  // is scaled as a whole (never per line) so every line stays the same size, which is how
+  // a printed mushaf is typeset.
   const appliedScaleRef = useRef(1);
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el || !pageData || !fontsReady) return;
 
     let disposed = false;
+    const range = document.createRange();
 
     const fit = () => {
       if (disposed) return;
@@ -185,6 +196,7 @@ export function MushafQcf4Page({
       if (lines.length === 0) return;
 
       let ratio = Infinity;
+      let fontPx = 0;
       for (const line of lines) {
         const available = line.clientWidth;
         const words = Array.from(line.children) as HTMLElement[];
@@ -193,23 +205,32 @@ export function MushafQcf4Page({
         let natural = 0;
         for (const word of words) {
           const glyph = word.querySelector<HTMLElement>('.mushaf-qcf4-word');
-          // Surah headers and the bismillah are full-width blocks, so their wrapper
-          // width says nothing about the glyph. scrollWidth exposes the real ink run.
-          natural += Math.max(word.getBoundingClientRect().width, glyph?.scrollWidth ?? 0);
+          if (glyph) {
+            // Surah headers and the bismillah are full-width blocks, so neither the
+            // wrapper nor scrollWidth describes the glyph. A range over the text node
+            // measures the ink itself, which is what actually has to fit.
+            range.selectNodeContents(glyph);
+            natural += range.getBoundingClientRect().width;
+            if (!fontPx) fontPx = parseFloat(getComputedStyle(glyph).fontSize) || 0;
+          } else {
+            natural += word.getBoundingClientRect().width;
+          }
         }
         if (natural <= 0) continue;
 
-        const glyph = words[0].querySelector<HTMLElement>('.mushaf-qcf4-word') ?? words[0];
-        const fontPx = parseFloat(getComputedStyle(glyph).fontSize) || 0;
-        const gaps = (words.length - 1) * fontPx * MIN_WORD_GAP_EM;
-
-        // Widths scale linearly with font size, so the scale that makes this line
-        // fit exactly is (available / required) relative to the scale in effect now.
-        ratio = Math.min(ratio, available / (natural + gaps));
+        // Widths scale linearly with font size, so the scale that makes this line fit
+        // exactly is (available / natural) relative to the scale in effect right now.
+        ratio = Math.min(ratio, (available * WIDTH_FIT_SAFETY) / natural);
       }
       if (!Number.isFinite(ratio)) return;
 
-      const next = Math.min(1, Math.max(MIN_PAGE_SCALE, current * ratio));
+      // Filling the width must not let stacked harakat collide between lines.
+      if (fontPx > 0 && el.clientHeight > 0) {
+        const maxFontPx = el.clientHeight / (lines.length * MIN_LINE_PITCH_EM);
+        ratio = Math.min(ratio, maxFontPx / fontPx);
+      }
+
+      const next = Math.max(MIN_PAGE_SCALE, current * ratio);
       if (Math.abs(next - current) < 0.002) return;
       appliedScaleRef.current = next;
       el.style.setProperty('--qcf4-page-scale', String(next));
@@ -503,8 +524,8 @@ function MushafWord({ word, isHighlighted, interactionsEnabled, reciteHideVerses
         style={{
           fontFamily: `"${qcf4Family(word.font)}"`,
           fontSize: isHeader
-            ? 'calc(clamp(1.4em, 6cqw, 4em) * var(--qcf4-page-scale, 1))'
-            : 'calc(clamp(1.2em, min(6cqw, 6cqh), 4em) * var(--qcf4-page-scale, 1))',
+            ? 'calc(clamp(1.4em, 8cqw, 5em) * var(--qcf4-page-scale, 1))'
+            : 'calc(clamp(1.2em, min(8cqw, 8cqh), 5em) * var(--qcf4-page-scale, 1))',
           lineHeight: 1.45,
           display: (isHeader || isBismillah) ? 'block' : 'inline-block',
           textAlign: (isHeader || isBismillah) ? 'center' : undefined,

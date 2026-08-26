@@ -467,7 +467,7 @@ export function MushafViewer({
           </div>
         )}
         <div
-          className="h-full w-full md:w-auto md:[aspect-ratio:3/5]"
+          className="h-full w-full md:w-auto md:[aspect-ratio:27/50]"
           style={{
             flexShrink: 0,
             overflow: zoom > 1 ? 'visible' : 'hidden',
