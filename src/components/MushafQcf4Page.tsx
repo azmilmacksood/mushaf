@@ -61,6 +61,10 @@ const MIN_LINE_PITCH_EM = 2.15;
 // Shave a hair off the width fit to absorb sub-pixel rounding, so a line that fits
 // mathematically can never be clipped by a fraction of a pixel.
 const WIDTH_FIT_SAFETY = 0.998;
+// Lines the typesetting filled edge to edge measure 0.96–1.00 of the column once the
+// page is fitted; a surah's closing line, a bismillah or a surah header measures 0.20–0.84.
+// Anything at or above this fill is justified, the rest is centred like a printed mushaf.
+const JUSTIFY_MIN_FILL = 0.9;
 // Never shrink a page below this fraction of its natural size.
 const MIN_PAGE_SCALE = 0.5;
 
@@ -197,6 +201,7 @@ export function MushafQcf4Page({
 
       let ratio = Infinity;
       let fontPx = 0;
+      const measured: { line: HTMLElement; ink: number; available: number }[] = [];
       for (const line of lines) {
         const available = line.clientWidth;
         const words = Array.from(line.children) as HTMLElement[];
@@ -217,6 +222,7 @@ export function MushafQcf4Page({
           }
         }
         if (natural <= 0) continue;
+        measured.push({ line, ink: natural, available });
 
         // Widths scale linearly with font size, so the scale that makes this line fit
         // exactly is (available / natural) relative to the scale in effect right now.
@@ -231,9 +237,20 @@ export function MushafQcf4Page({
       }
 
       const next = Math.max(MIN_PAGE_SCALE, current * ratio);
-      if (Math.abs(next - current) < 0.002) return;
-      appliedScaleRef.current = next;
-      el.style.setProperty('--qcf4-page-scale', String(next));
+      if (Math.abs(next - current) >= 0.002) {
+        appliedScaleRef.current = next;
+        el.style.setProperty('--qcf4-page-scale', String(next));
+      }
+
+      // A mushaf justifies every line that the typesetting filled edge to edge, and
+      // centres only the genuinely short ones (a surah's closing line, a bismillah,
+      // a surah header). Ink scales linearly with the font, so the fill each line
+      // will have at the scale we just applied is known without re-measuring.
+      const applied = appliedScaleRef.current / current;
+      for (const m of measured) {
+        const fill = (m.ink * applied) / m.available;
+        m.line.style.justifyContent = fill >= JUSTIFY_MIN_FILL ? 'space-between' : 'center';
+      }
     };
 
     // Reset to natural size for the new page before measuring.
@@ -259,7 +276,9 @@ export function MushafQcf4Page({
   // Pages with fewer lines (e.g. Al-Fatiha = 7 lines) get stretched on tall screens
   // Use 'center' for short pages, 'space-evenly' for full 15-line pages
   const lineCount = pageData.lines.length;
-  const isShortPage = lineCount < 12 || pageNumber >= 600;
+  // Pages with only a handful of lines (1–2) sit centred as a block; a full 15-line
+  // page spreads its lines down the sheet, including the short-surah pages of Juz 30.
+  const isShortPage = lineCount < 12;
 
   return (
     <div
@@ -281,19 +300,12 @@ export function MushafQcf4Page({
         containerType: 'size' as unknown as string,
       } as React.CSSProperties}
     >
-      {pageData.lines.map((line, lineIdx) => {
+      {pageData.lines.map((line) => {
         const hasSpecial = line.words.some(w => w.type === 'surah_header' || w.type === 'bismillah');
-        const contentWords = line.words.filter(w => w.type === 'word' || w.type === 'end');
-        const isShort = contentWords.length <= 3 && !hasSpecial;
-        // Center the last line of each surah for Juz 30 (pages 582-604)
-        const nextLine = pageData.lines[lineIdx + 1];
-        const nextLineIsHeader = nextLine?.words.some(w => w.type === 'surah_header');
-        const isLastLineOnPage = lineIdx === pageData.lines.length - 1;
-        const lastWord = line.words[line.words.length - 1];
-        const endsWithVerse = lastWord?.type === 'end';
-        const isLastLineOfSurah = pageNumber >= 582 && !hasSpecial &&
-          (nextLineIsHeader || (isLastLineOnPage && endsWithVerse));
-        const centered = isShortPage || hasSpecial || isShort || isLastLineOfSurah;
+        // Every other line starts out justified; the fit effect below re-centres the
+        // ones that measure too short to justify. Word counts and page-number ranges
+        // used to decide this, which wrongly centred plenty of full-width lines.
+        const centered = hasSpecial;
         return (
           <MushafLine
             key={line.line}
