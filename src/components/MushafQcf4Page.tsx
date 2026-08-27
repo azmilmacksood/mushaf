@@ -200,6 +200,7 @@ export function MushafQcf4Page({
       if (lines.length === 0) return;
 
       let ratio = Infinity;
+      let widthRatio = Infinity;
       let fontPx = 0;
       const measured: { line: HTMLElement; ink: number; available: number }[] = [];
       for (const line of lines) {
@@ -229,6 +230,7 @@ export function MushafQcf4Page({
         ratio = Math.min(ratio, (available * WIDTH_FIT_SAFETY) / natural);
       }
       if (!Number.isFinite(ratio)) return;
+      widthRatio = ratio;
 
       // Filling the width must not let stacked harakat collide between lines.
       if (fontPx > 0 && el.clientHeight > 0) {
@@ -246,9 +248,18 @@ export function MushafQcf4Page({
       // centres only the genuinely short ones (a surah's closing line, a bismillah,
       // a surah header). Ink scales linearly with the font, so the fill each line
       // will have at the scale we just applied is known without re-measuring.
+      //
+      // When the page is short enough that the line-pitch guard caps the font below
+      // the width-optimal size -- iOS Safari, whose toolbars leave far less height
+      // than a standalone/PWA window -- every line shrinks by the same factor and a
+      // raw fill would put the whole page under the threshold, centring lines that
+      // the typesetting had actually filled. Judge each line against the width it
+      // would have reached had height not been the binding constraint, so the test
+      // means the same thing at any viewport height.
       const applied = appliedScaleRef.current / current;
+      const heightLimit = widthRatio > 0 ? Math.min(1, applied / widthRatio) : 1;
       for (const m of measured) {
-        const fill = (m.ink * applied) / m.available;
+        const fill = (m.ink * applied) / m.available / heightLimit;
         m.line.style.justifyContent = fill >= JUSTIFY_MIN_FILL ? 'space-between' : 'center';
       }
     };
