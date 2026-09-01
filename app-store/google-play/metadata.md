@@ -88,19 +88,18 @@ Everyone
 
 ### Hi-res Icon (REQUIRED)
 - **512 × 512 PNG**, 32-bit, no alpha
-- ✅ Already have: `public/icon-512.png`
+- ✅ `google-play/icon-512.png` — full-bleed, opaque
+- Not the same file as `public/icon-512.png`, which has rounded transparent
+  corners and would be rejected for carrying an alpha channel
+- Must be re-uploaded by hand whenever the mark changes; Play does not read it
+  from the AAB
 
 ### Feature Graphic (REQUIRED for promotion)
 - **1024 × 500 PNG or JPG**
 - Used at top of Play Store listing
-- ⚠️ NEEDS TO BE CREATED — see below
-
-### Feature Graphic Suggestion
-Create a 1024×500 banner with:
-- Dark background (stone-900: #1c1917)
-- ق calligraphy icon on the left
-- "Mushaf Al-Qari" title text
-- Tagline: "The authentic Mushaf experience"
+- ✅ `google-play/feature-graphic.png` — الْقُرْآن wordmark on the emerald
+  gradient, matching the app icon and the site's Open Graph image
+- Regenerate with `node scripts/generate-icons.mjs`, then re-upload by hand
 
 ---
 

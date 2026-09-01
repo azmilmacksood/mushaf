@@ -16,14 +16,33 @@ app-store/
 │   └── metadata.md        ← App Store Connect listing
 └── google-play/
     ├── metadata.md        ← Google Play Console listing
+    ├── icon-512.png       ← 512×512 hi-res listing icon
     └── feature-graphic.png ← 1024×500 banner (required by Play Store)
 ```
 
 ## Shared Assets
 - **Screenshots** — 6 PNGs at 1290×2796 (works for both stores)
-- **App icon** — `public/icon-512.png` (ق calligraphy)
+- **App icon** — the الْقُرْآن wordmark on emerald
 - **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
 - **Contact** — info@alqari.no
+
+## Changing the app icon
+
+> **Neither store takes its listing icon from the uploaded build.** Shipping a
+> new AAB or IPA changes the icon on the device home screen only. The logo shown
+> on the store page comes from artwork uploaded by hand in the console, and will
+> keep showing the old mark until someone replaces it.
+
+After running `node scripts/generate-icons.mjs`, upload these by hand:
+
+| Where | Asset |
+|---|---|
+| Play Console → Store presence → Main store listing → App icon | `google-play/icon-512.png` |
+| Play Console → same page → Feature graphic | `google-play/feature-graphic.png` |
+| App Store Connect → App Information | taken from the build, no upload needed |
+
+Apple reads the icon from the IPA, so iOS updates itself on the next release.
+Google does not.
 
 ---
 
@@ -59,7 +78,7 @@ See [`google-play/metadata.md`](google-play/metadata.md) for the full listing.
 2. [ ] Create app in Google Play Console
 3. [ ] Upload screenshots from `screenshots/`
 4. [ ] Upload feature graphic from `google-play/feature-graphic.png`
-5. [ ] Upload hi-res icon: `public/icon-512.png`
+5. [ ] Upload hi-res icon: `google-play/icon-512.png`
 6. [ ] Fill in listing from `google-play/metadata.md`
 7. [ ] Set Privacy Policy URL: `https://quran.alqari.no/privacy.html`
 8. [ ] Complete Data Safety form (no data collected)
