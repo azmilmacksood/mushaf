@@ -5,13 +5,9 @@
 ```
 app-store/
 ├── README.md              ← This file
-├── screenshots/           ← Shared screenshots (1290×2796, iPhone 6.7")
-│   ├── screenshot-1.png   ← Mushaf page
-│   ├── screenshot-2.png   ← Surah navigation
-│   ├── screenshot-3.png   ← Settings
-│   ├── screenshot-4.png   ← Word-by-word translation
-│   ├── screenshot-5.png   ← Bookmarks
-│   └── screenshot-6.png   ← AI verse explorer
+├── screenshots/
+│   ├── iphone/            ← 6 App Store screenshots at 1242×2688
+│   └── ipad/              ← 6 App Store screenshots at 2048×2732
 ├── apple/
 │   └── metadata.md        ← App Store Connect listing
 └── google-play/
@@ -21,7 +17,9 @@ app-store/
 ```
 
 ## Shared Assets
-- **Screenshots** — 6 PNGs at 1290×2796 (works for both stores)
+- **iPhone screenshots** — 6 PNGs at 1242×2688
+- **iPad screenshots** — 6 PNGs at 2048×2732
+- Regenerate both sets with `npm run screenshots:app-store`
 - **App icon** — the الْقُرْآن wordmark on emerald
 - **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
 - **Contact** — info@alqari.no

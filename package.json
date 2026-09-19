@@ -14,7 +14,9 @@
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
     "android:sync": "npm run build && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "prescreenshots:app-store": "node scripts/copy-qcf4.js",
+    "screenshots:app-store": "node scripts/generate-app-store-screenshots.mjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^7.0.1",
