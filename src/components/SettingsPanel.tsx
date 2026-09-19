@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
-import type { AppSettings, AiTier, RecitationAccuracy, ViewMode, VersePause } from '../hooks/useSettings';
+import type { AppSettings, AiTier, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -123,7 +123,7 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+      <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
         Download all Quran text, word-by-word tooltips, and your selected translation for offline reading.
       </p>
       {status === 'confirming' ? (
@@ -263,13 +263,47 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Read ─── */}
           <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Read
             </label>
             <div className="space-y-4">
+              <div>
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Appearance
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { value: 'system' as ThemeMode, label: 'System' },
+                    { value: 'light' as ThemeMode, label: 'Light' },
+                    { value: 'dark' as ThemeMode, label: 'Dark' },
+                  ]).map(option => {
+                    const selected = settings.theme === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => onUpdate({ theme: option.value })}
+                        className={[
+                          'min-h-[44px] rounded-xl border-2 px-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                        aria-pressed={selected}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
+                  System follows your device. Light and Dark override the device appearance.
+                </p>
+              </div>
+
               {/* Reading Mode */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Reading Mode
                 </label>
                 <div className="flex gap-2">
@@ -300,13 +334,13 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Listen ─── */}
           <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Listen
             </label>
             <div className="space-y-4">
               {/* Reciter */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Reciter
                 </label>
                 <select
@@ -316,7 +350,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     const reciter = POPULAR_RECITERS.find(r => r.id === id);
                     onUpdate({ reciterId: id, reciterName: reciter?.name ?? '' });
                   }}
-                  className="w-full min-h-[44px] rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 text-base font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   {POPULAR_RECITERS.map(r => (
                     <option key={r.id} value={r.id}>{r.name}</option>
@@ -326,7 +360,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
               {/* Verse Repeat */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Verse Repeat
                 </label>
                 <div className="flex gap-2">
@@ -356,14 +390,14 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   Number of times each verse is played before moving to the next
                 </p>
               </div>
 
               {/* Verse Pause */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Pause Between Verses
                 </label>
                 <div className="flex gap-2">
@@ -383,7 +417,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                           onUpdate(updates);
                         }}
                         className={[
-                          'flex-1 min-h-[44px] flex items-center justify-center px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex items-center justify-center px-1 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -394,7 +428,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   {VERSE_PAUSE_OPTIONS[settings.versePause].description}
                 </p>
               </div>
@@ -402,10 +436,10 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               {/* Word-by-Word Tooltip */}
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
                     Word-by-Word Tooltip
                   </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
                     Show English meaning above the active word during playback
                   </p>
                 </div>
@@ -435,13 +469,13 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Recite ─── */}
           <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Recite
             </label>
             <div className="space-y-4">
               {/* Your Recitation Level */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Your Recitation Level
                 </label>
                 <div className="flex gap-2">
@@ -453,7 +487,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         key={level}
                         onClick={() => onUpdate({ recitationAccuracy: level })}
                         className={[
-                          'flex-1 min-h-[44px] flex flex-col items-center justify-center px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex flex-col items-center justify-center px-1 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -464,7 +498,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   {RECITATION_ACCURACY_PROFILES[settings.recitationAccuracy].description}
                 </p>
               </div>
@@ -472,10 +506,10 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               {/* Hide Verses */}
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
                     Hide Verses in Recite Mode
                   </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
                     Double-tap toggles during recitation.
                   </p>
                 </div>
@@ -504,10 +538,10 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               {/* Accuracy Colors (Experimental) */}
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
                     Accuracy Colors (Experimental)
                   </label>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+                  <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
                     Color recited words by accuracy
                   </p>
                 </div>
@@ -537,13 +571,13 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Study ─── */}
           <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Study
             </label>
             <div className="space-y-4">
               {/* AI Mode */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   AI Mode
                 </label>
                 <div className="flex gap-2">
@@ -555,19 +589,19 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         key={t}
                         onClick={() => onUpdate({ aiTier: t })}
                         className={[
-                          'flex-1 min-h-[44px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
                         ].join(' ')}
                       >
                         <span className="font-semibold">{info.label}</span>
-                        <span className="text-[10px] opacity-70 mt-0.5">{info.limit}</span>
+                        <span className="text-xs opacity-70 mt-0.5">{info.limit}</span>
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   {AI_TIER_INFO[settings.aiTier].description}
                 </p>
               </div>
@@ -576,7 +610,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
 
           {/* ─── Offline ─── */}
           <section>
-            <label className="block text-xs font-semibold text-gray-400 dark:text-gray-500 mb-3">
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Offline Reading
             </label>
             <OfflineDownloadButton translationId={settings.translationId} />
@@ -585,10 +619,10 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
           {/* ─── Diagnostics ─── */}
           <div className="flex items-center justify-between">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
                 Show Diagnostics Logs
               </label>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
+              <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
                 Show recitation debug logs in the right panel
               </p>
             </div>

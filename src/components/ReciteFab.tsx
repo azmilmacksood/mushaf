@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 export type FabMode = 'play' | 'recite';
 
@@ -17,6 +17,8 @@ interface ReciteFabProps {
   onModeChange?: (mode: FabMode) => void;
 }
 
+const LONG_PRESS_MS = 500;
+
 export function ReciteFab({
   visible,
   audioPlaying,
@@ -33,6 +35,9 @@ export function ReciteFab({
     const saved = localStorage.getItem('fabMode') as FabMode;
     return saved === 'recite' && !onReciteStart ? 'play' : (saved || 'play');
   });
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didLongPress = useRef(false);
+  const lastTouchTime = useRef(0);
 
   // Force play mode if recite not available
   useEffect(() => {
@@ -44,7 +49,26 @@ export function ReciteFab({
     localStorage.setItem('fabMode', mode);
   }, [mode]);
 
-  const handleAction = useCallback(() => {
+  const toggleMode = useCallback(() => {
+    setMode(prev => {
+      const next = prev === 'play' ? 'recite' : 'play';
+      if (navigator.vibrate) navigator.vibrate(50);
+      onModeChange?.(next);
+      return next;
+    });
+  }, [onModeChange]);
+
+  const handleTouchStart = useCallback(() => {
+    lastTouchTime.current = Date.now();
+    didLongPress.current = false;
+    if (!canRecite || reciting || reciteConnecting || audioPlaying) return;
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      toggleMode();
+    }, LONG_PRESS_MS);
+  }, [canRecite, reciting, reciteConnecting, audioPlaying, toggleMode]);
+
+  const runAction = useCallback(() => {
     if (mode === 'recite') {
       if (reciting || reciteConnecting) onReciteStop?.();
       else onReciteStart?.();
@@ -54,14 +78,40 @@ export function ReciteFab({
     }
   }, [mode, reciting, reciteConnecting, audioPlaying, onPlay, onStop, onReciteStart, onReciteStop]);
 
-  const selectMode = useCallback((next: FabMode) => {
-    setMode(next);
-    onModeChange?.(next);
-  }, [onModeChange]);
+  const handleTouchEnd = useCallback(() => {
+    lastTouchTime.current = Date.now();
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    if (!didLongPress.current) runAction();
+  }, [runAction]);
 
-  const toggleMode = useCallback(() => {
-    selectMode(mode === 'play' ? 'recite' : 'play');
-  }, [mode, selectMode]);
+  const handleMouseDown = useCallback(() => {
+    if (Date.now() - lastTouchTime.current < 500) return;
+    didLongPress.current = false;
+    if (!canRecite || reciting || reciteConnecting || audioPlaying) return;
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true;
+      toggleMode();
+    }, LONG_PRESS_MS);
+  }, [canRecite, reciting, reciteConnecting, audioPlaying, toggleMode]);
+
+  const handleMouseUp = useCallback(() => {
+    if (Date.now() - lastTouchTime.current < 500) return;
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    if (!didLongPress.current) runAction();
+  }, [runAction]);
+
+  const handleCancel = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  }, []);
 
   // FAB visibility follows the same auto-hide as labels
   const isVisible = visible || audioPlaying || reciting || !!reciteConnecting;
@@ -74,30 +124,14 @@ export function ReciteFab({
       'fixed bottom-6 right-6 z-50 flex flex-col items-center gap-2 transition-all duration-500 ease-in-out',
       isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none',
     ].join(' ')}>
-      {canRecite && !audioPlaying && !reciting && !reciteConnecting && (
-        <button
-          type="button"
-          onClick={toggleMode}
-          className="w-11 h-11 rounded-full border border-gray-200 dark:border-stone-600 bg-white/95 dark:bg-stone-800/95 text-emerald-600 dark:text-emerald-400 shadow-lg backdrop-blur-sm flex items-center justify-center transition-all active:scale-90"
-          aria-label={mode === 'play' ? 'Switch to recitation test' : 'Switch to listening'}
-          title={mode === 'play' ? 'Switch to recitation test' : 'Switch to listening'}
-        >
-          {mode === 'play' ? (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
-            </svg>
-          ) : (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 14v-4a8 8 0 0116 0v4M4 14a2 2 0 002 2h1v-6H6a2 2 0 00-2 2v2zm16 0a2 2 0 01-2 2h-1v-6h1a2 2 0 012 2v2z" />
-            </svg>
-          )}
-        </button>
-      )}
-
       {/* FAB button */}
       <button
-        onClick={handleAction}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleCancel}
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleCancel}
         onContextMenu={(e) => e.preventDefault()}
         aria-label={actionLabel}
         title={actionLabel}

@@ -109,11 +109,15 @@ function App() {
       root.classList.toggle('dark', dark);
       root.style.colorScheme = dark ? 'dark' : 'light';
     };
-    applyDeviceTheme(colorScheme.matches);
+    const applyTheme = () => {
+      applyDeviceTheme(settings.theme === 'system' ? colorScheme.matches : settings.theme === 'dark');
+    };
+    applyTheme();
+    if (settings.theme !== 'system') return;
     const handleChange = (event: MediaQueryListEvent) => applyDeviceTheme(event.matches);
     colorScheme.addEventListener('change', handleChange);
     return () => colorScheme.removeEventListener('change', handleChange);
-  }, []);
+  }, [settings.theme]);
 
   // Toggle landscape blocker based on view mode (only block in mushaf/page mode)
   useEffect(() => {

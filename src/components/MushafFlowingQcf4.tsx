@@ -678,7 +678,7 @@ export function MushafFlowingQcf4({
           type="button"
           onClick={onOpenStudy}
           className={[
-            'absolute bottom-6 left-4 z-30 w-12 h-12 rounded-full border border-gray-200 dark:border-stone-600 bg-white/95 dark:bg-stone-800/95 text-emerald-600 dark:text-emerald-400 shadow-lg backdrop-blur-sm flex items-center justify-center active:scale-95 transition-all duration-500 ease-in-out',
+            'fixed bottom-24 right-8 z-40 w-12 h-12 rounded-full border border-gray-200 dark:border-stone-600 bg-white/95 dark:bg-stone-800/95 text-emerald-600 dark:text-emerald-400 shadow-lg backdrop-blur-sm flex items-center justify-center active:scale-95 transition-all duration-500 ease-in-out',
             labelsActive || window.matchMedia('(min-width: 1024px)').matches ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none',
           ].join(' ')}
           aria-label="Open translation, tafsir, and AI study tools"

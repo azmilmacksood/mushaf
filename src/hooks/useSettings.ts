@@ -5,6 +5,7 @@ export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 export type ViewMode = 'mushaf' | 'flowing';
 export type VersePause = 'none' | 'short' | 'default' | 'long';
+export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface AppSettings {
   reciterId: number;
@@ -21,6 +22,7 @@ export interface AppSettings {
   showAccuracyColors: boolean;
   verseRepeat: number;
   versePause: VersePause;
+  theme: ThemeMode;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -40,6 +42,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showAccuracyColors: false,
   verseRepeat: 1,
   versePause: 'none',
+  theme: 'system',
 };
 
 export const POPULAR_RECITERS = [
@@ -107,7 +110,12 @@ function loadSettings(): AppSettings {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
-      return { ...DEFAULT_SETTINGS, ...parsed };
+      const theme: ThemeMode = parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+        ? parsed.theme
+        : 'system';
+      const settings = { ...DEFAULT_SETTINGS, ...parsed, theme };
+      if (parsed.theme !== theme) localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      return settings;
     }
   } catch { /* ignore */ }
   return DEFAULT_SETTINGS;

@@ -145,7 +145,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder="Search Quran…"
-              className="w-full text-sm rounded-xl pl-9 pr-16 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
+              className="w-full text-base rounded-xl pl-9 pr-16 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
             />
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" />
@@ -160,7 +160,8 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                   setSearchLoading(false);
                   setSubmittedSearchQuery(null);
                 }}
-                className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/60 dark:hover:bg-stone-700 transition-colors"
+                aria-label="Clear Quran search"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
                   <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
@@ -175,7 +176,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('surah')}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'surah'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -186,7 +187,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('juz')}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'juz'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -197,7 +198,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('bookmarked')}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'bookmarked'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -220,7 +221,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               <>
                 {matchingSurahs.length > 0 && (
                   <div className="mb-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Surahs</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Surahs</p>
                     <div className="space-y-1.5">
                       {matchingSurahs.map((surah) => (
                         <button
@@ -229,7 +230,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                           className="w-full min-h-[48px] flex items-center justify-between gap-3 text-left px-3 py-2 rounded-xl border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
                         >
                           <span>
-                            <span className="block text-sm font-semibold text-emerald-700 dark:text-emerald-300">{surah.number}. {surah.englishName}</span>
+                            <span className="block text-base font-semibold text-emerald-700 dark:text-emerald-300">{surah.number}. {surah.englishName}</span>
                             <span className="block text-xs text-gray-500 dark:text-stone-400">{surah.englishNameTranslation}</span>
                           </span>
                           <span className="text-xl font-arabic text-gray-600 dark:text-stone-300" dir="rtl">{surah.name}</span>
@@ -245,7 +246,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                     </div>
                   ) : (
                     <>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Verses</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Verses</p>
                       <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} verses found</p>
                       <div className="space-y-2">
                         {searchResults.map((r) => (
@@ -302,7 +303,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <div className="shrink-0 px-4 py-2 capacitor:py-1 border-t border-gray-200 dark:border-stone-700">
             <button
               onClick={() => { onToggleSettings(); onClose(); }}
-              className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 min-h-[44px] px-2 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
+              className="text-base text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 min-h-[44px] px-2 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors"
               aria-label="Settings"
             >
               Settings
@@ -331,7 +332,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
         className="flex items-center gap-3 px-3 py-3 min-h-[56px] text-left flex-1 min-w-0"
       >
         <span className={[
-          'w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0',
+          'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0',
           isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400',
         ].join(' ')}>
           {surah.number}
@@ -339,12 +340,12 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between">
             <span className={[
-              'text-sm font-medium truncate',
+              'text-base font-medium truncate',
               isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200',
             ].join(' ')}>{surah.englishName}</span>
             <span className="text-xl font-arabic shrink-0 ml-2 leading-normal text-gray-500 dark:text-gray-400" dir="rtl">{surah.name}</span>
           </div>
-          <div className="text-[11px] text-gray-400 dark:text-gray-500">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
+          <div className="text-xs text-gray-400 dark:text-gray-500">{surah.numberOfAyahs} verses · {surah.revelationType}</div>
         </div>
       </button>
       <button
@@ -426,7 +427,7 @@ function BookmarkedList({ surahs, activeSurah, favorites, verseBookmarks, onSele
     <div className="py-1">
       {hasSurahs && (
         <>
-          <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Surahs</div>
+          <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Surahs</div>
           <ul>
             {favSurahs.map((s) => (
               <li key={s.number}>
@@ -444,7 +445,7 @@ function BookmarkedList({ surahs, activeSurah, favorites, verseBookmarks, onSele
       )}
       {hasVerses && (
         <>
-          <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Verses</div>
+          <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Verses</div>
           <ul>
             {verseBookmarks.map((b) => (
               <li key={b.verseKey}>
@@ -480,7 +481,7 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
         className="flex items-center gap-3 px-3 py-3 min-h-[56px] text-left flex-1 min-w-0"
       >
         <div className="min-w-0 flex-1 flex items-center gap-2">
-          <span className="text-sm font-medium shrink-0 text-gray-700 dark:text-gray-200">
+          <span className="text-base font-medium shrink-0 text-gray-700 dark:text-gray-200">
             {surahName}:{ayahNum}
           </span>
           <span className="text-base font-arabic leading-normal text-gray-400 dark:text-gray-500 truncate" dir="rtl">
@@ -522,17 +523,17 @@ function JuzList({ activeJuz, onSelect }: {
               ].join(' ')}
             >
               <span className={[
-                'w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold shrink-0',
+                'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0',
                 isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-stone-700 text-gray-500 dark:text-gray-400',
               ].join(' ')}>
                 {juz}
               </span>
               <div>
                 <span className={[
-                  'text-sm font-medium',
+                  'text-base font-medium',
                   isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-200',
                 ].join(' ')}>Juz {juz}</span>
-                <div className="text-[11px] text-gray-400 dark:text-gray-500">Page {JUZ_PAGES[juz]}</div>
+                <div className="text-xs text-gray-400 dark:text-gray-500">Page {JUZ_PAGES[juz]}</div>
               </div>
             </button>
           </li>

@@ -67,7 +67,7 @@ function ReciteLogsView({ logs }: { logs: string[] }) {
   }, [logs]);
 
   return (
-    <div ref={containerRef} className="h-full overflow-y-auto p-3 font-mono text-[11px] leading-relaxed">
+    <div ref={containerRef} className="h-full overflow-y-auto p-3 font-mono text-xs leading-relaxed">
       {logs.length === 0 ? (
         <p className="text-gray-400 dark:text-gray-500 text-center mt-8">
           Start reciting to see PA detection logs here.
@@ -408,7 +408,7 @@ export function RightPanel({
             {/* Fullscreen toggle (desktop only) */}
             <button
               onClick={(e) => { e.stopPropagation(); onToggleFullscreen(); }}
-              className={`${inline ? '' : 'hidden'} p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors`}
+              className={`${inline ? '' : 'hidden'} min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors`}
               title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             >
               {fullscreen ? (
@@ -434,7 +434,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('verses')}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'verses'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -445,7 +445,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('bookmarks')}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'bookmarks'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -464,7 +464,7 @@ export function RightPanel({
               setTab('ai');
             }}
             className={[
-              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'ai'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -476,7 +476,7 @@ export function RightPanel({
             <button
               onClick={() => setTab('logs')}
               className={[
-                'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
                 tab === 'logs'
                   ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                   : 'text-gray-500 dark:text-gray-400',
@@ -539,12 +539,12 @@ export function RightPanel({
                     value={resourceSearch}
                     onChange={(event) => setResourceSearch(event.target.value)}
                     placeholder="Search language, translator, or author"
-                    className="w-full min-h-[44px] rounded-lg border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                    className="w-full min-h-[44px] rounded-lg border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 text-base text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
                   />
                 </div>
                 {translationGroups.map(([language, translations]) => (
                   <div key={language}>
-                    <p className="sticky top-[52px] z-10 -mx-1 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">
+                    <p className="sticky top-[52px] z-10 -mx-1 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">
                       {language}
                     </p>
                     {translations.map((translation) => {
@@ -561,7 +561,7 @@ export function RightPanel({
                           <span className="min-w-0">
                             <span className="block truncate text-gray-700 dark:text-gray-200">{translation.name}</span>
                             {translation.authorName !== translation.name && (
-                              <span className="block truncate text-[11px] text-gray-400 dark:text-gray-500">{translation.authorName}</span>
+                              <span className="block truncate text-xs text-gray-400 dark:text-gray-500">{translation.authorName}</span>
                             )}
                           </span>
                         </label>
@@ -572,12 +572,12 @@ export function RightPanel({
                 {translationGroups.length === 0 && (
                   <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">No translations found</p>
                 )}
-                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (English)</p>
+                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (English)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                    <label key={key} className="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -588,12 +588,12 @@ export function RightPanel({
                     </label>
                   );
                 })}
-                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (Arabic)</p>
+                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (Arabic)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                    <label key={key} className="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -643,7 +643,7 @@ export function RightPanel({
               <button
                 onClick={toggleWordByWord}
                 className={[
-                  'text-xs font-semibold px-3 min-h-[44px] rounded-xl border transition-colors',
+                  'text-sm font-semibold px-3 min-h-[44px] rounded-xl border transition-colors',
                   wordByWord
                     ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
                     : 'bg-gray-100 dark:bg-stone-700 border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-300 hover:bg-emerald-50',
@@ -931,7 +931,7 @@ function UnifiedVerseList({
             {/* Verse header */}
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className={[
-                'text-[11px] font-semibold px-2 py-0.5 rounded-md',
+                'text-xs font-semibold px-2 py-0.5 rounded-md',
                 'text-emerald-700 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400',
               ].join(' ')}>
                 {v.verseKey}
@@ -1095,7 +1095,7 @@ function UnifiedVerseList({
                   <p className="text-[0.6875em] font-medium text-emerald-600 dark:text-emerald-400 mb-1 tracking-wide uppercase">{label}</p>
                   {addText?.startsWith('Failed') ? (
                     <div className="flex items-center gap-2 py-1">
-                      <span className="text-[11px] text-gray-400 italic">{addText}</span>
+                      <span className="text-xs text-gray-400 italic">{addText}</span>
                       <button
                         onClick={() => {
                           setTafsirText(prev => { const next = { ...prev }; delete next[cacheKey]; return next; });
@@ -1118,7 +1118,7 @@ function UnifiedVerseList({
                   ) : (
                     <div className="flex items-center gap-2 py-1">
                       <div className="w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                      <span className="text-[11px] text-gray-400">Loading…</span>
+                      <span className="text-xs text-gray-400">Loading…</span>
                     </div>
                   )}
                 </div>
@@ -1130,7 +1130,7 @@ function UnifiedVerseList({
               <div className="mt-3 pt-3 border-t border-gray-200/60 dark:border-stone-700">
                 <label className="text-[0.6875em] font-medium text-amber-600 dark:text-amber-400 block mb-1 tracking-wide uppercase">Personal Note</label>
                 <textarea
-                  className="w-full text-xs rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 dark:text-stone-200 dark:placeholder-stone-400 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
+                  className="w-full text-base rounded-lg px-3 py-2 bg-amber-50/50 dark:bg-stone-700 dark:text-stone-200 dark:placeholder-stone-400 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-amber-400/50 resize-y min-h-[60px]"
                   placeholder="Write your note here…"
                   value={getNote(v.verseKey)}
                   onChange={(e) => setNote(v.verseKey, e.target.value)}
@@ -1218,7 +1218,7 @@ function BookmarksList({
       >
         <div className="flex items-center justify-between mb-2">
           <span
-            className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
+            className="text-xs font-semibold px-2 py-0.5 rounded-md"
             style={{
               color: bmColor ? BOOKMARK_COLORS[displayColor].hex : '#059669',
               backgroundColor: bmColor ? `${BOOKMARK_COLORS[displayColor].hex}15` : '#05966915',

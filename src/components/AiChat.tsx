@@ -381,7 +381,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
               Context: Verse {verseKey}
             </p>
-            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
           </div>
           <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
@@ -391,13 +391,13 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
               Context: Surah {surahName}
             </p>
-            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
           </div>
           <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
       ) : (
         <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50 flex items-center justify-between gap-3">
-          <p className="text-[10px] text-gray-500 dark:text-gray-400">{modeLabel}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{modeLabel}</p>
           <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
       )}
@@ -421,7 +421,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                 <button
                   key={prompt}
                   onClick={() => { sendMessage(prompt); }}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
+                  className="w-full min-h-[44px] text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
                 >
                   {prompt}
                 </button>
@@ -444,7 +444,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             <div className="flex gap-1 mt-2 border-t border-gray-200/50 dark:border-stone-600/50 pt-1.5">
               <button
                 onClick={() => { navigator.clipboard.writeText(mdToPlainText(msg.content) + SHARE_FOOTER); }}
-                className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
                 title="Copy"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.379a3 3 0 00-.879-2.121L10.5 5.379A3 3 0 008.379 4.5H7v-1z" /><path d="M4.5 6A1.5 1.5 0 003 7.5v9A1.5 1.5 0 004.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L9.44 6.439A1.5 1.5 0 008.378 6H4.5z" /></svg>
@@ -452,7 +452,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
               {typeof navigator.share === 'function' && (
                 <button
                   onClick={() => { navigator.share({ text: mdToPlainText(msg.content) + SHARE_FOOTER }).catch(() => {}); }}
-                  className="p-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
                   title="Share"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" /></svg>
@@ -484,7 +484,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
               <button
                 key={prompt}
                 onClick={() => { sendMessage(prompt); }}
-                className="w-full text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
+                className="w-full min-h-[44px] text-left px-3 py-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-stone-700/50 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors border border-gray-200 dark:border-stone-600"
               >
                 {prompt}
               </button>
@@ -502,17 +502,17 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
             onKeyDown={handleKeyDown}
             placeholder={verseKey ? `Ask about verse ${verseKey}...` : surahName ? `Ask about Surah ${surahName}...` : "Ask about the Quran..."}
             rows={1}
-            className="flex-1 resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="flex-1 min-h-[44px] resize-none rounded-lg border border-gray-300 dark:border-stone-600 bg-white dark:bg-stone-700 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <button
             onClick={() => sendMessage()}
             disabled={!input.trim() || loading || dailyLimitReached}
-            className="shrink-0 px-3 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg disabled:opacity-40 hover:bg-emerald-700 transition-colors"
+            className="shrink-0 min-h-[44px] px-3 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg disabled:opacity-40 hover:bg-emerald-700 transition-colors"
           >
             {dailyLimitReached ? 'Limit reached' : 'Send'}
           </button>
         </div>
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 px-0.5 leading-relaxed">
+        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1.5 px-0.5 leading-relaxed">
           AI responses are generated by a machine learning model and may be inaccurate. Always verify with qualified scholars.{' '}
           <a
             href="https://quran.alqari.no/privacy.html"
