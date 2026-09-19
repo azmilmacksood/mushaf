@@ -70,6 +70,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'bookmarked'>('surah');
   const [navVersion, setNavVersion] = useState(0);
+  const currentPageRef = useRef(currentPage);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
@@ -189,9 +190,20 @@ function App() {
 
   const TOTAL_PAGES = 604;
 
-  const handlePageEnd = useCallback(() => {
-    setCurrentPage((p) => Math.min(TOTAL_PAGES, p + 1));
+  useEffect(() => {
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
+
+  const followPlaybackToPage = useCallback((page: number) => {
+    if (currentPageRef.current === page) return;
+    currentPageRef.current = page;
+    setCurrentPage(page);
+    setNavVersion((version) => version + 1);
   }, []);
+
+  const handlePageEnd = useCallback(() => {
+    followPlaybackToPage(Math.min(TOTAL_PAGES, currentPageRef.current + 1));
+  }, [followPlaybackToPage]);
 
   const { verses, loading: dataLoading } = usePageData(currentPage, translationId, reciterId);
   const audio = useVerseAudioPlayer(verses, handlePageEnd, activeSurah?.englishName, settings.reciterName, settings.verseRepeat, settings.versePause);
@@ -207,9 +219,9 @@ function App() {
   const handleVerseChange = useCallback((verseKey: string) => {
     setSelectedVerseKey(verseKey);
     fetchVersePageNumber(verseKey).then(page => {
-      setCurrentPage(prev => prev !== page ? page : prev);
+      followPlaybackToPage(page);
     });
-  }, []);
+  }, [followPlaybackToPage]);
   // Auto-advance to next surah when chapter audio finishes
   const [pendingAutoPlay, setPendingAutoPlay] = useState<string | null>(null);
   const handleChapterEnd = useCallback((finishedChapter: number) => {
@@ -217,10 +229,10 @@ function App() {
     const nextVerseKey = `${finishedChapter + 1}:1`;
     setPendingAutoPlay(nextVerseKey);
     fetchVersePageNumber(nextVerseKey).then(page => {
-      setCurrentPage(page);
+      followPlaybackToPage(page);
       setSelectedVerseKey(nextVerseKey);
     });
-  }, []);
+  }, [followPlaybackToPage]);
   const chapterAudio = useChapterAudioPlayer(chapterNumber, reciterId, handleVerseChange, handleChapterEnd, settings.verseRepeat, settings.versePause);
 
   // Auto-play next chapter once its audio data is loaded
@@ -323,9 +335,9 @@ function App() {
     onNavigateToVerse: useCallback((verseKey: string) => {
       fetchVersePageNumber(verseKey).then(page => {
         setSelectedVerseKey(verseKey);
-        setCurrentPage(page);
+        followPlaybackToPage(page);
       });
-    }, []),
+    }, [followPlaybackToPage]),
     threshold: RECITATION_ACCURACY_PROFILES[settings.recitationAccuracy].threshold,
   });
 
@@ -394,6 +406,7 @@ function App() {
   const handleSelectPage= useCallback((page: number, verseKey?: string, openPanel?: boolean) => {
     if (interactionLockedRef.current) return;
     setSelectedVerseKey(verseKey ?? null);
+    currentPageRef.current = page;
     setCurrentPage(page);
     setNavVersion(v => v + 1);
     if (openPanel) setRightPanelOpen(true);
@@ -471,6 +484,11 @@ function App() {
     setMushafFullscreen(false);
     setRequestedTab('verses');
     setRightPanelOpen(true);
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    if (interactionLockedRef.current) return;
+    setSettingsOpen(true);
   }, []);
 
   // Persist right panel width
@@ -594,7 +612,7 @@ function App() {
             onReciteStop={handleFabReciteStop}
             onFabModeChange={handleFabModeChange}
             onRevealNextWord={handleToggleVerses}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={handleOpenSettings}
             onOpenStudy={handleOpenStudy}
           />
           <ReciteDebugOverlay logs={wordByWord.logs} active={wordByWord.active} show={settings.showDiagnostics} />
@@ -624,7 +642,7 @@ function App() {
           onToggleFavorite={toggleFavorite}
           verseBookmarks={bookmarks}
           onRemoveVerseBookmark={toggleBookmark}
-          onToggleSettings={() => setSettingsOpen(true)}
+          onToggleSettings={handleOpenSettings}
           inline={sidebarInline}
         />
 
@@ -638,6 +656,7 @@ function App() {
             <MushafFlowingQcf4
               initialPage={currentPage}
               navVersion={navVersion}
+              activeVerseKey={effectiveActiveVerseKey}
               activeSurahName={activeSurah?.englishName}
               selectedVerseKey={selectedVerseKey}
               verseGlowActive={verseGlowActive}
@@ -707,7 +726,7 @@ function App() {
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
-              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSettings={handleOpenSettings}
               onOpenStudy={rightPanelOpen ? undefined : handleOpenStudy}
             />
           )}
@@ -747,18 +766,10 @@ function App() {
 
       {interactionLocked && (
         <div
-          className="fixed inset-0 z-[45] bg-black/10 flex items-end justify-center px-4 pb-28"
+          className="fixed inset-0 z-[45]"
           data-interaction-lock
-        >
-          <div
-            role="status"
-            className="max-w-sm rounded-2xl bg-stone-900/90 px-4 py-3 text-center text-sm font-medium text-white shadow-xl backdrop-blur-sm"
-          >
-            {wordByWord.active || wordByWord.connecting
-              ? 'Recitation test is in progress. Press Stop to use navigation and other controls.'
-              : 'Recitation is in progress. Press Stop to use navigation and other controls.'}
-          </div>
-        </div>
+          aria-hidden="true"
+        />
       )}
 
       {/* Settings modal */}
@@ -787,8 +798,8 @@ function App() {
             const endY = e.changedTouches[0].clientY;
             const dx = endX - startX;
             const dy = Math.abs(endY - startY);
-            if (dx > 40 && dy < dx) {
-              setSettingsOpen(true);
+            if (dx > 40 && dy < dx && !interactionLockedRef.current) {
+              handleOpenSettings();
             }
           }}
         />

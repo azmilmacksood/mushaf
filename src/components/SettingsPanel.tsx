@@ -267,6 +267,35 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               Read
             </label>
             <div className="space-y-4">
+              {/* Reading Mode */}
+              <div>
+                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Reading Mode
+                </label>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'mushaf' as ViewMode, label: 'Mushaf View' },
+                    { value: 'flowing' as ViewMode, label: 'Free Flowing' },
+                  ]).map(opt => {
+                    const selected = settings.viewMode === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onUpdate({ viewMode: opt.value })}
+                        className={[
+                          'flex-1 min-h-[44px] flex items-center justify-center px-2 rounded-xl border-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Appearance
@@ -299,35 +328,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   System follows your device. Light and Dark override the device appearance.
                 </p>
-              </div>
-
-              {/* Reading Mode */}
-              <div>
-                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Reading Mode
-                </label>
-                <div className="flex gap-2">
-                  {([
-                    { value: 'mushaf' as ViewMode, label: 'Mushaf View' },
-                    { value: 'flowing' as ViewMode, label: 'Free Flowing' },
-                  ]).map(opt => {
-                    const selected = settings.viewMode === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => onUpdate({ viewMode: opt.value })}
-                        className={[
-                          'flex-1 min-h-[44px] flex items-center justify-center px-2 rounded-xl border-2 text-sm font-medium transition-all',
-                          selected
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
-                        ].join(' ')}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
           </section>

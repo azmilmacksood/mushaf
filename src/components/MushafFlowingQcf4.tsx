@@ -114,6 +114,7 @@ function getSurahNameForPage(page: number): string {
 interface MushafFlowingQcf4Props {
   initialPage: number;
   navVersion?: number;
+  activeVerseKey?: string | null;
   activeSurahName?: string;
   selectedVerseKey: string | null;
   verseGlowActive?: boolean;
@@ -143,6 +144,7 @@ interface MushafFlowingQcf4Props {
 export function MushafFlowingQcf4({
   initialPage,
   navVersion = 0,
+  activeVerseKey = null,
   activeSurahName,
   selectedVerseKey,
   verseGlowActive = false,
@@ -491,6 +493,25 @@ export function MushafFlowingQcf4({
 
   // Only show verse selection highlight while glow is active (fades after timeout)
   const effectiveSelectedVerseKey = verseGlowActive ? selectedVerseKey : null;
+
+  // Verse-by-verse playback has no active word marker, so keep its active verse
+  // centered as playback advances through the flowing reader.
+  useEffect(() => {
+    if (!audioPlaying || !activeVerseKey) return;
+    const container = containerRef.current;
+    const verse = container?.querySelector(`[data-verse-key="${activeVerseKey}"]`) as HTMLElement | null;
+    if (!container || !verse) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const verseRect = verse.getBoundingClientRect();
+    const topBoundary = containerRect.top + containerRect.height * 0.25;
+    const bottomBoundary = containerRect.bottom - containerRect.height * 0.25;
+    if (verseRect.top >= topBoundary && verseRect.bottom <= bottomBoundary) return;
+
+    const offset = verseRect.top - containerRect.top + container.scrollTop
+      - (containerRect.height / 2) + (verseRect.height / 2);
+    container.scrollTo({ top: Math.max(0, offset), behavior: 'smooth' });
+  }, [activeVerseKey, audioPlaying, pages]);
 
   // Auto-scroll: when playing word moves to a new line, show tooltip first then scroll smoothly
   const lastPlayingTop = useRef<number>(-9999);
