@@ -10,8 +10,28 @@ const execFileAsync = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const previewRoot = path.join(root, 'app-store', 'previews');
 const rawRoot = path.join(previewRoot, '.raw');
-const outputPath = path.join(previewRoot, 'iphone', 'app-preview-01.mov');
 const serverPort = 4175;
+const devices = [
+  {
+    name: 'iphone',
+    viewport: { width: 443, height: 960 },
+    output: { width: 886, height: 1920 },
+  },
+  {
+    name: 'ipad',
+    viewport: { width: 768, height: 1024 },
+    output: { width: 1200, height: 1600 },
+  },
+];
+
+const deviceArgument = process.argv.find((argument) => argument.startsWith('--device='));
+const requestedDevice = deviceArgument?.slice('--device='.length);
+const selectedDevices = requestedDevice
+  ? devices.filter((device) => device.name === requestedDevice)
+  : devices;
+if (selectedDevices.length === 0) {
+  throw new Error(`Unknown preview device: ${requestedDevice}`);
+}
 
 async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
   await page.evaluate(({ title, detail, bottom }) => {
@@ -21,8 +41,9 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
     caption.id = 'app-preview-caption';
     Object.assign(caption.style, {
       position: 'fixed',
-      left: '18px',
-      right: '18px',
+      left: '50%',
+      width: 'calc(100% - 36px)',
+      maxWidth: '520px',
       bottom: `${bottom}px`,
       zIndex: '9999',
       display: 'grid',
@@ -38,7 +59,7 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
       WebkitBackdropFilter: 'blur(20px) saturate(1.2)',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       opacity: '0',
-      transform: 'translateY(9px) scale(.985)',
+      transform: 'translate(-50%, 9px) scale(.985)',
       transition: 'opacity 320ms ease, transform 320ms cubic-bezier(.2,.8,.2,1)',
       pointerEvents: 'none',
     });
@@ -93,7 +114,7 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
     document.body.appendChild(caption);
     requestAnimationFrame(() => {
       caption.style.opacity = '1';
-      caption.style.transform = 'translateY(0) scale(1)';
+      caption.style.transform = 'translate(-50%, 0) scale(1)';
     });
   }, { title, detail, bottom });
 
@@ -102,7 +123,7 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
     const caption = document.getElementById('app-preview-caption');
     if (!caption) return;
     caption.style.opacity = '0';
-    caption.style.transform = 'translateY(6px) scale(.99)';
+    caption.style.transform = 'translate(-50%, 6px) scale(.99)';
   });
   await page.waitForTimeout(380);
 }
@@ -110,6 +131,7 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
 async function showBrandCard(page, { title, detail, closing = false }, duration = 2400) {
   await page.evaluate(({ title, detail, closing }) => {
     document.getElementById('app-preview-brand-card')?.remove();
+    const isTablet = window.innerWidth >= 700;
 
     const card = document.createElement('div');
     card.id = 'app-preview-brand-card';
@@ -145,8 +167,8 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
 
     const iconShell = document.createElement('div');
     Object.assign(iconShell.style, {
-      width: '82px',
-      height: '82px',
+      width: isTablet ? '102px' : '82px',
+      height: isTablet ? '102px' : '82px',
       display: 'grid',
       placeItems: 'center',
       padding: '8px',
@@ -161,9 +183,9 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
     icon.src = '/icon-512.png';
     icon.alt = '';
     Object.assign(icon.style, {
-      width: '66px',
-      height: '66px',
-      borderRadius: '17px',
+      width: isTablet ? '82px' : '66px',
+      height: isTablet ? '82px' : '66px',
+      borderRadius: isTablet ? '21px' : '17px',
     });
     iconShell.appendChild(icon);
     card.appendChild(iconShell);
@@ -183,9 +205,9 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
     const heading = document.createElement('div');
     heading.textContent = title;
     Object.assign(heading.style, {
-      maxWidth: '360px',
+      maxWidth: isTablet ? '560px' : '360px',
       marginTop: '14px',
-      fontSize: closing ? '34px' : '32px',
+      fontSize: isTablet ? (closing ? '46px' : '43px') : (closing ? '34px' : '32px'),
       lineHeight: '1.08',
       fontWeight: '780',
       letterSpacing: '-.035em',
@@ -196,10 +218,10 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
     const supporting = document.createElement('div');
     supporting.textContent = detail;
     Object.assign(supporting.style, {
-      maxWidth: '330px',
+      maxWidth: isTablet ? '520px' : '330px',
       marginTop: '14px',
       color: '#d1fae5',
-      fontSize: '15px',
+      fontSize: isTablet ? '19px' : '15px',
       lineHeight: '1.45',
       fontWeight: '480',
       textWrap: 'balance',
@@ -210,9 +232,9 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
     footer.textContent = closing ? 'COMPLETELY FREE' : 'READ  •  LISTEN  •  REFLECT';
     Object.assign(footer.style, {
       position: 'absolute',
-      bottom: '54px',
+      bottom: isTablet ? '66px' : '54px',
       color: '#a7f3d0',
-      fontSize: '9px',
+      fontSize: isTablet ? '11px' : '9px',
       lineHeight: '1',
       fontWeight: '750',
       letterSpacing: '.2em',
@@ -234,19 +256,21 @@ async function showBrandCard(page, { title, detail, closing = false }, duration 
   await page.evaluate(() => document.getElementById('app-preview-brand-card')?.remove());
 }
 
-async function recordPreview(browser) {
+async function recordPreview(browser, device) {
   const recordingStartedAt = Date.now();
+  const deviceRawRoot = path.join(rawRoot, device.name);
+  await mkdir(deviceRawRoot, { recursive: true });
   const context = await browser.newContext({
-    viewport: { width: 443, height: 960 },
-    screen: { width: 443, height: 960 },
+    viewport: device.viewport,
+    screen: device.viewport,
     deviceScaleFactor: 1,
     hasTouch: true,
     isMobile: true,
     colorScheme: 'light',
     locale: 'en-US',
     recordVideo: {
-      dir: rawRoot,
-      size: { width: 443, height: 960 },
+      dir: deviceRawRoot,
+      size: device.viewport,
     },
   });
 
@@ -320,12 +344,13 @@ async function recordPreview(browser) {
   await context.close();
   if (!video) throw new Error('Playwright did not create an app preview recording.');
 
-  const rawPath = path.join(rawRoot, 'app-preview-01.webm');
+  const rawPath = path.join(deviceRawRoot, 'app-preview-01.webm');
   await video.saveAs(rawPath);
   return { rawPath, trimStartSeconds };
 }
 
-async function convertToMov(rawPath, trimStartSeconds) {
+async function convertToMov(rawPath, trimStartSeconds, device) {
+  const outputPath = path.join(previewRoot, device.name, 'app-preview-01.mov');
   await mkdir(path.dirname(outputPath), { recursive: true });
   await execFileAsync('ffmpeg', [
     '-y',
@@ -335,7 +360,7 @@ async function convertToMov(rawPath, trimStartSeconds) {
     '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000',
     '-shortest',
     '-t', '30',
-    '-vf', 'scale=886:1920:flags=lanczos,setsar=1,fps=30,format=yuv420p',
+    '-vf', `scale=${device.output.width}:${device.output.height}:flags=lanczos,setsar=1,fps=30,format=yuv420p`,
     '-c:v', 'libx264',
     '-profile:v', 'high',
     '-level:v', '4.0',
@@ -346,6 +371,7 @@ async function convertToMov(rawPath, trimStartSeconds) {
     '-movflags', '+faststart',
     outputPath,
   ]);
+  return outputPath;
 }
 
 await rm(rawRoot, { recursive: true, force: true });
@@ -360,9 +386,11 @@ await server.listen();
 
 const browser = await chromium.launch({ headless: true });
 try {
-  const { rawPath, trimStartSeconds } = await recordPreview(browser);
-  await convertToMov(rawPath, trimStartSeconds);
-  console.log(`Created ${path.relative(root, outputPath)}`);
+  for (const device of selectedDevices) {
+    const { rawPath, trimStartSeconds } = await recordPreview(browser, device);
+    const outputPath = await convertToMov(rawPath, trimStartSeconds, device);
+    console.log(`Created ${path.relative(root, outputPath)}`);
+  }
 } finally {
   await browser.close();
   await server.close();

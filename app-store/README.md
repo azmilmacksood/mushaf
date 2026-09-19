@@ -11,8 +11,10 @@ app-store/
 │   ├── android-phone/     ← 6 Play Store screenshots at 1080×1920
 │   └── android-tablet/    ← 6 Play Store screenshots at 1600×2560
 ├── previews/
-│   └── iphone/
-│       └── app-preview-01.mov ← 886×1920 App Store preview
+│   ├── iphone/
+│   │   └── app-preview-01.mov ← 886×1920 App Store preview
+│   └── ipad/
+│       └── app-preview-01.mov ← 1200×1600 App Store preview
 ├── apple/
 │   └── metadata.md        ← App Store Connect listing
 └── google-play/
@@ -28,7 +30,9 @@ app-store/
 - **Android tablet screenshots** — 6 PNGs at 1600×2560
 - Regenerate both sets with `npm run screenshots:app-store`
 - **iPhone App Preview** — H.264/AAC MOV at 886×1920, up to 30 seconds
-- Regenerate it with `npm run preview:app-store`
+- **iPad App Preview** — H.264/AAC MOV at 1200×1600, up to 30 seconds
+- Regenerate both with `npm run preview:app-store`
+- Regenerate one with `npm run preview:app-store -- --device=iphone` or `--device=ipad`
 - **App icon** — the الْقُرْآن wordmark on emerald
 - **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
 - **Contact** — info@alqari.no
