@@ -42,6 +42,7 @@ interface MushafViewerProps {
   onFabModeChange?: (mode: 'play' | 'recite') => void;
   onRevealNextWord?: () => void;
   onOpenSettings?: () => void;
+  onOpenStudy?: () => void;
 }
 
 export function MushafViewer({
@@ -73,6 +74,7 @@ export function MushafViewer({
   onFabModeChange,
   onRevealNextWord,
   onOpenSettings,
+  onOpenStudy,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -409,7 +411,7 @@ export function MushafViewer({
             onToggleSidebar?.('surah');
           }}
           className={[
-            "relative flex items-center gap-1 min-h-[44px] px-2 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95",
+            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
@@ -429,7 +431,7 @@ export function MushafViewer({
             onToggleSidebar?.('juz');
           }}
           className={[
-            "relative flex flex-row-reverse items-center gap-1 min-h-[44px] px-2 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95",
+            "relative flex flex-row-reverse items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
@@ -514,12 +516,28 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-5 pb-1 leading-none shrink-0 w-full select-none" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
+      <div className="flex items-center justify-between px-5 pb-5 leading-none shrink-0 w-full select-none" style={isPwa ? undefined : { paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">Hizb {hizbNumber} {rubNumber}/4</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
 
       {/* Dual-mode FAB: Play/Recite */}
+      {onOpenStudy && (
+        <button
+          type="button"
+          onClick={onOpenStudy}
+          className={[
+            'absolute bottom-14 left-4 z-30 w-12 h-12 rounded-full border border-gray-200 dark:border-stone-600 bg-white/95 dark:bg-stone-800/95 text-emerald-600 dark:text-emerald-400 shadow-lg backdrop-blur-sm flex items-center justify-center active:scale-95 transition-all duration-500 ease-in-out',
+            labelsActive || isDesktop.current ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none',
+          ].join(' ')}
+          aria-label="Open translation, tafsir, and AI study tools"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5A7.47 7.47 0 003 6.5v13A7.47 7.47 0 017.5 18c1.746 0 3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5A7.47 7.47 0 0121 6.5v13A7.47 7.47 0 0016.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </button>
+      )}
+
       {onPlay && (
         <ReciteFab
           visible={labelsActive || isDesktop.current}

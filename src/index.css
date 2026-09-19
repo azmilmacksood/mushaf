@@ -53,25 +53,6 @@ body {
   background-color: #e7e5e4; /* stone-200 — matches app bg */
 }
 
-html.theme-light body,
-html.theme-light #root {
-  background-color: #ffffff;
-}
-
-html.theme-light .bg-stone-100,
-html.theme-light .mushaf-font-page {
-  background-color: #ffffff;
-}
-
-html.theme-gray body,
-html.theme-gray #root {
-  background-color: #d6d3d1;
-}
-
-html.theme-gray .mushaf-font-page {
-  background-color: #f5f5f4;
-}
-
 .ai-chat .text-sm,
 .ai-chat textarea,
 .ai-chat button {

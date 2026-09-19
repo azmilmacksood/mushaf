@@ -18,6 +18,27 @@ const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
 const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
 const DAILY_LIMIT_MESSAGE = 'Your daily AI request limit has been reached. Please try again tomorrow.';
+const DAILY_LIMIT_STORAGE_PREFIX = 'quran-ai-daily-limit';
+
+function getLocalDateKey(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function getDailyLimitStorageKey(tier: string): string {
+  return `${DAILY_LIMIT_STORAGE_PREFIX}:${tier}`;
+}
+
+function hasReachedDailyLimit(tier: string): boolean {
+  if (tier === 'quick') return false;
+  try {
+    return localStorage.getItem(getDailyLimitStorageKey(tier)) === getLocalDateKey();
+  } catch {
+    return false;
+  }
+}
 
 /** Convert markdown to clean plain text for sharing */
 function mdToPlainText(md: string): string {
@@ -58,7 +79,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [isTyping, setIsTyping] = useState(false);
   const [actualTier, setActualTier] = useState<string | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
-  const [dailyLimitReached, setDailyLimitReached] = useState(false);
+  const [dailyLimitReached, setDailyLimitReached] = useState(() => hasReachedDailyLimit(tier));
   const [fontScale, setFontScale] = useState(() => {
     try { return Number(localStorage.getItem('quran-ai-font-scale')) || 1.15; } catch { return 1.15; }
   });
@@ -74,7 +95,6 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     setTypingText('');
     setIsTyping(false);
     setActualTier(null);
-    setDailyLimitReached(false);
   }, [verseKey, surahName]);
 
   // Keep tier ref in sync; clear chat when tier changes
@@ -87,7 +107,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       setIsTyping(false);
       setActualTier(null);
       setRemainingScholar(null);
-      setDailyLimitReached(false);
+      setDailyLimitReached(hasReachedDailyLimit(tier));
     }
     tierRef.current = tier;
   }, [tier]);
@@ -95,6 +115,22 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   useEffect(() => {
     try { localStorage.setItem('quran-ai-font-scale', String(fontScale)); } catch { /* ignore */ }
   }, [fontScale]);
+
+  useEffect(() => {
+    if (!dailyLimitReached) return;
+    const now = new Date();
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const timer = setTimeout(() => setDailyLimitReached(false), nextDay.getTime() - now.getTime());
+    return () => clearTimeout(timer);
+  }, [dailyLimitReached]);
+
+  const markDailyLimitReached = useCallback(() => {
+    setDailyLimitReached(true);
+    if (tierRef.current === 'quick') return;
+    try {
+      localStorage.setItem(getDailyLimitStorageKey(tierRef.current), getLocalDateKey());
+    } catch { /* ignore */ }
+  }, []);
 
   // Warmup ping to prevent Azure Function cold start
   useEffect(() => {
@@ -164,7 +200,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           data: payload,
         });
         if (nativeRes.status === 429) {
-          setDailyLimitReached(true);
+          markDailyLimitReached();
           throw new Error(DAILY_LIMIT_MESSAGE);
         }
         if (nativeRes.status < 200 || nativeRes.status >= 300) throw new Error('Failed to get response');
@@ -195,7 +231,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
-        if (resRemaining === 0 && tierRef.current !== 'quick') setDailyLimitReached(true);
+        if (resRemaining === 0 && tierRef.current !== 'quick') markDailyLimitReached();
         fullTextRef.current = cleanedAnswer;
         setTypingText('');
         setIsTyping(true);
@@ -209,7 +245,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         });
 
         if (res.status === 429) {
-          setDailyLimitReached(true);
+          markDailyLimitReached();
           throw new Error(DAILY_LIMIT_MESSAGE);
         }
         if (!res.ok) throw new Error('Failed to get response');
@@ -275,7 +311,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
-        if (resRemaining === 0 && tierRef.current !== 'quick') setDailyLimitReached(true);
+        if (resRemaining === 0 && tierRef.current !== 'quick') markDailyLimitReached();
         // Add completed message
         streamingRef.current = false;
         setIsTyping(false);
@@ -286,11 +322,13 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sorry, I was unable to process your question. Please try again.';
-      setMessages(prev => [...prev, { role: 'assistant', content: message }]);
+      if (message !== DAILY_LIMIT_MESSAGE) {
+        setMessages(prev => [...prev, { role: 'assistant', content: message }]);
+      }
     } finally {
       setLoading(false);
     }
-  }, [input, loading, dailyLimitReached, verseKey, verseText, translation]);
+  }, [input, loading, dailyLimitReached, verseKey, verseText, translation, markDailyLimitReached]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -501,7 +539,7 @@ function AiFontControls({ fontScale, onChange }: { fontScale: number; onChange: 
         type="button"
         onClick={() => onChange(Math.max(0.9, +(fontScale - 0.1).toFixed(1)))}
         disabled={fontScale <= 0.9}
-        className="min-w-[40px] min-h-[40px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
+        className="min-w-[44px] min-h-[44px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
         aria-label="Decrease AI font size"
       >
         A−
@@ -510,7 +548,7 @@ function AiFontControls({ fontScale, onChange }: { fontScale: number; onChange: 
         type="button"
         onClick={() => onChange(Math.min(1.7, +(fontScale + 0.1).toFixed(1)))}
         disabled={fontScale >= 1.7}
-        className="min-w-[40px] min-h-[40px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
+        className="min-w-[44px] min-h-[44px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
         aria-label="Increase AI font size"
       >
         A+

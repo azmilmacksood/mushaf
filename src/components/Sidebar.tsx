@@ -54,6 +54,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchTotal, setSearchTotal] = useState(0);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [submittedSearchQuery, setSubmittedSearchQuery] = useState<string | null>(null);
   const searchAbort = useRef<AbortController | null>(null);
   const matchingSurahs = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase();
@@ -70,11 +71,13 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
     if (!query.trim()) {
       setSearchResults([]);
       setSearchTotal(0);
+      setSubmittedSearchQuery(null);
       return;
     }
     searchAbort.current?.abort();
     const ctrl = new AbortController();
     searchAbort.current = ctrl;
+    setSubmittedSearchQuery(query.trim());
     setSearchLoading(true);
     try {
       const data = await searchQuran(query.trim());
@@ -120,7 +123,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
       >
         {/* Close button */}
         <div className="flex justify-end px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 shrink-0">
-          <button onClick={onClose} className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close" title="Close panel">
+          <button onClick={onClose} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close" title="Close panel">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
             </svg>
@@ -132,7 +135,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                searchAbort.current?.abort();
+                setSearchQuery(e.target.value);
+                setSearchResults([]);
+                setSearchTotal(0);
+                setSearchLoading(false);
+                setSubmittedSearchQuery(null);
+              }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(searchQuery); }}
               placeholder="Search Quran…"
               className="w-full text-sm rounded-xl pl-9 pr-16 py-2.5 min-h-[44px] bg-gray-100 dark:bg-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 placeholder:text-gray-400 transition-shadow"
@@ -142,7 +152,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             </svg>
             {searchQuery && (
               <button
-                onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchTotal(0); }}
+                onClick={() => {
+                  searchAbort.current?.abort();
+                  setSearchQuery('');
+                  setSearchResults([]);
+                  setSearchTotal(0);
+                  setSearchLoading(false);
+                  setSubmittedSearchQuery(null);
+                }}
                 className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
@@ -158,7 +175,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('surah')}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'surah'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -169,7 +186,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('juz')}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'juz'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -180,7 +197,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           <button
             onClick={() => setTab('bookmarked')}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'bookmarked'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -200,54 +217,58 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         >
           {searchQuery.trim() || searchResults.length > 0 || searchLoading ? (
             <div className="p-3">
-              {searchLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : (
-                <>
-                  {matchingSurahs.length > 0 && (
-                    <div className="mb-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Surahs</p>
-                      <div className="space-y-1.5">
-                        {matchingSurahs.map((surah) => (
+              <>
+                {matchingSurahs.length > 0 && (
+                  <div className="mb-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Surahs</p>
+                    <div className="space-y-1.5">
+                      {matchingSurahs.map((surah) => (
+                        <button
+                          key={surah.number}
+                          onClick={() => { onSelectPage(surah.pages[0], `${surah.number}:1`); onClose(); }}
+                          className="w-full min-h-[48px] flex items-center justify-between gap-3 text-left px-3 py-2 rounded-xl border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
+                        >
+                          <span>
+                            <span className="block text-sm font-semibold text-emerald-700 dark:text-emerald-300">{surah.number}. {surah.englishName}</span>
+                            <span className="block text-xs text-gray-500 dark:text-stone-400">{surah.englishNameTranslation}</span>
+                          </span>
+                          <span className="text-xl font-arabic text-gray-600 dark:text-stone-300" dir="rtl">{surah.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {submittedSearchQuery === searchQuery.trim() && (
+                  searchLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Verses</p>
+                      <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} verses found</p>
+                      <div className="space-y-2">
+                        {searchResults.map((r) => (
                           <button
-                            key={surah.number}
-                            onClick={() => { onSelectPage(surah.pages[0], `${surah.number}:1`); onClose(); }}
-                            className="w-full min-h-[48px] flex items-center justify-between gap-3 text-left px-3 py-2 rounded-xl border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
+                            key={r.verseKey}
+                            onClick={() => { handleSearchResultClick(r.verseKey); onClose(); }}
+                            className="w-full text-left p-2 rounded-lg border border-gray-100 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
                           >
-                            <span>
-                              <span className="block text-sm font-semibold text-emerald-700 dark:text-emerald-300">{surah.number}. {surah.englishName}</span>
-                              <span className="block text-xs text-gray-500 dark:text-stone-400">{surah.englishNameTranslation}</span>
-                            </span>
-                            <span className="text-xl font-arabic text-gray-600 dark:text-stone-300" dir="rtl">{surah.name}</span>
+                            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{r.verseKey}</span>
+                            <p
+                              className="text-xs text-gray-600 dark:text-stone-300 mt-0.5 line-clamp-2"
+                              dangerouslySetInnerHTML={{ __html: r.highlightedText }}
+                            />
                           </button>
                         ))}
+                        {searchResults.length === 0 && (
+                          <p className="text-xs text-gray-400 dark:text-stone-500 py-3 text-center">No matching verses</p>
+                        )}
                       </div>
-                    </div>
-                  )}
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Verses</p>
-                  <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} verses found</p>
-                  <div className="space-y-2">
-                    {searchResults.map((r) => (
-                      <button
-                        key={r.verseKey}
-                        onClick={() => { handleSearchResultClick(r.verseKey); onClose(); }}
-                        className="w-full text-left p-2 rounded-lg border border-gray-100 dark:border-stone-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
-                      >
-                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{r.verseKey}</span>
-                        <p
-                          className="text-xs text-gray-600 dark:text-stone-300 mt-0.5 line-clamp-2"
-                          dangerouslySetInnerHTML={{ __html: r.highlightedText }}
-                        />
-                      </button>
-                    ))}
-                    {searchResults.length === 0 && (
-                      <p className="text-xs text-gray-400 dark:text-stone-500 py-3 text-center">No matching verses</p>
-                    )}
-                  </div>
-                </>
-              )}
+                    </>
+                  )
+                )}
+              </>
             </div>
           ) : tab === 'surah' ? (
             <SurahList
@@ -329,7 +350,7 @@ function SurahListItem({ surah, isActive, isFavorite, onSelect, onToggleFavorite
       <button
         onClick={(e) => { e.stopPropagation(); onToggleFavorite(surah.number); }}
         className={[
-          'px-3 py-3 min-h-[56px] flex items-center shrink-0 transition-colors',
+          'min-w-[44px] min-h-[56px] flex items-center justify-center shrink-0 transition-colors',
           isFavorite ? 'text-emerald-500' : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400',
         ].join(' ')}
         title={isFavorite ? 'Remove bookmark' : 'Bookmark surah'}
@@ -469,7 +490,7 @@ function BookmarkedVerseItem({ bookmark, surahs, onNavigate, onRemove }: {
       </button>
       <button
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        className="px-2.5 py-2.5 shrink-0 transition-colors text-emerald-500"
+        className="min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 transition-colors text-emerald-500"
         title="Remove bookmark"
         aria-label={`Remove bookmark for ${surahName} Ayah ${ayahNum}`}
       >

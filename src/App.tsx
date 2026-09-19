@@ -103,11 +103,17 @@ function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('theme-light', 'theme-gray', 'theme-dark', 'dark');
-    root.classList.add(`theme-${settings.theme}`);
-    root.classList.toggle('dark', settings.theme === 'dark');
-    root.style.colorScheme = settings.theme === 'dark' ? 'dark' : 'light';
-  }, [settings.theme]);
+    root.classList.remove('theme-light', 'theme-gray', 'theme-dark');
+    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyDeviceTheme = (dark: boolean) => {
+      root.classList.toggle('dark', dark);
+      root.style.colorScheme = dark ? 'dark' : 'light';
+    };
+    applyDeviceTheme(colorScheme.matches);
+    const handleChange = (event: MediaQueryListEvent) => applyDeviceTheme(event.matches);
+    colorScheme.addEventListener('change', handleChange);
+    return () => colorScheme.removeEventListener('change', handleChange);
+  }, []);
 
   // Toggle landscape blocker based on view mode (only block in mushaf/page mode)
   useEffect(() => {
@@ -456,6 +462,13 @@ function App() {
     }
   }, [wordByWord]);
 
+  const handleOpenStudy = useCallback(() => {
+    if (interactionLockedRef.current) return;
+    setMushafFullscreen(false);
+    setRequestedTab('verses');
+    setRightPanelOpen(true);
+  }, []);
+
   // Persist right panel width
   useEffect(() => {
     try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
@@ -578,6 +591,7 @@ function App() {
             onFabModeChange={handleFabModeChange}
             onRevealNextWord={handleToggleVerses}
             onOpenSettings={() => setSettingsOpen(true)}
+            onOpenStudy={handleOpenStudy}
           />
           <ReciteDebugOverlay logs={wordByWord.logs} active={wordByWord.active} show={settings.showDiagnostics} />
         </main>
@@ -649,6 +663,7 @@ function App() {
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
               onVisiblePagesChange={setFlowingVisiblePages}
+              onOpenStudy={rightPanelOpen ? undefined : handleOpenStudy}
               audioPlaying={audioActive}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
@@ -689,6 +704,7 @@ function App() {
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenStudy={rightPanelOpen ? undefined : handleOpenStudy}
             />
           )}
         </main>
@@ -729,10 +745,18 @@ function App() {
 
       {interactionLocked && (
         <div
-          className="fixed inset-0 z-[45] bg-transparent"
-          aria-hidden="true"
+          className="fixed inset-0 z-[45] bg-black/10 flex items-end justify-center px-4 pb-28"
           data-interaction-lock
-        />
+        >
+          <div
+            role="status"
+            className="max-w-sm rounded-2xl bg-stone-900/90 px-4 py-3 text-center text-sm font-medium text-white shadow-xl backdrop-blur-sm"
+          >
+            {wordByWord.active || wordByWord.connecting
+              ? 'Recitation test is in progress. Press Stop to use navigation and other controls.'
+              : 'Recitation is in progress. Press Stop to use navigation and other controls.'}
+          </div>
+        </div>
       )}
 
       {/* Settings modal */}

@@ -434,7 +434,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('verses')}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'verses'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -445,7 +445,7 @@ export function RightPanel({
           <button
             onClick={() => setTab('bookmarks')}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'bookmarks'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -464,7 +464,7 @@ export function RightPanel({
               setTab('ai');
             }}
             className={[
-              'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+              'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'ai'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
@@ -476,7 +476,7 @@ export function RightPanel({
             <button
               onClick={() => setTab('logs')}
               className={[
-                'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                'flex-1 min-h-[44px] px-2 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
                 tab === 'logs'
                   ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                   : 'text-gray-500 dark:text-gray-400',
@@ -489,11 +489,11 @@ export function RightPanel({
 
         {/* Quick navigation: Surah + Verse */}
         {tab === 'verses' && (
-          <div className="px-4 py-2 shrink-0 flex items-center gap-2 text-[13px]">
+          <div className="px-4 py-2 shrink-0 flex items-center gap-2 text-base">
             <select
               value={navSurah}
               onChange={(e) => handleSurahChange(Number(e.target.value))}
-              className="flex-1 min-w-0 text-[inherit] font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
+              className="flex-1 min-w-0 min-h-[44px] text-[inherit] font-sans rounded-lg px-2.5 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
               style={{ fontSize: 'inherit' }}
             >
               {surahs.map((s) => (
@@ -505,7 +505,7 @@ export function RightPanel({
             <select
               value={navVerse}
               onChange={(e) => handleVerseChange(Number(e.target.value))}
-              className="w-24 text-[inherit] font-sans rounded-lg px-2.5 py-2 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
+              className="w-24 min-h-[44px] text-[inherit] font-sans rounded-lg px-2.5 bg-stone-100 dark:bg-stone-700 text-stone-800 dark:text-stone-200 border border-transparent dark:border-stone-600 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 appearance-none"
               style={{ fontSize: 'inherit' }}
             >
               {Array.from({ length: maxVerse }, (_, i) => i + 1).map((v) => (
@@ -520,7 +520,7 @@ export function RightPanel({
           <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
-              className="w-full flex items-center justify-between text-[13px] text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3 py-2"
+              className="w-full min-h-[44px] flex items-center justify-between text-base text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3"
             >
               <span className="truncate">
                 {selectedResources.length === 0

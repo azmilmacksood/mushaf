@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
-import type { AppSettings, AiTier, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
+import type { AppSettings, AiTier, RecitationAccuracy, ViewMode, VersePause } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -10,59 +10,145 @@ interface SettingsPanelProps {
 
 function OfflineDownloadButton({ translationId }: { translationId: number }) {
   const storageKey = `quranOfflineDownloaded:${translationId}`;
-  const [status, setStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>(() => {
-    try { return localStorage.getItem(storageKey) === '1' ? 'done' : 'idle'; } catch { return 'idle'; }
-  });
-  const [progress, setProgress] = useState(0);
+  const progressKey = `quranOfflineProgress:${translationId}`;
+  const abortRef = useRef<AbortController | null>(null);
+  const requestedActionRef = useRef<'pause' | 'cancel' | null>(null);
+  const generationRef = useRef(0);
+  const [status, setStatus] = useState<'idle' | 'confirming' | 'downloading' | 'paused' | 'done' | 'error'>('idle');
+  const [nextPage, setNextPage] = useState(1);
+  const progress = Math.round(((nextPage - 1) / 604) * 100);
 
   useEffect(() => {
-    try { setStatus(localStorage.getItem(storageKey) === '1' ? 'done' : 'idle'); } catch { setStatus('idle'); }
-    setProgress(0);
-  }, [storageKey]);
-
-  const handleDownload = useCallback(async () => {
-    setStatus('downloading');
-    setProgress(0);
-    const total = 604 * 3; // 604 pages × 3 (text + translation + word-by-word)
-    let completed = 0;
-    let failed = 0;
-
-    const download = async (url: string) => {
-      try {
-        const response = await fetch(url);
-        if (!response.ok) failed++;
-      } catch {
-        failed++;
-      } finally {
-        completed++;
-        setProgress(Math.round((completed / total) * 100));
-      }
-    };
+    generationRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    requestedActionRef.current = null;
 
     try {
-      for (let page = 1; page <= 604; page += 10) {
-        const batch: Promise<void>[] = [];
-        for (let p = page; p < page + 10 && p <= 604; p++) {
-          batch.push(download(`https://api.quran.com/api/v4/verses/by_page/${p}?fields=text_uthmani,verse_key`));
-          batch.push(download(`https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${p}`));
-          batch.push(download(`https://api.quran.com/api/v4/verses/by_page/${p}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`));
-        }
-        await Promise.all(batch);
+      if (localStorage.getItem(storageKey) === '1') {
+        setStatus('done');
+        setNextPage(605);
+        return;
       }
-      if (failed > 0) throw new Error(`${failed} offline resources failed to download`);
-      try { localStorage.setItem(storageKey, '1'); } catch { /* ignore storage errors */ }
-      setStatus('done');
+
+      const savedPage = Number(localStorage.getItem(progressKey));
+      if (Number.isInteger(savedPage) && savedPage > 1 && savedPage <= 604) {
+        setNextPage(savedPage);
+        setStatus('paused');
+      } else {
+        setNextPage(1);
+        setStatus('idle');
+      }
     } catch {
-      setStatus('error');
+      setNextPage(1);
+      setStatus('idle');
     }
-  }, [storageKey, translationId]);
+
+    return () => {
+      generationRef.current += 1;
+      if (abortRef.current) {
+        requestedActionRef.current = 'pause';
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+    };
+  }, [progressKey, storageKey]);
+
+  const runDownload = useCallback(async () => {
+    const generation = generationRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    requestedActionRef.current = null;
+    setStatus('downloading');
+
+    try {
+      for (let page = nextPage; page <= 604; page++) {
+        const urls = [
+          `https://api.quran.com/api/v4/verses/by_page/${page}?fields=text_uthmani,verse_key`,
+          `https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${page}`,
+          `https://api.quran.com/api/v4/verses/by_page/${page}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`,
+        ];
+        const responses = await Promise.all(urls.map(url => fetch(url, { signal: controller.signal })));
+        const failedResponse = responses.find(response => !response.ok);
+        if (failedResponse) {
+          throw new Error(`Offline resource request failed with ${failedResponse.status}`);
+        }
+
+        const upcomingPage = page + 1;
+        try { localStorage.setItem(progressKey, String(upcomingPage)); } catch { /* ignore storage errors */ }
+        if (generationRef.current === generation) setNextPage(upcomingPage);
+      }
+
+      try {
+        localStorage.setItem(storageKey, '1');
+        localStorage.removeItem(progressKey);
+      } catch { /* ignore storage errors */ }
+      if (generationRef.current === generation) {
+        setStatus('done');
+        setNextPage(605);
+      }
+    } catch {
+      if (generationRef.current !== generation) return;
+      const requestedAction = requestedActionRef.current;
+      if (requestedAction === 'cancel') {
+        try { localStorage.removeItem(progressKey); } catch { /* ignore storage errors */ }
+        setNextPage(1);
+        setStatus('idle');
+      } else if (requestedAction === 'pause' || controller.signal.aborted) {
+        setStatus('paused');
+      } else {
+        setStatus('error');
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      if (generationRef.current === generation) requestedActionRef.current = null;
+    }
+  }, [nextPage, progressKey, storageKey, translationId]);
+
+  const handlePause = useCallback(() => {
+    requestedActionRef.current = 'pause';
+    abortRef.current?.abort();
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    requestedActionRef.current = 'cancel';
+    if (abortRef.current) {
+      abortRef.current.abort();
+      return;
+    }
+    try { localStorage.removeItem(progressKey); } catch { /* ignore storage errors */ }
+    setNextPage(1);
+    setStatus('idle');
+  }, [progressKey]);
 
   return (
     <div className="space-y-3">
       <p className="text-[11px] text-gray-500 dark:text-gray-400">
         Download all Quran text, word-by-word tooltips, and your selected translation for offline reading.
       </p>
-      {status === 'downloading' ? (
+      {status === 'confirming' ? (
+        <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-3">
+          <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            This downloads 604 pages using 1,812 requests and may use significant data and device storage. Wi-Fi is recommended. You can pause and resume at any time.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setStatus('idle')}
+              className="min-h-[44px] rounded-xl border border-gray-300 dark:border-stone-600 text-sm font-medium text-gray-700 dark:text-gray-200"
+            >
+              Not now
+            </button>
+            <button
+              type="button"
+              onClick={runDownload}
+              className="min-h-[44px] rounded-xl bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Download
+            </button>
+          </div>
+        </div>
+      ) : status === 'downloading' ? (
         <div className="space-y-2">
           <div className="w-full h-2 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
             <div
@@ -71,8 +157,24 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
             />
           </div>
           <p className="text-xs text-emerald-600 dark:text-emerald-400 text-center">
-            Downloading... {progress}%
+            Downloading page {Math.min(nextPage, 604)} of 604... {progress}%
           </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handlePause}
+              className="min-h-[44px] rounded-xl border border-amber-400 text-sm font-semibold text-amber-700 dark:text-amber-300"
+            >
+              Pause
+            </button>
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="min-h-[44px] rounded-xl border border-red-300 text-sm font-semibold text-red-600 dark:text-red-400"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       ) : status === 'done' ? (
         <button
@@ -85,16 +187,41 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
           </svg>
           <span className="text-sm font-medium">Already downloaded for offline use</span>
         </button>
+      ) : status === 'paused' || status === 'error' ? (
+        <div className="space-y-2">
+          <div className="w-full h-2 bg-gray-200 dark:bg-stone-700 rounded-full overflow-hidden">
+            <div className="h-full bg-amber-500 rounded-full" style={{ width: `${progress}%` }} />
+          </div>
+          <p className={`text-xs text-center ${status === 'error' ? 'text-red-500' : 'text-amber-700 dark:text-amber-300'}`}>
+            {status === 'error'
+              ? `Download stopped at page ${nextPage}. Check your connection and resume.`
+              : `Paused at page ${nextPage} of 604 (${progress}%).`}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={runDownload}
+              className="min-h-[44px] rounded-xl bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700"
+            >
+              Resume
+            </button>
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="min-h-[44px] rounded-xl border border-red-300 text-sm font-semibold text-red-600 dark:text-red-400"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
       ) : (
         <button
-          onClick={handleDownload}
-          className="w-full py-2.5 px-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-sm font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+          type="button"
+          onClick={() => setStatus('confirming')}
+          className="w-full min-h-[44px] px-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-sm font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
         >
-          {status === 'error' ? 'Retry Download' : 'Download for Offline'}
+          Download for Offline
         </button>
-      )}
-      {status === 'error' && (
-        <p className="text-xs text-red-500">Download failed. Check your connection and try again.</p>
       )}
     </div>
   );
@@ -140,35 +267,6 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               Read
             </label>
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Appearance
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {([
-                    { value: 'light' as ThemeMode, label: 'Light' },
-                    { value: 'gray' as ThemeMode, label: 'Gray' },
-                    { value: 'dark' as ThemeMode, label: 'Dark' },
-                  ]).map(opt => {
-                    const selected = settings.theme === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => onUpdate({ theme: opt.value })}
-                        className={[
-                          'min-h-[44px] rounded-xl border-2 text-sm font-medium transition-all',
-                          selected
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
-                        ].join(' ')}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Reading Mode */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -185,7 +283,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         key={opt.value}
                         onClick={() => onUpdate({ viewMode: opt.value })}
                         className={[
-                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                          'flex-1 min-h-[44px] flex items-center justify-center px-2 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -218,7 +316,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     const reciter = POPULAR_RECITERS.find(r => r.id === id);
                     onUpdate({ reciterId: id, reciterName: reciter?.name ?? '' });
                   }}
-                  className="w-full rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 py-2.5 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-[44px] rounded-lg border border-gray-300 dark:border-stone-600 bg-stone-100 dark:bg-stone-700 px-3 text-sm font-sans text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   {POPULAR_RECITERS.map(r => (
                     <option key={r.id} value={r.id}>{r.name}</option>
@@ -247,7 +345,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                           onUpdate(updates);
                         }}
                         className={[
-                          'flex-1 flex items-center justify-center py-2.5 rounded-xl border-2 text-sm font-medium transition-all',
+                          'flex-1 min-h-[44px] flex items-center justify-center px-2 rounded-xl border-2 text-sm font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -285,7 +383,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                           onUpdate(updates);
                         }}
                         className={[
-                          'flex-1 flex items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex items-center justify-center px-1 rounded-xl border-2 text-xs font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -312,18 +410,24 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onUpdate({ showWordTooltip: !settings.showWordTooltip })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
+                  className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+                  role="switch"
+                  aria-checked={settings.showWordTooltip}
+                  aria-label="Show word-by-word tooltip"
                 >
                   <span
                     className={[
+                      'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                      settings.showWordTooltip ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                    ].join(' ')}
+                  >
+                    <span className={[
                       'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
                       settings.showWordTooltip ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
+                    ].join(' ')} />
+                  </span>
                 </button>
               </div>
             </div>
@@ -349,7 +453,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         key={level}
                         onClick={() => onUpdate({ recitationAccuracy: level })}
                         className={[
-                          'flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex flex-col items-center justify-center px-1 rounded-xl border-2 text-xs font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -376,18 +480,24 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onUpdate({ reciteHideVersesDefault: !settings.reciteHideVersesDefault })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.reciteHideVersesDefault ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
+                  className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+                  role="switch"
+                  aria-checked={settings.reciteHideVersesDefault}
+                  aria-label="Hide verses in recite mode"
                 >
                   <span
                     className={[
+                      'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                      settings.reciteHideVersesDefault ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                    ].join(' ')}
+                  >
+                    <span className={[
                       'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
                       settings.reciteHideVersesDefault ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
+                    ].join(' ')} />
+                  </span>
                 </button>
               </div>
 
@@ -402,18 +512,24 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onUpdate({ showAccuracyColors: !settings.showAccuracyColors })}
-                  className={[
-                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                    settings.showAccuracyColors ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-                  ].join(' ')}
+                  className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+                  role="switch"
+                  aria-checked={settings.showAccuracyColors}
+                  aria-label="Show experimental accuracy colors"
                 >
                   <span
                     className={[
+                      'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                      settings.showAccuracyColors ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                    ].join(' ')}
+                  >
+                    <span className={[
                       'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
                       settings.showAccuracyColors ? 'translate-x-6' : 'translate-x-1',
-                    ].join(' ')}
-                  />
+                    ].join(' ')} />
+                  </span>
                 </button>
               </div>
             </div>
@@ -439,7 +555,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                         key={t}
                         onClick={() => onUpdate({ aiTier: t })}
                         className={[
-                          'flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 text-xs font-medium transition-all',
+                          'flex-1 min-h-[44px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border-2 text-xs font-medium transition-all',
                           selected
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                             : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
@@ -477,18 +593,24 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               </p>
             </div>
             <button
+              type="button"
               onClick={() => onUpdate({ showDiagnostics: !settings.showDiagnostics })}
-              className={[
-                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
-              ].join(' ')}
+              className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+              role="switch"
+              aria-checked={settings.showDiagnostics}
+              aria-label="Show diagnostics logs"
             >
               <span
                 className={[
+                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                  settings.showDiagnostics ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                ].join(' ')}
+              >
+                <span className={[
                   'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
                   settings.showDiagnostics ? 'translate-x-6' : 'translate-x-1',
-                ].join(' ')}
-              />
+                ].join(' ')} />
+              </span>
             </button>
           </div>
 
