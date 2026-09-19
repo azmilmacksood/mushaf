@@ -439,7 +439,12 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                 : 'mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200',
             ].join(' ')}
           >
-          <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{msg.content}</span>}><Markdown components={mdComponents}>{msg.content}</Markdown></Suspense></div>
+          <div className={msg.role === 'assistant'
+            ? 'ai-response prose dark:prose-invert max-w-none'
+            : 'prose prose-sm dark:prose-invert max-w-none'}
+          >
+            <Suspense fallback={<span>{msg.content}</span>}><Markdown components={mdComponents}>{msg.content}</Markdown></Suspense>
+          </div>
           {msg.role === 'assistant' && (
             <div className="flex gap-1 mt-2 border-t border-gray-200/50 dark:border-stone-600/50 pt-1.5">
               <button
@@ -475,7 +480,9 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           <div
             className="max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed mr-auto bg-gray-100 dark:bg-stone-700 text-gray-800 dark:text-gray-200"
           >
-            <div className="prose prose-sm dark:prose-invert max-w-none"><Suspense fallback={<span>{typingText}</span>}><Markdown components={mdComponents}>{typingText}</Markdown></Suspense></div>
+            <div className="ai-response prose dark:prose-invert max-w-none">
+              <Suspense fallback={<span>{typingText}</span>}><Markdown components={mdComponents}>{typingText}</Markdown></Suspense>
+            </div>
           </div>
         )}
         {followUps.length > 0 && !loading && !isTyping && (

@@ -68,6 +68,11 @@ body {
   font-size: calc(0.625rem * var(--ai-font-scale)) !important;
 }
 
+.ai-chat .ai-response {
+  font-size: calc(1rem * var(--ai-font-scale)) !important;
+  line-height: 1.7;
+}
+
 .resource-selector-scroll {
   scrollbar-width: auto;
   scrollbar-color: #10b981 #e7e5e4;
