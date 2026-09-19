@@ -595,34 +595,56 @@ export function MushafFlowingQcf4({
   return (
     <div className="flex flex-col h-full bg-stone-100 dark:bg-stone-900 relative">
       {/* Top labels */}
-      <div className="relative z-20 flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
+      <div className="relative z-20 h-6 shrink-0 w-full leading-none">
         <button
+          type="button"
+          data-corner-btn
+          aria-label={`Open Surah selection${displaySurahName ? `, current Surah ${displaySurahName}` : ''}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('surah'); }}
-          className={[
-            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
-            labelsActive
-              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
-              : 'bg-transparent text-gray-500 dark:text-gray-400',
-          ].join(' ')}
+          className="group absolute left-0 top-0 z-10 flex h-12 w-[45%] touch-manipulation items-start justify-start px-1 pt-1 cursor-pointer"
         >
-          <span>{displaySurahName}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <span
+            className={[
+              'flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
+              labelsActive
+                ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+                : 'bg-transparent text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            <span>{displaySurahName}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </span>
         </button>
         <button
+          type="button"
+          data-corner-btn
+          aria-label={`Open Juz selection, current Juz ${juzNumber}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('juz'); }}
-          className={[
-            "relative flex flex-row-reverse items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
-            labelsActive
-              ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
-              : 'bg-transparent text-gray-500 dark:text-gray-400',
-          ].join(' ')}
+          className="group absolute right-0 top-0 z-10 flex h-12 w-[45%] touch-manipulation items-start justify-end px-1 pt-1 cursor-pointer"
         >
-          <span>Juz {juzNumber}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
+          <span
+            className={[
+              'flex flex-row-reverse items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
+              labelsActive
+                ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+                : 'bg-transparent text-gray-500 dark:text-gray-400',
+            ].join(' ')}
+          >
+            <span>Juz {juzNumber}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </span>
         </button>
       </div>
 
