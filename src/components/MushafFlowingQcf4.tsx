@@ -595,7 +595,7 @@ export function MushafFlowingQcf4({
   return (
     <div className="flex flex-col h-full bg-stone-100 dark:bg-stone-900 relative">
       {/* Top labels */}
-      <div className="relative z-20 flex items-center justify-between px-3 leading-none shrink-0 w-full min-h-[48px]">
+      <div className="relative z-20 flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
         <button
           onClick={(e) => { e.stopPropagation(); onToggleSidebar?.('surah'); }}
           className={[

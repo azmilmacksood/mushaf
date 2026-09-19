@@ -403,7 +403,7 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       {/* Top labels — outside mushaf area */}
-      <div className="relative z-20 flex items-center justify-between px-3 leading-none shrink-0 w-full min-h-[48px]">
+      <div className="relative z-20 flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
         <button
           data-corner-btn
           onClick={(e) => {
