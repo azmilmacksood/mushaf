@@ -133,9 +133,9 @@ const captures = [
 const layouts = [
   {
     file: '01-beautiful-mushaf.png',
-    heading: 'A beautiful connection',
-    pill: 'with the Qur’an',
-    detail: 'Elegant reading in light and dark',
+    heading: 'Authentic Madinah Mushaf',
+    pill: 'Powerful tools. Completely free.',
+    detail: 'No ads. No pop-ups. No subscriptions. No paywalls.',
     style: 'tilted',
     sources: ['reader'],
   },
@@ -383,11 +383,21 @@ async function capture(browser, device, scene) {
   return rawPath;
 }
 
+const onlyArgument = process.argv.find((argument) => argument.startsWith('--only='));
+const requestedFile = onlyArgument?.slice('--only='.length);
+const selectedLayouts = requestedFile
+  ? layouts.filter((layout) => layout.file === requestedFile)
+  : layouts;
+if (selectedLayouts.length === 0) {
+  throw new Error(`Unknown screenshot layout: ${requestedFile}`);
+}
+const requiredSources = new Set(selectedLayouts.flatMap((layout) => layout.sources));
+
 await rm(rawRoot, { recursive: true, force: true });
 await mkdir(rawRoot, { recursive: true });
 for (const device of devices) {
   const deviceOutput = path.join(outputRoot, device.name);
-  await rm(deviceOutput, { recursive: true, force: true });
+  if (!requestedFile) await rm(deviceOutput, { recursive: true, force: true });
   await mkdir(deviceOutput, { recursive: true });
 }
 
@@ -402,11 +412,11 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const device of devices) {
     const rawPaths = new Map();
-    for (const scene of captures) {
+    for (const scene of captures.filter((capture) => requiredSources.has(capture.id))) {
       rawPaths.set(scene.id, await capture(browser, device, scene));
       console.log(`Captured ${device.name}/${scene.id}`);
     }
-    for (const layout of layouts) {
+    for (const layout of selectedLayouts) {
       const outputPath = path.join(outputRoot, device.name, layout.file);
       const layers = await buildLayers(device, layout, rawPaths);
       await sharp(backgroundSvg(device, layout))
