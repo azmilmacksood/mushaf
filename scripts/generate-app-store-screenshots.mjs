@@ -13,6 +13,8 @@ const serverPort = 4174;
 const devices = [
   {
     name: 'iphone',
+    form: 'phone',
+    cutout: 'island',
     viewport: { width: 414, height: 896 },
     deviceScaleFactor: 3,
     output: { width: 1242, height: 2688 },
@@ -22,12 +24,36 @@ const devices = [
   },
   {
     name: 'ipad',
+    form: 'tablet',
+    cutout: 'camera',
     viewport: { width: 1024, height: 1366 },
     deviceScaleFactor: 2,
     output: { width: 2048, height: 2732 },
     frameRadius: 58,
     screenRadius: 38,
     bezel: 28,
+  },
+  {
+    name: 'android-phone',
+    form: 'phone',
+    cutout: 'camera',
+    viewport: { width: 412, height: 732 },
+    deviceScaleFactor: 3,
+    output: { width: 1080, height: 1920 },
+    frameRadius: 72,
+    screenRadius: 56,
+    bezel: 23,
+  },
+  {
+    name: 'android-tablet',
+    form: 'tablet',
+    cutout: 'camera',
+    viewport: { width: 800, height: 1280 },
+    deviceScaleFactor: 2,
+    output: { width: 1600, height: 2560 },
+    frameRadius: 52,
+    screenRadius: 34,
+    bezel: 26,
   },
 ];
 
@@ -45,10 +71,10 @@ const captures = [
     viewMode: 'mushaf',
   },
   {
-    id: 'flowing',
-    path: '/36/1',
+    id: 'reader-alt',
+    path: '/55/1',
     theme: 'light',
-    viewMode: 'flowing',
+    viewMode: 'mushaf',
   },
   {
     id: 'search',
@@ -80,11 +106,12 @@ const captures = [
     origin: 'https://quran.alqari.no',
     theme: 'dark',
     viewMode: 'mushaf',
+    aiTier: 'scholar',
     action: async (page) => {
       await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
         .evaluate((button) => button.click());
       await page.getByRole('button', { name: /AI/ }).click();
-      await page.getByRole('button', { name: /Explain the Arabic words/i }).click();
+      await page.getByRole('button', { name: /What do scholars say in tafsir/i }).click();
       await page.locator('.ai-response').waitFor({ timeout: 120_000 });
       await page.getByRole('button', { name: 'Increase AI font size' }).click();
       await page.waitForTimeout(500);
@@ -98,7 +125,6 @@ const captures = [
     action: async (page) => {
       await page.locator('button[data-corner-btn]').first().click();
       await page.getByRole('button', { name: 'Settings' }).click();
-      await page.getByRole('button', { name: 'Free Flowing' }).click();
       await page.waitForTimeout(300);
     },
   },
@@ -112,15 +138,14 @@ const layouts = [
     detail: 'Elegant reading in light and dark',
     style: 'tilted',
     sources: ['reader'],
-    badges: ['114 Surahs', 'Offline ready'],
   },
   {
     file: '02-complete-mushaf.png',
     heading: 'The complete Mushaf',
     pill: 'in your pocket',
-    detail: 'Mushaf pages and continuous reading',
+    detail: 'Beautiful Mushaf pages in light and dark',
     style: 'triple',
-    sources: ['reader-dark', 'reader', 'flowing'],
+    sources: ['reader-dark', 'reader', 'reader-alt'],
   },
   {
     file: '03-translation-and-tafsir.png',
@@ -136,7 +161,7 @@ const layouts = [
     pill: 'and verse',
     detail: 'Fast navigation across the entire Qur’an',
     style: 'dual',
-    sources: ['search', 'flowing'],
+    sources: ['search', 'reader-alt'],
   },
   {
     file: '05-ai-study-companion.png',
@@ -149,7 +174,7 @@ const layouts = [
   {
     file: '06-personalized-reading.png',
     heading: 'Your reading,',
-    pill: 'your way',
+    pill: 'with no distractions',
     detail: 'Reading mode, appearance, and reciter settings',
     style: 'feature',
     sources: ['settings', 'reader'],
@@ -165,47 +190,37 @@ function escapeXml(value) {
 
 function backgroundSvg(device, layout) {
   const { width, height } = device.output;
-  const headingSize = device.name === 'iphone' ? 58 : 76;
-  const pillSize = device.name === 'iphone' ? 54 : 70;
-  const detailSize = device.name === 'iphone' ? 29 : 36;
+  const isPhone = device.form === 'phone';
+  const headingSize = isPhone ? 58 : 76;
+  const pillSize = isPhone ? 54 : 70;
+  const detailSize = isPhone ? 29 : 36;
   const pillWidth = Math.min(width * 0.82, layout.pill.length * pillSize * 0.58 + 90);
   const pillX = (width - pillWidth) / 2;
-  const badgeY = height - (device.name === 'iphone' ? 120 : 105);
-  const badges = (layout.badges ?? []).map((badge, index) => {
-    const x = width / 2 + (index - 0.5) * (device.name === 'iphone' ? 310 : 420);
-    return `
-      <circle cx="${x}" cy="${badgeY - 22}" r="${device.name === 'iphone' ? 38 : 44}" fill="#f7ecd6" stroke="#6b4939" stroke-width="3"/>
-      <path d="M ${x - 18} ${badgeY - 22} l 12 12 l 25 -29" fill="none" stroke="#6b4939" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="${x}" y="${badgeY + 48}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${device.name === 'iphone' ? 25 : 31}" font-weight="700" fill="#4a3428">${escapeXml(badge)}</text>
-    `;
-  }).join('');
-
   return Buffer.from(`
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fffaf1"/>
-          <stop offset="100%" stop-color="#f7eddb"/>
+        <linearGradient id="emeraldBackground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f0fdf7"/>
+          <stop offset="100%" stop-color="#d9f5e7"/>
         </linearGradient>
-        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ead7aa"/>
-          <stop offset="100%" stop-color="#d8bc7e"/>
+        <linearGradient id="emeraldWave" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a7dfc4"/>
+          <stop offset="100%" stop-color="#54ba91"/>
         </linearGradient>
       </defs>
-      <rect width="${width}" height="${height}" fill="url(#cream)"/>
-      <path d="M 0 ${height * 0.76} Q ${width * 0.32} ${height * 0.68}, ${width * 0.58} ${height * 0.79} T ${width} ${height * 0.73} L ${width} ${height} L 0 ${height} Z" fill="#f0dfb9"/>
-      <path d="M 0 ${height * 0.86} Q ${width * 0.34} ${height * 0.76}, ${width * 0.64} ${height * 0.88} T ${width} ${height * 0.82} L ${width} ${height} L 0 ${height} Z" fill="url(#gold)" opacity="0.72"/>
-      <text x="${width / 2}" y="${device.name === 'iphone' ? 100 : 90}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${device.name === 'iphone' ? 22 : 27}" font-weight="700"
-        letter-spacing="5" fill="#9a7b55">MUSHAF AL-QARI</text>
-      <text x="${width / 2}" y="${device.name === 'iphone' ? 175 : 185}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${headingSize}" font-weight="700" fill="#4a3428">${escapeXml(layout.heading)}</text>
-      <rect x="${pillX}" y="${device.name === 'iphone' ? 215 : 235}" width="${pillWidth}" height="${device.name === 'iphone' ? 78 : 94}" rx="18" fill="#684838"/>
-      <text x="${width / 2}" y="${device.name === 'iphone' ? 271 : 303}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${pillSize}" font-weight="700" fill="#fff8ea">${escapeXml(layout.pill)}</text>
-      <text x="${width / 2}" y="${device.name === 'iphone' ? 355 : 385}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${detailSize}" fill="#745d4f">${escapeXml(layout.detail)}</text>
-      ${badges}
+      <rect width="${width}" height="${height}" fill="url(#emeraldBackground)"/>
+      <path d="M 0 ${height * 0.76} Q ${width * 0.32} ${height * 0.68}, ${width * 0.58} ${height * 0.79} T ${width} ${height * 0.73} L ${width} ${height} L 0 ${height} Z" fill="#c7ead8"/>
+      <path d="M 0 ${height * 0.86} Q ${width * 0.34} ${height * 0.76}, ${width * 0.64} ${height * 0.88} T ${width} ${height * 0.82} L ${width} ${height} L 0 ${height} Z" fill="url(#emeraldWave)" opacity="0.78"/>
+      <text x="${width / 2}" y="${isPhone ? 100 : 90}" text-anchor="middle"
+        font-family="Arial, sans-serif" font-size="${isPhone ? 22 : 27}" font-weight="700"
+        letter-spacing="5" fill="#0f766e">MUSHAF AL-QARI</text>
+      <text x="${width / 2}" y="${isPhone ? 175 : 185}" text-anchor="middle"
+        font-family="Arial, sans-serif" font-size="${headingSize}" font-weight="700" fill="#064e3b">${escapeXml(layout.heading)}</text>
+      <rect x="${pillX}" y="${isPhone ? 215 : 235}" width="${pillWidth}" height="${isPhone ? 78 : 94}" rx="18" fill="#047857"/>
+      <text x="${width / 2}" y="${isPhone ? 271 : 303}" text-anchor="middle"
+        font-family="Arial, sans-serif" font-size="${pillSize}" font-weight="700" fill="#ecfdf5">${escapeXml(layout.pill)}</text>
+      <text x="${width / 2}" y="${isPhone ? 355 : 385}" text-anchor="middle"
+        font-family="Arial, sans-serif" font-size="${detailSize}" fill="#286b59">${escapeXml(layout.detail)}</text>
     </svg>
   `);
 }
@@ -228,7 +243,7 @@ async function makeDevice(rawPath, device, targetWidth, angle = 0) {
   const frame = Buffer.from(`
     <svg width="${targetWidth}" height="${frameHeight}" xmlns="http://www.w3.org/2000/svg">
       <rect x="1" y="1" width="${targetWidth - 2}" height="${frameHeight - 2}" rx="${device.frameRadius}" fill="#090909" stroke="#333" stroke-width="3"/>
-      ${device.name === 'iphone'
+      ${device.cutout === 'island'
         ? `<rect x="${targetWidth / 2 - targetWidth * 0.13}" y="${device.bezel + 10}" width="${targetWidth * 0.26}" height="${Math.max(28, targetWidth * 0.035)}" rx="${targetWidth * 0.02}" fill="#050505"/>`
         : `<circle cx="${targetWidth / 2}" cy="${device.bezel / 2}" r="${Math.max(4, targetWidth * 0.004)}" fill="#303030"/>`}
     </svg>
@@ -262,8 +277,12 @@ async function deviceWithShadow(deviceImage) {
 }
 
 async function buildLayers(device, layout, rawPaths) {
-  const isPhone = device.name === 'iphone';
-  const specs = {
+  const isPhone = device.form === 'phone';
+  const referenceWidth = isPhone ? 1242 : 2048;
+  const referenceHeight = isPhone ? 2688 : 2732;
+  const widthScale = device.output.width / referenceWidth;
+  const heightScale = device.output.height / referenceHeight;
+  const baseSpecs = {
     tilted: isPhone
       ? [{ width: 880, angle: -7, left: 185, top: 445 }]
       : [{ width: 1370, angle: -6, left: 340, top: 455 }],
@@ -300,6 +319,12 @@ async function buildLayers(device, layout, rawPaths) {
       ? [{ width: 940, angle: 0, left: 151, top: 430 }]
       : [{ width: 1580, angle: 0, left: 234, top: 435 }],
   }[layout.style];
+  const specs = baseSpecs.map((spec) => ({
+    ...spec,
+    width: Math.round(spec.width * widthScale),
+    left: Math.round(spec.left * widthScale),
+    top: Math.round(spec.top * heightScale),
+  }));
 
   const layers = [];
   for (let index = 0; index < specs.length; index++) {
@@ -321,7 +346,7 @@ async function capture(browser, device, scene) {
     locale: 'en-US',
   });
   const page = await context.newPage();
-  await page.addInitScript(({ theme, viewMode, resources }) => {
+  await page.addInitScript(({ theme, viewMode, resources, aiTier }) => {
     localStorage.clear();
     localStorage.setItem('quranAppSettings', JSON.stringify({
       theme,
@@ -329,7 +354,7 @@ async function capture(browser, device, scene) {
       reciterId: 5,
       reciterName: 'Sheikh Hani ar-Rifai',
       translationId: 20,
-      aiTier: 'quick',
+      aiTier: aiTier ?? 'quick',
       swipeDirection: 'horizontal',
       reciteHideVerses: false,
       reciteHideVersesDefault: false,
@@ -342,7 +367,7 @@ async function capture(browser, device, scene) {
     }));
     localStorage.setItem('fabMode', 'play');
     if (resources) localStorage.setItem('quran-selected-resources', JSON.stringify(resources));
-  }, { theme: scene.theme, viewMode: scene.viewMode, resources: scene.resources });
+  }, { theme: scene.theme, viewMode: scene.viewMode, resources: scene.resources, aiTier: scene.aiTier });
 
   const origin = scene.origin ?? `http://127.0.0.1:${serverPort}`;
   await page.goto(`${origin}${scene.path}`, { waitUntil: 'domcontentloaded' });

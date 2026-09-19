@@ -7,7 +7,9 @@ app-store/
 ├── README.md              ← This file
 ├── screenshots/
 │   ├── iphone/            ← 6 App Store screenshots at 1242×2688
-│   └── ipad/              ← 6 App Store screenshots at 2048×2732
+│   ├── ipad/              ← 6 App Store screenshots at 2048×2732
+│   ├── android-phone/     ← 6 Play Store screenshots at 1080×1920
+│   └── android-tablet/    ← 6 Play Store screenshots at 1600×2560
 ├── apple/
 │   └── metadata.md        ← App Store Connect listing
 └── google-play/
@@ -19,6 +21,8 @@ app-store/
 ## Shared Assets
 - **iPhone screenshots** — 6 PNGs at 1242×2688
 - **iPad screenshots** — 6 PNGs at 2048×2732
+- **Android phone screenshots** — 6 PNGs at 1080×1920
+- **Android tablet screenshots** — 6 PNGs at 1600×2560
 - Regenerate both sets with `npm run screenshots:app-store`
 - **App icon** — the الْقُرْآن wordmark on emerald
 - **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
