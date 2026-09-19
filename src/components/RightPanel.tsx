@@ -5,7 +5,7 @@ import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import { AiChat } from './AiChat';
 
-type Tab = 'verses' | 'bookmarks' | 'ai' | 'logs';
+type Tab = 'verses' | 'bookmarks' | 'ai';
 
 interface RightPanelProps {
   verses: PageVerse[];
@@ -35,9 +35,6 @@ interface RightPanelProps {
   onTabShown?: () => void;
   aiTier?: string;
   inline?: boolean;
-  /** PA detection logs (only shown when showBetaFeatures is true) */
-  reciteLogs?: string[];
-  showBetaFeatures?: boolean;
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -54,43 +51,6 @@ type ResourceSelection = { kind: 'translation'; id: number } | { kind: 'tafsir';
 function parseResourceKey(key: string): ResourceSelection {
   const [kind, idStr] = key.split(':');
   return { kind: kind as 'translation' | 'tafsir', id: Number(idStr) };
-}
-
-/** Real-time PA detection logs viewer */
-function ReciteLogsView({ logs }: { logs: string[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
-    }
-  }, [logs]);
-
-  return (
-    <div ref={containerRef} className="h-full overflow-y-auto p-3 font-mono text-xs leading-relaxed">
-      {logs.length === 0 ? (
-        <p className="text-gray-400 dark:text-gray-500 text-center mt-8">
-          Start reciting to see PA detection logs here.
-        </p>
-      ) : (
-        logs.map((line, i) => (
-          <div
-            key={i}
-            className={[
-              'py-0.5 border-b border-gray-100 dark:border-stone-700/50',
-              line.includes('❌') ? 'text-red-500' :
-              line.includes('🎯') || line.includes('✓') ? 'text-emerald-600 dark:text-emerald-400' :
-              line.includes('⚠') ? 'text-amber-600 dark:text-amber-400' :
-              line.includes('🔍') ? 'text-blue-500 dark:text-blue-400' :
-              'text-gray-600 dark:text-gray-300',
-            ].join(' ')}
-          >
-            {line}
-          </div>
-        ))
-      )}
-    </div>
-  );
 }
 
 export function RightPanel({
@@ -121,8 +81,6 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
-  reciteLogs = [],
-  showBetaFeatures = false,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
   const [aiSessionKey, setAiSessionKey] = useState(0);
@@ -192,6 +150,11 @@ export function RightPanel({
     });
   }, []);
 
+  const toggleTafsirResource = useCallback((key: string) => {
+    toggleResource(key);
+    setResourceSelectorOpen(false);
+  }, [toggleResource]);
+
   // Derive primary resource from the first selected item (for page data fetching)
   const resource: ResourceSelection = useMemo(() => {
     const first = selectedResources[0];
@@ -234,6 +197,40 @@ export function RightPanel({
       return a.localeCompare(b);
     });
   }, [resourceSearch, translationResources]);
+
+  const selectedResourceDetails = useMemo(() => selectedResources.map((key) => {
+    const resource = parseResourceKey(key);
+    if (resource.kind === 'translation') {
+      const translation = translationResources.find((item) => item.id === resource.id);
+      return translation
+        ? { key, kind: resource.kind, name: translation.name, detail: translation.languageName }
+        : null;
+    }
+    const tafsir = FAMOUS_TAFSIRS.find((item) => item.id === resource.id);
+    return tafsir
+      ? { key, kind: resource.kind, name: tafsir.name, detail: `${tafsir.languageName} tafsir` }
+      : null;
+  }).filter((item): item is NonNullable<typeof item> => item !== null), [selectedResources, translationResources]);
+
+  const availableTranslationGroups = useMemo(
+    () => translationGroups
+      .map(([language, translations]) => [
+        language,
+        translations.filter((translation) => !selectedResources.includes(`translation:${translation.id}`)),
+      ] as const)
+      .filter(([, translations]) => translations.length > 0),
+    [selectedResources, translationGroups],
+  );
+
+  const resourceSelectorSummary = useMemo(() => {
+    const tafsirNames = selectedResourceDetails
+      .filter((selected) => selected.kind === 'tafsir')
+      .map((selected) => selected.name);
+    const names = tafsirNames.length > 0
+      ? tafsirNames
+      : selectedResourceDetails.map((selected) => selected.name);
+    return names.join(', ');
+  }, [selectedResourceDetails]);
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
@@ -472,19 +469,6 @@ export function RightPanel({
           >
             <span className="text-emerald-500">✦</span> AI
           </button>
-          {showBetaFeatures && (
-            <button
-              onClick={() => setTab('logs')}
-              className={[
-                'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-                tab === 'logs'
-                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-500 dark:text-gray-400',
-              ].join(' ')}
-            >
-              Logs
-            </button>
-          )}
         </div>
 
         {/* Quick navigation: Surah + Verse */}
@@ -525,7 +509,7 @@ export function RightPanel({
               <span className="truncate">
                 {selectedResources.length === 0
                   ? 'Select translations/tafsir…'
-                  : `${selectedResources.length} selected`}
+                  : resourceSelectorSummary}
               </span>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 transition-transform ${resourceSelectorOpen ? 'rotate-180' : ''}`}>
                 <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 011.06 0L10 11.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 9.28a.75.75 0 010-1.06z" clipRule="evenodd" />
@@ -542,19 +526,50 @@ export function RightPanel({
                     className="w-full min-h-[44px] rounded-lg border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 text-base text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
                   />
                 </div>
-                {translationGroups.map(([language, translations]) => (
+                <p className="px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Selected</p>
+                {selectedResourceDetails.length > 0 ? (
+                  selectedResourceDetails.map((selected) => (
+                    <button
+                      key={selected.key}
+                      type="button"
+                      onClick={() => selected.kind === 'tafsir'
+                        ? toggleTafsirResource(selected.key)
+                        : toggleResource(selected.key)}
+                      className="w-full flex items-center gap-3 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/30"
+                    >
+                      <input
+                        type="checkbox"
+                        checked
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="w-5 h-5 accent-emerald-600 rounded shrink-0 pointer-events-none"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-gray-700 dark:text-gray-200">{selected.name}</span>
+                        <span className="block truncate text-xs capitalize text-gray-400 dark:text-gray-500">{selected.detail}</span>
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-2 py-2 text-sm text-gray-400 dark:text-gray-500">No resources selected</p>
+                )}
+
+                <div className="my-2 border-t border-gray-300 dark:border-stone-500" />
+                <p className="px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Available choices</p>
+
+                {availableTranslationGroups.map(([language, translations]) => (
                   <div key={language}>
-                    <p className="sticky top-[52px] z-10 -mx-1 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">
+                    <p className="px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                       {language}
                     </p>
                     {translations.map((translation) => {
                       const key = `translation:${translation.id}`;
-                      const isChecked = selectedResources.includes(key);
                       return (
                         <label key={key} className="flex items-center gap-3 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
                           <input
                             type="checkbox"
-                            checked={isChecked}
+                            checked={false}
                             onChange={() => toggleResource(key)}
                             className="w-5 h-5 accent-emerald-600 rounded shrink-0"
                           />
@@ -569,39 +584,51 @@ export function RightPanel({
                     })}
                   </div>
                 ))}
-                {translationGroups.length === 0 && (
+                {availableTranslationGroups.length === 0 && (
                   <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">No translations found</p>
                 )}
-                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (English)</p>
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
+                <p className="mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Tafsir (English)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english' && !selectedResources.includes(`tafsir:${t.id}`)).map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleTafsirResource(key)}
+                      className="w-full flex items-center gap-2 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600"
+                    >
                       <input
                         type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600 rounded"
+                        checked={false}
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="w-5 h-5 accent-emerald-600 rounded shrink-0 pointer-events-none"
                       />
                       <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
-                    </label>
+                    </button>
                   );
                 })}
-                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (Arabic)</p>
-                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
+                <p className="mt-2 px-2 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Tafsir (Arabic)</p>
+                {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic' && !selectedResources.includes(`tafsir:${t.id}`)).map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
                   return (
-                    <label key={key} className="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleTafsirResource(key)}
+                      className="w-full flex items-center gap-2 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600"
+                    >
                       <input
                         type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600 rounded"
+                        checked={false}
+                        readOnly
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="w-5 h-5 accent-emerald-600 rounded shrink-0 pointer-events-none"
                       />
                       <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
-                    </label>
+                    </button>
                   );
                 })}
               </div>
@@ -673,9 +700,7 @@ export function RightPanel({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {tab === 'logs' ? (
-            <ReciteLogsView logs={reciteLogs} />
-          ) : tab === 'ai' ? (
+          {tab === 'ai' ? (
             (() => {
               const vk = (selectedVerseKey ?? activeVerseKey) || undefined;
               const surahNum = vk ? Number(vk.split(':')[0]) : verses.length > 0 ? Number(verses[0].verseKey.split(':')[0]) : undefined;

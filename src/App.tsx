@@ -742,8 +742,6 @@ function App() {
           onTabShown={() => setRequestedTab(null)}
           aiTier={settings.aiTier}
           inline={panelInline}
-          reciteLogs={wordByWord.logs}
-          showBetaFeatures={settings.showDiagnostics}
         />
       </div>
 
