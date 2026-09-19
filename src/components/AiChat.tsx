@@ -441,7 +441,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           >
           <div className={msg.role === 'assistant'
             ? 'ai-response prose dark:prose-invert max-w-none'
-            : 'prose prose-sm dark:prose-invert max-w-none'}
+            : 'ai-question prose prose-sm dark:prose-invert max-w-none'}
           >
             <Suspense fallback={<span>{msg.content}</span>}><Markdown components={mdComponents}>{msg.content}</Markdown></Suspense>
           </div>

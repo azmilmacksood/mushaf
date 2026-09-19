@@ -73,6 +73,11 @@ body {
   line-height: 1.7;
 }
 
+.ai-chat .ai-question {
+  font-size: calc(0.875rem * var(--ai-font-scale)) !important;
+  line-height: 1.6;
+}
+
 .resource-selector-scroll {
   scrollbar-width: auto;
   scrollbar-color: #10b981 #e7e5e4;
