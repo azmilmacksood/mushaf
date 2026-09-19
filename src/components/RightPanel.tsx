@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchVerseTafsir, fetchVersePageNumber } from '../api/quran';
+import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchTranslationResources, fetchVerseTafsir, fetchVersePageNumber } from '../api/quran';
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
@@ -125,16 +125,38 @@ export function RightPanel({
   showBetaFeatures = false,
 }: RightPanelProps) {
   const [tab, setTab] = useState<Tab>('verses');
+  const [aiSessionKey, setAiSessionKey] = useState(0);
+  const wasOpenRef = useRef(open);
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
+  const [translationResources, setTranslationResources] = useState<TranslatorInfo[]>(FAMOUS_TRANSLATORS);
+  const [resourceSearch, setResourceSearch] = useState('');
   const resourceSelectorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchTranslationResources()
+      .then((resources) => {
+        if (!cancelled && resources.length > 0) setTranslationResources(resources);
+      })
+      .catch(() => { /* retain the curated fallback list */ });
+    return () => { cancelled = true; };
+  }, []);
 
   // Switch tab when parent requests it (e.g. after bookmarking from context menu)
   useEffect(() => {
     if (requestedTab) {
       setTab(requestedTab);
+      if (requestedTab === 'ai') setAiSessionKey((key) => key + 1);
       onTabShown?.();
     }
   }, [requestedTab, onTabShown]);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current && tab === 'ai') {
+      setAiSessionKey((key) => key + 1);
+    }
+    wasOpenRef.current = open;
+  }, [open, tab]);
 
   // Close resource selector when clicking outside
   useEffect(() => {
@@ -182,12 +204,36 @@ export function RightPanel({
     const rest = selectedResources.slice(1);
     // Build canonical order: translators, then english tafsirs, then arabic tafsirs
     const canonicalOrder = [
-      ...FAMOUS_TRANSLATORS.map((t) => `translation:${t.id}`),
+      ...translationResources.map((t) => `translation:${t.id}`),
       ...FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t) => `tafsir:${t.id}`),
       ...FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t) => `tafsir:${t.id}`),
     ];
     return rest.sort((a, b) => canonicalOrder.indexOf(a) - canonicalOrder.indexOf(b));
-  }, [selectedResources]);
+  }, [selectedResources, translationResources]);
+
+  const translationGroups = useMemo(() => {
+    const query = resourceSearch.trim().toLocaleLowerCase();
+    const filtered = query
+      ? translationResources.filter((translation) =>
+          translation.name.toLocaleLowerCase().includes(query)
+          || translation.authorName.toLocaleLowerCase().includes(query)
+          || translation.languageName.includes(query)
+        )
+      : translationResources;
+
+    const groups = new Map<string, TranslatorInfo[]>();
+    for (const translation of filtered) {
+      const language = translation.languageName || 'other';
+      const group = groups.get(language) ?? [];
+      group.push(translation);
+      groups.set(language, group);
+    }
+    return [...groups.entries()].sort(([a], [b]) => {
+      if (a === 'english') return -1;
+      if (b === 'english') return 1;
+      return a.localeCompare(b);
+    });
+  }, [resourceSearch, translationResources]);
   const [wordByWord, setWordByWord] = useState(() => {
     try { return localStorage.getItem('quran-wbw') === '1'; } catch { return false; }
   });
@@ -413,7 +459,10 @@ export function RightPanel({
             )}
           </button>
           <button
-            onClick={() => setTab('ai')}
+            onClick={() => {
+              setAiSessionKey((key) => key + 1);
+              setTab('ai');
+            }}
             className={[
               'flex-1 py-2.5 text-xs font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
               tab === 'ai'
@@ -483,24 +532,47 @@ export function RightPanel({
               </svg>
             </button>
             {resourceSelectorOpen && (
-              <div className="absolute left-4 right-4 top-full mt-1 z-50 max-h-60 overflow-y-auto rounded-xl bg-stone-100 dark:bg-stone-700 p-2 space-y-0.5 shadow-xl border border-gray-200 dark:border-stone-600">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-1">Translations</p>
-                {FAMOUS_TRANSLATORS.map((t: TranslatorInfo) => {
-                  const key = `translation:${t.id}`;
-                  const isChecked = selectedResources.includes(key);
-                  return (
-                    <label key={key} className="flex items-center gap-2 text-sm cursor-pointer px-1.5 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleResource(key)}
-                        className="w-4 h-4 accent-emerald-600 rounded"
-                      />
-                      <span className="truncate text-gray-700 dark:text-gray-200">{t.name}</span>
-                    </label>
-                  );
-                })}
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-2">Tafsir (English)</p>
+              <div className="resource-selector-scroll absolute left-4 right-4 top-full mt-1 z-50 max-h-[70dvh] md:max-h-[34rem] overflow-y-scroll overscroll-contain rounded-xl bg-stone-100 dark:bg-stone-700 p-2 pb-4 space-y-0.5 shadow-xl border border-gray-200 dark:border-stone-600">
+                <div className="sticky top-0 z-20 -mx-1 px-1 pb-2 bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">
+                  <input
+                    type="search"
+                    value={resourceSearch}
+                    onChange={(event) => setResourceSearch(event.target.value)}
+                    placeholder="Search language, translator, or author"
+                    className="w-full min-h-[44px] rounded-lg border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+                  />
+                </div>
+                {translationGroups.map(([language, translations]) => (
+                  <div key={language}>
+                    <p className="sticky top-[52px] z-10 -mx-1 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">
+                      {language}
+                    </p>
+                    {translations.map((translation) => {
+                      const key = `translation:${translation.id}`;
+                      const isChecked = selectedResources.includes(key);
+                      return (
+                        <label key={key} className="flex items-center gap-3 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleResource(key)}
+                            className="w-5 h-5 accent-emerald-600 rounded shrink-0"
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate text-gray-700 dark:text-gray-200">{translation.name}</span>
+                            {translation.authorName !== translation.name && (
+                              <span className="block truncate text-[11px] text-gray-400 dark:text-gray-500">{translation.authorName}</span>
+                            )}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ))}
+                {translationGroups.length === 0 && (
+                  <p className="py-6 text-center text-sm text-gray-400 dark:text-gray-500">No translations found</p>
+                )}
+                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (English)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'english').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
@@ -516,7 +588,7 @@ export function RightPanel({
                     </label>
                   );
                 })}
-                <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1.5 pt-2">Tafsir (Classical Arabic)</p>
+                <p className="sticky top-[52px] z-10 -mx-1 mt-2 px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-stone-100/95 dark:bg-stone-700/95 backdrop-blur-sm">Tafsir (Arabic)</p>
                 {FAMOUS_TAFSIRS.filter((t) => t.languageName === 'arabic').map((t: TafsirInfo) => {
                   const key = `tafsir:${t.id}`;
                   const isChecked = selectedResources.includes(key);
@@ -539,40 +611,42 @@ export function RightPanel({
 
         {/* Prev/Next verse buttons + font controls */}
         {tab === 'verses' && (
-          <div className="flex items-center justify-between px-4 py-2 shrink-0">
+          <div className="flex items-center justify-between gap-3 mx-4 my-2 p-2 shrink-0 rounded-2xl border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 shadow-sm">
             <button
               onClick={() => goAdjacentVerse(1)}
-              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-emerald-600 transition-colors"
+              className="min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 hover:text-emerald-700 transition-colors active:scale-95"
               aria-label="Next verse"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-6 h-6">
                 <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 010 1.06L8.06 10l3.72 3.72a.75.75 0 11-1.06 1.06l-4.25-4.25a.75.75 0 010-1.06l4.25-4.25a.75.75 0 011.06 0z" clipRule="evenodd" />
               </svg>
             </button>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-center gap-2 flex-1">
               <button
                 onClick={decreasePanelFont}
                 disabled={panelFontScale <= 0.7}
-                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
+                className="text-sm font-bold min-w-[44px] min-h-[44px] rounded-xl bg-gray-100 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-30"
                 title="Decrease font size"
+                aria-label="Decrease translation font size"
               >
                 A−
               </button>
               <button
                 onClick={increasePanelFont}
                 disabled={panelFontScale >= 1.6}
-                className="text-[11px] font-semibold w-7 h-7 rounded-lg bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-20"
+                className="text-sm font-bold min-w-[44px] min-h-[44px] rounded-xl bg-gray-100 dark:bg-stone-700 border border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors disabled:opacity-30"
                 title="Increase font size"
+                aria-label="Increase translation font size"
               >
                 A+
               </button>
               <button
                 onClick={toggleWordByWord}
                 className={[
-                  'text-[11px] font-medium px-2 h-7 rounded-lg transition-colors',
+                  'text-xs font-semibold px-3 min-h-[44px] rounded-xl border transition-colors',
                   wordByWord
-                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 text-gray-500 dark:text-gray-300 hover:bg-emerald-50',
+                    ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-gray-100 dark:bg-stone-700 border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-300 hover:bg-emerald-50',
                 ].join(' ')}
                 title="Word-by-word translation"
               >
@@ -582,10 +656,10 @@ export function RightPanel({
             </div>
             <button
               onClick={() => goAdjacentVerse(-1)}
-              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-emerald-600 transition-colors"
+              className="min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 hover:text-emerald-700 transition-colors active:scale-95"
               aria-label="Previous verse"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-6 h-6">
                 <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 011.06 0l4.25 4.25a.75.75 0 010 1.06l-4.25 4.25a.75.75 0 01-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 010-1.06z" clipRule="evenodd" />
               </svg>
             </button>
@@ -608,6 +682,7 @@ export function RightPanel({
               const surah = surahNum ? surahs.find(s => s.number === surahNum) : undefined;
               return (
                 <AiChat
+                  key={aiSessionKey}
                   verseKey={vk}
                   verseText={verses.find(v => v.verseKey === vk)?.textUthmani}
                   translation={verses.find(v => v.verseKey === vk)?.translation}
@@ -642,6 +717,7 @@ export function RightPanel({
               onSetBookmarkColor={onSetBookmarkColor}
               resource={resource}
               additionalResources={additionalResources}
+              translationResources={translationResources}
               getNote={getNote}
               setNote={setNote}
               hasNote={hasNote}
@@ -668,6 +744,7 @@ function UnifiedVerseList({
   onSetBookmarkColor: _onSetBookmarkColor,
   resource,
   additionalResources,
+  translationResources,
   getNote,
   setNote,
   hasNote,
@@ -682,6 +759,7 @@ function UnifiedVerseList({
   onSetBookmarkColor?: (verseKey: string, color: BookmarkColor) => void;
   resource: ResourceSelection;
   additionalResources: string[];
+  translationResources: TranslatorInfo[];
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
@@ -721,8 +799,8 @@ function UnifiedVerseList({
     if (resource.kind === 'tafsir') {
       return FAMOUS_TAFSIRS.find((t) => t.id === resource.id)?.name ?? '';
     }
-    return FAMOUS_TRANSLATORS.find((t) => t.id === resource.id)?.name ?? '';
-  }, [resource]);
+    return translationResources.find((t) => t.id === resource.id)?.name ?? '';
+  }, [resource, translationResources]);
 
   // Auto-fetch tafsir for all visible verses when a tafsir source is selected
   useEffect(() => {
@@ -851,14 +929,14 @@ function UnifiedVerseList({
             ].join(' ')}
           >
             {/* Verse header */}
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between gap-3 mb-3">
               <span className={[
                 'text-[11px] font-semibold px-2 py-0.5 rounded-md',
                 'text-emerald-700 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400',
               ].join(' ')}>
                 {v.verseKey}
               </span>
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => onToggleBookmark({
                     verseKey: v.verseKey,
@@ -867,11 +945,12 @@ function UnifiedVerseList({
                     pageNumber: currentPage,
                   })}
                   title={bookmarked ? 'Remove bookmark' : 'Bookmark this verse'}
+                  aria-label={bookmarked ? `Remove bookmark for verse ${v.verseKey}` : `Bookmark verse ${v.verseKey}`}
                   className={[
-                    'p-1.5 rounded-lg transition-colors',
+                    'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-all active:scale-95',
                     bookmarked
-                      ? 'text-emerald-600 hover:text-red-400'
-                      : 'text-gray-400 hover:text-emerald-600 hover:bg-gray-200 dark:hover:bg-stone-700',
+                      ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 border-emerald-200 dark:border-emerald-700 hover:text-red-500'
+                      : 'text-gray-600 dark:text-gray-300 bg-white dark:bg-stone-700 border-gray-200 dark:border-stone-600 hover:text-emerald-600 hover:border-emerald-300',
                   ].join(' ')}
                 >
                   <BookmarkIcon filled={bookmarked} />
@@ -884,14 +963,15 @@ function UnifiedVerseList({
                     return next;
                   })}
                   title={hasNote(v.verseKey) ? 'Edit note' : 'Add note'}
+                  aria-label={hasNote(v.verseKey) ? `Edit note for verse ${v.verseKey}` : `Add note to verse ${v.verseKey}`}
                   className={[
-                    'p-1.5 rounded-lg transition-colors',
+                    'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-all active:scale-95',
                     hasNote(v.verseKey)
-                      ? 'text-amber-500 hover:text-amber-600'
-                      : 'text-gray-400 hover:text-amber-500 hover:bg-gray-200 dark:hover:bg-stone-700',
+                      ? 'text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-700'
+                      : 'text-gray-600 dark:text-gray-300 bg-white dark:bg-stone-700 border-gray-200 dark:border-stone-600 hover:text-amber-600 hover:border-amber-300',
                   ].join(' ')}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                     <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
                   </svg>
                 </button>
@@ -919,9 +999,10 @@ function UnifiedVerseList({
                     }
                   }}
                   title="Share verse"
-                  className="p-1.5 rounded-lg transition-colors text-gray-400 hover:text-blue-500 hover:bg-gray-200 dark:hover:bg-stone-700"
+                  aria-label={`Share verse ${v.verseKey}`}
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-700 text-gray-600 dark:text-gray-300 hover:text-blue-600 hover:border-blue-300 dark:hover:border-blue-700 transition-all active:scale-95"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
                     <path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" />
                   </svg>
                 </button>
@@ -1003,7 +1084,7 @@ function UnifiedVerseList({
                 isArabic = tInfo.languageName === 'arabic';
               } else {
                 cacheKey = `t${id}:${v.verseKey}`;
-                const tInfo = FAMOUS_TRANSLATORS.find((t) => t.id === id);
+                const tInfo = translationResources.find((t) => t.id === id);
                 if (!tInfo) return null;
                 label = tInfo.name;
               }
@@ -1071,7 +1152,7 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={filled ? 0 : 1.5}
-      className="w-4 h-4"
+      className="w-5 h-5"
     >
       <path d="M5 2a2 2 0 00-2 2v14l7-3 7 3V4a2 2 0 00-2-2H5z" />
     </svg>

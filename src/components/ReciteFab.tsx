@@ -11,7 +11,7 @@ interface ReciteFabProps {
   /** Recitation is connecting (not yet ready) */
   reciteConnecting?: boolean;
   onPlay: () => void;
-  onPause: () => void;
+  onStop: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
   onModeChange?: (mode: FabMode) => void;
@@ -25,7 +25,7 @@ export function ReciteFab({
   reciting,
   reciteConnecting,
   onPlay,
-  onPause,
+  onStop,
   onReciteStart,
   onReciteStop,
   onModeChange,
@@ -52,7 +52,7 @@ export function ReciteFab({
   const handleTouchStart = useCallback(() => {
     lastTouchTime.current = Date.now();
     didLongPress.current = false;
-    if (!canRecite || reciting) return;
+    if (!canRecite || reciting || audioPlaying) return;
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       setMode(prev => {
@@ -62,7 +62,7 @@ export function ReciteFab({
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite, reciting, onModeChange]);
+  }, [canRecite, reciting, audioPlaying, onModeChange]);
 
   const handleTouchEnd = useCallback(() => {
     lastTouchTime.current = Date.now();
@@ -76,16 +76,16 @@ export function ReciteFab({
       if (reciting) onReciteStop?.();
       else onReciteStart?.();
     } else {
-      if (audioPlaying) onPause();
+      if (audioPlaying) onStop();
       else onPlay();
     }
-  }, [mode, reciting, audioPlaying, onPlay, onPause, onReciteStart, onReciteStop]);
+  }, [mode, reciting, audioPlaying, onPlay, onStop, onReciteStart, onReciteStop]);
 
   const handleMouseDown = useCallback(() => {
     // Skip synthetic mouse events from touch
     if (Date.now() - lastTouchTime.current < 500) return;
     didLongPress.current = false;
-    if (!canRecite || reciting) return;
+    if (!canRecite || reciting || audioPlaying) return;
     longPressTimer.current = setTimeout(() => {
       didLongPress.current = true;
       setMode(prev => {
@@ -95,7 +95,7 @@ export function ReciteFab({
         return next;
       });
     }, LONG_PRESS_MS);
-  }, [canRecite, reciting, onModeChange]);
+  }, [canRecite, reciting, audioPlaying, onModeChange]);
 
   const handleMouseUp = useCallback(() => {
     if (Date.now() - lastTouchTime.current < 500) return;
@@ -109,10 +109,10 @@ export function ReciteFab({
       if (reciting) onReciteStop?.();
       else onReciteStart?.();
     } else {
-      if (audioPlaying) onPause();
+      if (audioPlaying) onStop();
       else onPlay();
     }
-  }, [mode, reciting, audioPlaying, onPlay, onPause, onReciteStart, onReciteStop]);
+  }, [mode, reciting, audioPlaying, onPlay, onStop, onReciteStart, onReciteStop]);
 
   const handleCancel = useCallback(() => {
     if (longPressTimer.current) {
@@ -122,7 +122,10 @@ export function ReciteFab({
   }, []);
 
   // FAB visibility follows the same auto-hide as labels
-  const isVisible = visible;
+  const isVisible = visible || audioPlaying || reciting || !!reciteConnecting;
+  const actionLabel = mode === 'recite'
+    ? (reciting || reciteConnecting ? 'Stop recitation test' : 'Start recitation test')
+    : (audioPlaying ? 'Stop recitation' : 'Play recitation');
 
   return (
     <div className={[
@@ -138,6 +141,8 @@ export function ReciteFab({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleCancel}
         onContextMenu={(e) => e.preventDefault()}
+        aria-label={actionLabel}
+        title={actionLabel}
         className={[
           'relative w-16 h-16 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 active:scale-90 select-none',
           reciteConnecting
@@ -164,10 +169,9 @@ export function ReciteFab({
           )
         ) : (
           audioPlaying ? (
-            // Pause icon
+            // Stop icon
             <svg xmlns="http://www.w3.org/2000/svg" className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
+              <rect x="6" y="6" width="12" height="12" rx="2" />
             </svg>
           ) : (
             // Play icon

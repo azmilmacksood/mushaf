@@ -401,7 +401,7 @@ export function MushafViewer({
       style={{ cursor: zoom > 1 ? 'grab' : undefined }}
     >
       {/* Top labels — outside mushaf area */}
-      <div className="relative z-20 flex items-center justify-between px-1 pt-1 leading-none shrink-0 w-full">
+      <div className="relative z-20 flex items-center justify-between px-3 leading-none shrink-0 w-full min-h-[48px]">
         <button
           data-corner-btn
           onClick={(e) => {
@@ -409,7 +409,7 @@ export function MushafViewer({
             onToggleSidebar?.('surah');
           }}
           className={[
-            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
+            "relative flex items-center gap-1 min-h-[44px] px-2 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95",
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
@@ -429,7 +429,7 @@ export function MushafViewer({
             onToggleSidebar?.('juz');
           }}
           className={[
-            "relative flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95 before:content-[''] before:absolute before:-inset-x-5 before:-inset-y-3",
+            "relative flex flex-row-reverse items-center gap-1 min-h-[44px] px-2 rounded-full text-xs font-medium transition-all duration-500 ease-in-out cursor-pointer active:scale-95",
             labelsActive
               ? verseGlowActive
                 ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] hover:bg-emerald-500/35 dark:hover:bg-emerald-500/40'
@@ -514,7 +514,7 @@ export function MushafViewer({
       </div>
 
       {/* Bottom labels — outside mushaf area */}
-      <div className="flex items-center justify-between px-1 pb-1 leading-none shrink-0 w-full select-none" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
+      <div className="flex items-center justify-between px-5 pb-1 leading-none shrink-0 w-full select-none" style={isPwa ? undefined : { paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}>
         <span className="text-xs text-gray-500 dark:text-gray-400">Hizb {hizbNumber} {rubNumber}/4</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
@@ -527,7 +527,7 @@ export function MushafViewer({
           reciting={reciting}
           reciteConnecting={reciteConnecting}
           onPlay={onPlay}
-          onPause={onPause ?? (() => {})}
+          onStop={onPause ?? (() => {})}
           onReciteStart={onReciteStart}
           onReciteStop={onReciteStop}
           onModeChange={onFabModeChange}

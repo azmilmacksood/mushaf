@@ -1,6 +1,6 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
-import type { AppSettings, AiTier, RecitationAccuracy, ViewMode, VersePause } from '../hooks/useSettings';
+import type { AppSettings, AiTier, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -9,42 +9,53 @@ interface SettingsPanelProps {
 }
 
 function OfflineDownloadButton({ translationId }: { translationId: number }) {
-  const [status, setStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
+  const storageKey = `quranOfflineDownloaded:${translationId}`;
+  const [status, setStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>(() => {
+    try { return localStorage.getItem(storageKey) === '1' ? 'done' : 'idle'; } catch { return 'idle'; }
+  });
   const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    try { setStatus(localStorage.getItem(storageKey) === '1' ? 'done' : 'idle'); } catch { setStatus('idle'); }
+    setProgress(0);
+  }, [storageKey]);
 
   const handleDownload = useCallback(async () => {
     setStatus('downloading');
     setProgress(0);
     const total = 604 * 3; // 604 pages × 3 (text + translation + word-by-word)
     let completed = 0;
+    let failed = 0;
+
+    const download = async (url: string) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) failed++;
+      } catch {
+        failed++;
+      } finally {
+        completed++;
+        setProgress(Math.round((completed / total) * 100));
+      }
+    };
 
     try {
       for (let page = 1; page <= 604; page += 10) {
         const batch: Promise<void>[] = [];
         for (let p = page; p < page + 10 && p <= 604; p++) {
-          batch.push(
-            fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?fields=text_uthmani,verse_key`)
-              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
-              .catch(() => { completed++; })
-          );
-          batch.push(
-            fetch(`https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${p}`)
-              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
-              .catch(() => { completed++; })
-          );
-          batch.push(
-            fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`)
-              .then(() => { completed++; setProgress(Math.round((completed / total) * 100)); })
-              .catch(() => { completed++; })
-          );
+          batch.push(download(`https://api.quran.com/api/v4/verses/by_page/${p}?fields=text_uthmani,verse_key`));
+          batch.push(download(`https://api.quran.com/api/v4/quran/translations/${translationId}?page_number=${p}`));
+          batch.push(download(`https://api.quran.com/api/v4/verses/by_page/${p}?language=en&words=true&word_fields=text_uthmani,translation&fields=verse_key&per_page=50`));
         }
         await Promise.all(batch);
       }
+      if (failed > 0) throw new Error(`${failed} offline resources failed to download`);
+      try { localStorage.setItem(storageKey, '1'); } catch { /* ignore storage errors */ }
       setStatus('done');
     } catch {
       setStatus('error');
     }
-  }, [translationId]);
+  }, [storageKey, translationId]);
 
   return (
     <div className="space-y-3">
@@ -64,12 +75,16 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
           </p>
         </div>
       ) : status === 'done' ? (
-        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+        <button
+          type="button"
+          disabled
+          className="w-full min-h-[46px] px-4 rounded-xl border-2 border-gray-300 dark:border-stone-600 bg-gray-100 dark:bg-stone-800 text-gray-500 dark:text-gray-400 flex items-center justify-center gap-2 cursor-not-allowed"
+        >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
-          <span className="text-sm font-medium">Downloaded for offline use</span>
-        </div>
+          <span className="text-sm font-medium">Already downloaded for offline use</span>
+        </button>
       ) : (
         <button
           onClick={handleDownload}
@@ -125,6 +140,35 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
               Read
             </label>
             <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Appearance
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { value: 'light' as ThemeMode, label: 'Light' },
+                    { value: 'gray' as ThemeMode, label: 'Gray' },
+                    { value: 'dark' as ThemeMode, label: 'Dark' },
+                  ]).map(opt => {
+                    const selected = settings.theme === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => onUpdate({ theme: opt.value })}
+                        className={[
+                          'min-h-[44px] rounded-xl border-2 text-sm font-medium transition-all',
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                            : 'border-gray-200 dark:border-stone-600 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-stone-500',
+                        ].join(' ')}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Reading Mode */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

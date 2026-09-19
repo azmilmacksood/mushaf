@@ -91,6 +91,40 @@ export const FAMOUS_TAFSIRS: TafsirInfo[] = [
 
 // ── Fetch functions ──────────────────────────────────────────────────────────
 
+let translationResourcesPromise: Promise<TranslatorInfo[]> | null = null;
+
+export function fetchTranslationResources(): Promise<TranslatorInfo[]> {
+  if (translationResourcesPromise) return translationResourcesPromise;
+
+  translationResourcesPromise = fetch(`${BASE_URL}/resources/translations`)
+    .then((res) => {
+      if (!res.ok) throw new Error('Failed to fetch translation resources');
+      return res.json();
+    })
+    .then((json) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const translations = (json.translations as any[])
+        .filter((translation) => translation.id !== 57)
+        .map((translation) => ({
+          id: Number(translation.id),
+          name: String(translation.name),
+          authorName: String(translation.author_name || translation.name),
+          languageName: String(translation.language_name || 'other').trim().toLocaleLowerCase(),
+        } satisfies TranslatorInfo));
+
+      return translations.sort((a, b) => {
+        const languageOrder = a.languageName === 'english' ? -1 : b.languageName === 'english' ? 1 : a.languageName.localeCompare(b.languageName);
+        return languageOrder || a.name.localeCompare(b.name);
+      });
+    })
+    .catch((error) => {
+      translationResourcesPromise = null;
+      throw error;
+    });
+
+  return translationResourcesPromise;
+}
+
 export async function fetchSurahList(): Promise<SurahMeta[]> {
   const res = await fetch(`${BASE_URL}/chapters`);
   if (!res.ok) throw new Error('Failed to fetch surah list');

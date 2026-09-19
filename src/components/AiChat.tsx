@@ -17,6 +17,7 @@ const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-a
 const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
 const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
+const DAILY_LIMIT_MESSAGE = 'Your daily AI request limit has been reached. Please try again tomorrow.';
 
 /** Convert markdown to clean plain text for sharing */
 function mdToPlainText(md: string): string {
@@ -57,6 +58,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [isTyping, setIsTyping] = useState(false);
   const [actualTier, setActualTier] = useState<string | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
+  const [dailyLimitReached, setDailyLimitReached] = useState(false);
+  const [fontScale, setFontScale] = useState(() => {
+    try { return Number(localStorage.getItem('quran-ai-font-scale')) || 1.15; } catch { return 1.15; }
+  });
   const fullTextRef = useRef('');
   const streamingRef = useRef(false); // true when using SSE streaming (skip typing animation)
   const tierRef = useRef(tier);
@@ -69,6 +74,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     setTypingText('');
     setIsTyping(false);
     setActualTier(null);
+    setDailyLimitReached(false);
   }, [verseKey, surahName]);
 
   // Keep tier ref in sync; clear chat when tier changes
@@ -81,9 +87,14 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       setIsTyping(false);
       setActualTier(null);
       setRemainingScholar(null);
+      setDailyLimitReached(false);
     }
     tierRef.current = tier;
   }, [tier]);
+
+  useEffect(() => {
+    try { localStorage.setItem('quran-ai-font-scale', String(fontScale)); } catch { /* ignore */ }
+  }, [fontScale]);
 
   // Warmup ping to prevent Azure Function cold start
   useEffect(() => {
@@ -113,7 +124,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
 
   const sendMessage = useCallback(async (directPrompt?: string) => {
     const question = (directPrompt || input).trim();
-    if (!question || loading) return;
+    if (!question || loading || dailyLimitReached) return;
 
     setInput('');
     setMessages(prev => [...prev, { role: 'user', content: question }]);
@@ -153,8 +164,8 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           data: payload,
         });
         if (nativeRes.status === 429) {
-          const d = typeof nativeRes.data === 'string' ? JSON.parse(nativeRes.data) : nativeRes.data;
-          throw new Error(d?.error || 'You have reached the question limit. Please wait a minute before asking more.');
+          setDailyLimitReached(true);
+          throw new Error(DAILY_LIMIT_MESSAGE);
         }
         if (nativeRes.status < 200 || nativeRes.status >= 300) throw new Error('Failed to get response');
         // Native gets SSE text — parse it
@@ -184,6 +195,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
+        if (resRemaining === 0 && tierRef.current !== 'quick') setDailyLimitReached(true);
         fullTextRef.current = cleanedAnswer;
         setTypingText('');
         setIsTyping(true);
@@ -197,8 +209,8 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         });
 
         if (res.status === 429) {
-          const d = await res.json().catch(() => ({}));
-          throw new Error(d?.error || 'You have reached the question limit. Please wait a minute before asking more.');
+          setDailyLimitReached(true);
+          throw new Error(DAILY_LIMIT_MESSAGE);
         }
         if (!res.ok) throw new Error('Failed to get response');
 
@@ -263,6 +275,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
+        if (resRemaining === 0 && tierRef.current !== 'quick') setDailyLimitReached(true);
         // Add completed message
         streamingRef.current = false;
         setIsTyping(false);
@@ -277,7 +290,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     } finally {
       setLoading(false);
     }
-  }, [input, loading, verseKey, verseText, translation]);
+  }, [input, loading, dailyLimitReached, verseKey, verseText, translation]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -319,30 +332,45 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       : `${tierInfo.label} mode`;
 
   return (
-    <div className="flex flex-col h-full">
+    <div
+      className="ai-chat flex flex-col h-full"
+      style={{ '--ai-font-scale': fontScale } as React.CSSProperties}
+    >
       {/* Context indicator */}
       {verseKey ? (
-        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
-          <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
-            Context: Verse {verseKey}
-          </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+              Context: Verse {verseKey}
+            </p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+          </div>
+          <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
       ) : surahName ? (
-        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20">
-          <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
-            Context: Surah {surahName}
-          </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+        <div className="px-3 py-2 border-b border-gray-200 dark:border-stone-600 bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+              Context: Surah {surahName}
+            </p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">{modeLabel}</p>
+          </div>
+          <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
       ) : (
-        <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50">
+        <div className="px-3 py-1.5 border-b border-gray-200 dark:border-stone-600 bg-gray-50 dark:bg-stone-800/50 flex items-center justify-between gap-3">
           <p className="text-[10px] text-gray-500 dark:text-gray-400">{modeLabel}</p>
+          <AiFontControls fontScale={fontScale} onChange={setFontScale} />
         </div>
       )}
 
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+        {dailyLimitReached && (
+          <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300">
+            {DAILY_LIMIT_MESSAGE}
+          </div>
+        )}
         {messages.length === 0 && (
           <div className="py-6">
             <div className="text-center text-gray-400 dark:text-gray-500 mb-4">
@@ -440,10 +468,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           />
           <button
             onClick={() => sendMessage()}
-            disabled={!input.trim() || loading}
+            disabled={!input.trim() || loading || dailyLimitReached}
             className="shrink-0 px-3 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg disabled:opacity-40 hover:bg-emerald-700 transition-colors"
           >
-            Send
+            {dailyLimitReached ? 'Limit reached' : 'Send'}
           </button>
         </div>
         <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5 px-0.5 leading-relaxed">
@@ -462,6 +490,31 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           >Privacy Policy</a>
         </p>
       </div>
+    </div>
+  );
+}
+
+function AiFontControls({ fontScale, onChange }: { fontScale: number; onChange: (scale: number) => void }) {
+  return (
+    <div className="flex items-center gap-1 shrink-0" aria-label="AI text size">
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(0.9, +(fontScale - 0.1).toFixed(1)))}
+        disabled={fontScale <= 0.9}
+        className="min-w-[40px] min-h-[40px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
+        aria-label="Decrease AI font size"
+      >
+        A−
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(1.7, +(fontScale + 0.1).toFixed(1)))}
+        disabled={fontScale >= 1.7}
+        className="min-w-[40px] min-h-[40px] rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/80 dark:bg-stone-800 text-sm font-bold text-gray-600 dark:text-gray-200 disabled:opacity-30"
+        aria-label="Increase AI font size"
+      >
+        A+
+      </button>
     </div>
   );
 }

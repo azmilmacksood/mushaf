@@ -101,6 +101,14 @@ function App() {
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('theme-light', 'theme-gray', 'theme-dark', 'dark');
+    root.classList.add(`theme-${settings.theme}`);
+    root.classList.toggle('dark', settings.theme === 'dark');
+    root.style.colorScheme = settings.theme === 'dark' ? 'dark' : 'light';
+  }, [settings.theme]);
+
   // Toggle landscape blocker based on view mode (only block in mushaf/page mode)
   useEffect(() => {
     const blocker = document.getElementById('landscape-blocker');
@@ -313,6 +321,11 @@ function App() {
 
   wordByWordRef.current = wordByWord;
 
+  const audioActive = audio.status !== 'idle' || chapterAudio.status !== 'idle';
+  const interactionLocked = audioActive || wordByWord.active || wordByWord.connecting;
+  const interactionLockedRef = useRef(interactionLocked);
+  useEffect(() => { interactionLockedRef.current = interactionLocked; }, [interactionLocked]);
+
   // Verses stay hidden after recite mode stops — only revealed when audio plays
   const [versesHidden, setVersesHidden] = useState(false);
   const versesHiddenRef = useRef(false);
@@ -369,16 +382,13 @@ function App() {
   }, [settings.showWordTooltip, chapterAudio.status, chapterAudio.activeWord, verses]);
 
   const handleSelectPage= useCallback((page: number, verseKey?: string, openPanel?: boolean) => {
-    audio.stop();
-    // Don't change selectedVerseKey during chapter audio playback — it drives chapterNumber
-    if (!chapterAudioPlayingRef.current) {
-      setSelectedVerseKey(verseKey ?? null);
-    }
+    if (interactionLockedRef.current) return;
+    setSelectedVerseKey(verseKey ?? null);
     setCurrentPage(page);
     setNavVersion(v => v + 1);
     if (openPanel) setRightPanelOpen(true);
     else if (!verseKey) setRightPanelOpen(false);
-  }, [audio]);
+  }, []);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
     if (wordByWordRef.current?.active || versesHiddenRef.current || chapterAudioPlayingRef.current) return;
@@ -417,9 +427,10 @@ function App() {
     }
   }, [chapterAudio, selectedVerseKey, verses]);
 
-  const handleFabPause = useCallback(() => {
-    if (audio.status === 'playing') audio.pause();
-    if (chapterAudio.status === 'playing') chapterAudio.pause();
+  const handleFabStop = useCallback(() => {
+    setPendingAutoPlay(null);
+    audio.stop();
+    chapterAudio.stop();
   }, [audio, chapterAudio]);
 
   const handleFabReciteStart = useCallback(() => {
@@ -552,7 +563,7 @@ function App() {
             getWordHighlight={getWordHighlight}
             getWordAccuracyColor={getWordAccuracyColor}
             getWordTranslation={getWordTranslation}
-            audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+            audioPlaying={audioActive}
             reciting={wordByWord.active}
             reciteConnecting={wordByWord.connecting}
             reciteMode={fabMode === 'recite'}
@@ -561,7 +572,7 @@ function App() {
             onVerseLongPress={handleVerseLongPress}
             onToggleFullscreen={() => setMushafFullscreen(false)}
             onPlay={handleFabPlay}
-            onPause={handleFabPause}
+            onPause={handleFabStop}
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
             onFabModeChange={handleFabModeChange}
@@ -625,15 +636,20 @@ function App() {
                 if (key) fetchVersePageNumber(key).then(page => setCurrentPage(page));
               }}
               onVerseLongPress={handleVerseLongPress}
-              onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
+              onToggleSidebar={(tab) => {
+                if (interactionLockedRef.current) return;
+                setRightPanelOpen(false);
+                if (tab) setSidebarTab(tab);
+                setSidebarOpen((o) => !o);
+              }}
               onPlay={handleFabPlay}
-              onPause={handleFabPause}
+              onPause={handleFabStop}
               onReciteStart={handleFabReciteStart}
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
               onRevealNextWord={handleToggleVerses}
               onVisiblePagesChange={setFlowingVisiblePages}
-              audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+              audioPlaying={audioActive}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
               reciteMode={fabMode === 'recite'}
@@ -652,7 +668,7 @@ function App() {
               getWordAccuracyColor={getWordAccuracyColor}
               getWordTranslation={getWordTranslation}
               isPwa={isPwa}
-              audioPlaying={audio.status === 'playing' || chapterAudio.status === 'playing'}
+              audioPlaying={audioActive}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
               reciteMode={fabMode === 'recite'}
@@ -660,9 +676,14 @@ function App() {
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}
               onToggleFullscreen={() => setMushafFullscreen(true)}
-              onToggleSidebar={(tab) => { setRightPanelOpen(false); if (tab) setSidebarTab(tab); setSidebarOpen((o) => !o); }}
+              onToggleSidebar={(tab) => {
+                if (interactionLockedRef.current) return;
+                setRightPanelOpen(false);
+                if (tab) setSidebarTab(tab);
+                setSidebarOpen((o) => !o);
+              }}
               onPlay={handleFabPlay}
-              onPause={handleFabPause}
+              onPause={handleFabStop}
               onReciteStart={handleFabReciteStart}
               onReciteStop={handleFabReciteStop}
               onFabModeChange={handleFabModeChange}
@@ -705,6 +726,14 @@ function App() {
           showBetaFeatures={settings.showDiagnostics}
         />
       </div>
+
+      {interactionLocked && (
+        <div
+          className="fixed inset-0 z-[45] bg-transparent"
+          aria-hidden="true"
+          data-interaction-lock
+        />
+      )}
 
       {/* Settings modal */}
       {settingsOpen && (

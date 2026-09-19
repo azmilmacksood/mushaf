@@ -5,6 +5,7 @@ export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 export type ViewMode = 'mushaf' | 'flowing';
 export type VersePause = 'none' | 'short' | 'default' | 'long';
+export type ThemeMode = 'light' | 'gray' | 'dark';
 
 export interface AppSettings {
   reciterId: number;
@@ -21,6 +22,7 @@ export interface AppSettings {
   showAccuracyColors: boolean;
   verseRepeat: number;
   versePause: VersePause;
+  theme: ThemeMode;
 }
 
 const STORAGE_KEY = 'quranAppSettings';
@@ -40,6 +42,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showAccuracyColors: false,
   verseRepeat: 1,
   versePause: 'none',
+  theme: 'gray',
 };
 
 export const POPULAR_RECITERS = [

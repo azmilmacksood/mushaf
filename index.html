@@ -45,12 +45,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
     <script>
-      // Sync OS dark mode preference to .dark class on <html> for custom CSS selectors
       (function() {
-        var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        function apply(e) { document.documentElement.classList.toggle('dark', e.matches); }
-        apply(mq);
-        mq.addEventListener('change', apply);
+        var theme = 'gray';
+        try {
+          var saved = JSON.parse(localStorage.getItem('quranAppSettings') || '{}');
+          if (saved.theme === 'light' || saved.theme === 'gray' || saved.theme === 'dark') theme = saved.theme;
+        } catch {}
+        document.documentElement.classList.add('theme-' + theme);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
       })();
     </script>
   </head>

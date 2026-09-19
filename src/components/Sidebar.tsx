@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import type { SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
@@ -55,6 +55,16 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
   const [searchTotal, setSearchTotal] = useState(0);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchAbort = useRef<AbortController | null>(null);
+  const matchingSurahs = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return [];
+    return surahs.filter((surah) =>
+      String(surah.number) === query
+      || surah.englishName.toLocaleLowerCase().includes(query)
+      || surah.englishNameTranslation.toLocaleLowerCase().includes(query)
+      || surah.name.includes(searchQuery.trim())
+    );
+  }, [searchQuery, surahs]);
 
   const handleSearch = useCallback(async (query: string) => {
     if (!query.trim()) {
@@ -188,7 +198,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {searchResults.length > 0 || searchLoading ? (
+          {searchQuery.trim() || searchResults.length > 0 || searchLoading ? (
             <div className="p-3">
               {searchLoading ? (
                 <div className="flex items-center justify-center py-8">
@@ -196,7 +206,28 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                 </div>
               ) : (
                 <>
-                  <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} results found</p>
+                  {matchingSurahs.length > 0 && (
+                    <div className="mb-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Surahs</p>
+                      <div className="space-y-1.5">
+                        {matchingSurahs.map((surah) => (
+                          <button
+                            key={surah.number}
+                            onClick={() => { onSelectPage(surah.pages[0], `${surah.number}:1`); onClose(); }}
+                            className="w-full min-h-[48px] flex items-center justify-between gap-3 text-left px-3 py-2 rounded-xl border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"
+                          >
+                            <span>
+                              <span className="block text-sm font-semibold text-emerald-700 dark:text-emerald-300">{surah.number}. {surah.englishName}</span>
+                              <span className="block text-xs text-gray-500 dark:text-stone-400">{surah.englishNameTranslation}</span>
+                            </span>
+                            <span className="text-xl font-arabic text-gray-600 dark:text-stone-300" dir="rtl">{surah.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-stone-500 mb-2">Matching Verses</p>
+                  <p className="text-xs text-gray-500 dark:text-stone-400 mb-2">{searchTotal} verses found</p>
                   <div className="space-y-2">
                     {searchResults.map((r) => (
                       <button
@@ -211,6 +242,9 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                         />
                       </button>
                     ))}
+                    {searchResults.length === 0 && (
+                      <p className="text-xs text-gray-400 dark:text-stone-500 py-3 text-center">No matching verses</p>
+                    )}
                   </div>
                 </>
               )}
