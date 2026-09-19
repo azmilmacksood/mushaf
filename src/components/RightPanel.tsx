@@ -150,7 +150,7 @@ export function RightPanel({
     });
   }, []);
 
-  const toggleTafsirResource = useCallback((key: string) => {
+  const toggleResourceAndClose = useCallback((key: string) => {
     toggleResource(key);
     setResourceSelectorOpen(false);
   }, [toggleResource]);
@@ -532,9 +532,7 @@ export function RightPanel({
                     <button
                       key={selected.key}
                       type="button"
-                      onClick={() => selected.kind === 'tafsir'
-                        ? toggleTafsirResource(selected.key)
-                        : toggleResource(selected.key)}
+                      onClick={() => toggleResourceAndClose(selected.key)}
                       className="w-full flex items-center gap-3 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/30"
                     >
                       <input
@@ -566,12 +564,19 @@ export function RightPanel({
                     {translations.map((translation) => {
                       const key = `translation:${translation.id}`;
                       return (
-                        <label key={key} className="flex items-center gap-3 min-h-[44px] text-sm cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600">
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => toggleResourceAndClose(key)}
+                          className="w-full flex items-center gap-3 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600"
+                        >
                           <input
                             type="checkbox"
                             checked={false}
-                            onChange={() => toggleResource(key)}
-                            className="w-5 h-5 accent-emerald-600 rounded shrink-0"
+                            readOnly
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="w-5 h-5 accent-emerald-600 rounded shrink-0 pointer-events-none"
                           />
                           <span className="min-w-0">
                             <span className="block truncate text-gray-700 dark:text-gray-200">{translation.name}</span>
@@ -579,7 +584,7 @@ export function RightPanel({
                               <span className="block truncate text-xs text-gray-400 dark:text-gray-500">{translation.authorName}</span>
                             )}
                           </span>
-                        </label>
+                        </button>
                       );
                     })}
                   </div>
@@ -594,7 +599,7 @@ export function RightPanel({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => toggleTafsirResource(key)}
+                      onClick={() => toggleResourceAndClose(key)}
                       className="w-full flex items-center gap-2 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600"
                     >
                       <input
@@ -616,7 +621,7 @@ export function RightPanel({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => toggleTafsirResource(key)}
+                      onClick={() => toggleResourceAndClose(key)}
                       className="w-full flex items-center gap-2 min-h-[44px] text-sm text-left cursor-pointer px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-stone-600"
                     >
                       <input
