@@ -106,6 +106,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
     <>
       <aside
         ref={asideRef}
+        data-navigation-sidebar
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
           embedded
@@ -120,7 +121,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         dir="ltr"
         style={{
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          paddingTop: 'env(safe-area-inset-top, 0px)',
+          paddingTop: embedded ? '0px' : 'env(safe-area-inset-top, 0px)',
         }}
       >
         {!embedded && (
@@ -133,7 +134,14 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         </div>
         )}
         {/* Search bar */}
-        <div className={`px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] ${inline ? '' : 'pt-2 capacitor:pt-0'} pb-2.5 capacitor:pb-1.5 shrink-0`}>
+        <div
+          data-navigation-search
+          className={`px-4 ${
+            embedded
+              ? 'pt-2'
+              : `pt-[max(0.75rem,env(safe-area-inset-top,0px))] ${inline ? '' : 'pt-2 capacitor:pt-0'}`
+          } pb-2.5 capacitor:pb-1.5 shrink-0`}
+        >
           <div className="relative">
             <input
               type="text"
@@ -409,7 +417,11 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
   return (
     <ul className="py-1">
       {surahs.map((s) => (
-        <li key={s.number} ref={activeSurah?.number === s.number ? activeRef : undefined}>
+        <li
+          key={s.number}
+          ref={activeSurah?.number === s.number ? activeRef : undefined}
+          data-surah-number={s.number}
+        >
           <SurahListItem
             surah={s}
             isActive={activeSurah?.number === s.number}

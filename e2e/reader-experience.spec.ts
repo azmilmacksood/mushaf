@@ -46,6 +46,8 @@ test.describe('unified reader experience', () => {
     await cornerButtons.first().evaluate((button) => (button as HTMLElement).click());
     await expect(page.locator('[data-unified-menu]')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Surah', exact: true })).toHaveClass(/bg-white/);
+    await expect(page.locator('[data-navigation-sidebar]')).toHaveCSS('padding-top', '0px');
+    await expect(page.locator('[data-navigation-search]')).toHaveCSS('padding-top', '8px');
 
     await page.getByRole('button', { name: 'Close reader menu' }).click();
     await cornerButtons.nth(1).evaluate((button) => (button as HTMLElement).click());
@@ -74,6 +76,21 @@ test.describe('unified reader experience', () => {
     const selectedJuz = page.locator('[data-juz-number="23"]');
     await expect(selectedJuz).toBeInViewport();
     await expect(selectedJuz.getByRole('button')).toHaveClass(/bg-emerald/);
+  });
+
+  test('keeps Search Quran directly below the tabs for a late Surah', async ({ page }) => {
+    await seedReturningUser(page);
+    await page.goto('/112/1');
+    await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
+
+    await page.locator('[data-corner-btn]').first().click();
+
+    const tabsBox = await page.locator('[data-menu-tabs]').boundingBox();
+    const searchBox = await page.getByPlaceholder('Search Quran…').boundingBox();
+    expect(tabsBox).not.toBeNull();
+    expect(searchBox).not.toBeNull();
+    expect((searchBox?.y ?? 0) - ((tabsBox?.y ?? 0) + (tabsBox?.height ?? 0))).toBeLessThanOrEqual(24);
+    await expect(page.locator('[data-surah-number="112"]')).toBeInViewport();
   });
 
   test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {
