@@ -6,9 +6,9 @@ import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import type { AiMode } from '../hooks/useSettings';
 import { AiChat } from './AiChat';
 
-type Tab = 'verses' | 'bookmarks' | 'ai';
+export type StudyTab = 'verses' | 'bookmarks' | 'ai';
 
-interface RightPanelProps {
+export interface RightPanelProps {
   verses: PageVerse[];
   loading: boolean;
   activeVerseKey: string | null;
@@ -32,10 +32,12 @@ interface RightPanelProps {
   getNote: (verseKey: string) => string;
   setNote: (verseKey: string, text: string) => void;
   hasNote: (verseKey: string) => boolean;
-  requestedTab?: Tab | null;
+  requestedTab?: StudyTab | null;
   onTabShown?: () => void;
   aiTier?: AiMode;
   inline?: boolean;
+  embedded?: boolean;
+  embeddedTab?: 'verses' | 'ai';
 }
 
 /** Strip HTML tags and footnote markers from translation text */
@@ -82,8 +84,10 @@ export function RightPanel({
   onTabShown,
   aiTier,
   inline = false,
+  embedded = false,
+  embeddedTab,
 }: RightPanelProps) {
-  const [tab, setTab] = useState<Tab>('verses');
+  const [tab, setTab] = useState<StudyTab>('verses');
   const [aiSessionKey, setAiSessionKey] = useState(0);
   const wasOpenRef = useRef(open);
   const [resourceSelectorOpen, setResourceSelectorOpen] = useState(false);
@@ -91,7 +95,7 @@ export function RightPanel({
   const [resourceSearch, setResourceSearch] = useState('');
   const resourceSelectorRef = useRef<HTMLDivElement>(null);
   const aiEnabled = aiTier !== 'off';
-  const visibleTab = aiEnabled ? tab : 'verses';
+  const visibleTab = embeddedTab ?? (aiEnabled ? tab : 'verses');
 
   useEffect(() => {
     let cancelled = false;
@@ -122,6 +126,12 @@ export function RightPanel({
     }
     wasOpenRef.current = open;
   }, [open, tab, aiEnabled]);
+
+  useEffect(() => {
+    if (open && embeddedTab === 'ai' && aiEnabled) {
+      setAiSessionKey((key) => key + 1);
+    }
+  }, [open, embeddedTab, aiEnabled]);
 
   // Close resource selector when clicking outside
   useEffect(() => {
@@ -374,7 +384,9 @@ export function RightPanel({
       <aside
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 border-l border-gray-200 dark:border-stone-700 flex-col min-h-0 min-w-0 overflow-hidden relative',
-          inline
+          embedded
+            ? (open ? 'flex flex-1 h-full border-0' : 'hidden')
+            : inline
             ? (open ? 'flex h-full' : 'hidden')
             : (open ? 'flex fixed inset-0 z-40 border-0' : 'hidden'),
         ].join(' ')}
@@ -382,7 +394,7 @@ export function RightPanel({
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* Resize handle (inline only, not when fullscreen) */}
-        {!fullscreen && inline && (
+        {!embedded && !fullscreen && inline && (
           <div
             className={`absolute left-0 top-0 bottom-0 w-3 cursor-col-resize z-50 hover:bg-emerald-400/30 active:bg-emerald-500/40 transition-colors`}
             onPointerDown={(e) => {
@@ -407,6 +419,7 @@ export function RightPanel({
           />
         )}
         {/* Header */}
+        {!embedded && (
         <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 flex items-center justify-end shrink-0">
           <div className="flex items-center gap-1">
             {/* Fullscreen toggle (desktop only) */}
@@ -432,8 +445,10 @@ export function RightPanel({
             </button>
           </div>
         </div>
+        )}
 
         {/* Tabs — pill style */}
+        {!embedded && (
         <div className="flex mx-4 mb-2 capacitor:mb-1 p-0.5 bg-gray-100 dark:bg-stone-700/50 dark:border dark:border-stone-600 rounded-lg shrink-0">
           <button
             onClick={() => setTab('verses')}
@@ -479,6 +494,7 @@ export function RightPanel({
             </button>
           )}
         </div>
+        )}
 
         {/* Quick navigation: Surah + Verse */}
         {visibleTab === 'verses' && (

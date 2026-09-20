@@ -240,7 +240,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
       >
         {/* Close button (mobile full-screen) */}
         <div className="lg:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
-          <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close">
+          <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close settings">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -340,10 +340,11 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             <div className="space-y-4">
               {/* Reciter */}
               <div>
-                <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label htmlFor="reciter-select" className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Reciter
                 </label>
                 <select
+                  id="reciter-select"
                   value={settings.reciterId}
                   onChange={e => {
                     const id = Number(e.target.value);
@@ -506,12 +507,49 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
             </div>
           </section>
 
-          {/* ─── Recite ─── */}
+          {/* ─── Experimental Features ─── */}
           <section>
             <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
-              Recite
+              Experimental Features
             </label>
             <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
+                    Enable Experimental Features
+                  </label>
+                  <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
+                    Show the recitation-practice button and controls.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdate({ experimentalFeaturesEnabled: !settings.experimentalFeaturesEnabled })}
+                  className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl hover:bg-gray-100 dark:hover:bg-stone-800 transition-colors"
+                  role="switch"
+                  aria-checked={settings.experimentalFeaturesEnabled}
+                  aria-label="Enable experimental features"
+                >
+                  <span className={[
+                    'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                    settings.experimentalFeaturesEnabled ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                  ].join(' ')}>
+                    <span className={[
+                      'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                      settings.experimentalFeaturesEnabled ? 'translate-x-6' : 'translate-x-1',
+                    ].join(' ')} />
+                  </span>
+                </button>
+              </div>
+
+              {settings.experimentalFeaturesEnabled && (
+                <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-4">
+                  <div>
+                    <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Recite</p>
+                    <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400 mt-1">
+                      Practice aloud with live word-by-word guidance.
+                    </p>
+                  </div>
               {/* Your Recitation Level */}
               <div>
                 <label className="block text-base font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -549,7 +587,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                     Hide Verses in Recite Mode
                   </label>
                   <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-0.5">
-                    Double-tap toggles during recitation.
+                    Tap anywhere once to hide or reveal during recitation.
                   </p>
                 </div>
                 <button
@@ -605,6 +643,8 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   </span>
                 </button>
               </div>
+                </div>
+              )}
             </div>
           </section>
 

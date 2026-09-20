@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function seedReturningUser(page: Page, settings: Record<string, unknown> = {}) {
+  await page.addInitScript(({ storedSettings }) => {
+    localStorage.setItem('quran-onboarding-complete', '1');
+    localStorage.setItem('quranAppSettings', JSON.stringify(storedSettings));
+  }, { storedSettings: settings });
+}
+
+async function waitForMushaf(page: Page) {
+  await page.goto('/2/255');
+  await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
+}
+
+async function openStudy(page: Page) {
+  await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
+    .evaluate((button) => button.click());
+}
+
+test.describe('unified reader experience', () => {
+  test.beforeEach(({ page }, testInfo) => {
+    page.setDefaultTimeout(30_000);
+    test.skip(testInfo.project.name !== 'mobile', 'mobile only');
+  });
+
+  test('captures a first-time reader view preference', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Mushaf Al-Qari' })).toBeVisible();
+    await expect(page.getByText('السلام عليكم ورحمة الله وبركاته')).toBeVisible();
+    await expect(page.getByText('Choose how you would like to read')).toBeVisible();
+    await expect(page.getByText('Better suited to smaller screens')).toBeVisible();
+    await expect(page.locator('[data-first-run-onboarding] img[src="/icon-192.png"]')).toBeVisible();
+    await page.getByRole('button', { name: /Free-flowing large text/ })
+      .evaluate((button) => (button as HTMLElement).click());
+
+    await expect(page.locator('[data-first-run-onboarding]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('quran-onboarding-complete'))).toBe('1');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}').viewMode)).toBe('flowing');
+  });
+
+  test('opens one menu focused from Surah, Juz, and Study entry points', async ({ page }) => {
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+
+    const cornerButtons = page.locator('[data-corner-btn]');
+    await cornerButtons.first().evaluate((button) => (button as HTMLElement).click());
+    await expect(page.locator('[data-unified-menu]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Surah', exact: true })).toHaveClass(/bg-white/);
+
+    await page.getByRole('button', { name: 'Close reader menu' }).click();
+    await cornerButtons.nth(1).evaluate((button) => (button as HTMLElement).click());
+    await expect(page.getByRole('button', { name: 'Juz', exact: true })).toHaveClass(/bg-white/);
+
+    await page.getByRole('button', { name: 'Close reader menu' }).click();
+    await openStudy(page);
+    await expect(page.getByRole('button', { name: 'Study', exact: true })).toHaveClass(/bg-white/);
+    await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI', exact: true })).toBeVisible();
+
+    const labels = await page.locator('[data-menu-tabs] > button').allTextContents();
+    expect(labels).toEqual(['Surah', 'Juz', 'Saved', 'Study', 'AI']);
+    const tabsBox = await page.locator('[data-menu-tabs]').boundingBox();
+    expect(tabsBox?.x).toBeGreaterThanOrEqual(0);
+    expect((tabsBox?.x ?? 0) + (tabsBox?.width ?? 0)).toBeLessThanOrEqual(390);
+  });
+
+  test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+    await openStudy(page);
+    await page.getByRole('button', { name: 'Saved', exact: true }).click();
+
+    await expect(page.getByText('Selected verse', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Bookmark selected verse' }).click();
+    await expect(page.getByRole('button', { name: 'Remove verse bookmark' })).toBeVisible();
+  });
+
+  test('shows recitation only when experimental features are enabled', async ({ page }) => {
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+
+    await expect(page.getByRole('button', { name: 'Start recitation test' })).toHaveCount(0);
+    await page.locator('[data-corner-btn]').first().evaluate((button) => (button as HTMLElement).click());
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByRole('switch', { name: 'Enable experimental features' }).click();
+    await page.getByRole('button', { name: 'Close settings' }).click();
+
+    await expect(page.getByRole('button', { name: 'Start recitation test' })).toHaveCount(1);
+  });
+
+  test('uses Sheikh Mahmoud Khalil al-Husary for new installations', async ({ page }) => {
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+    await page.locator('[data-corner-btn]').first().evaluate((button) => (button as HTMLElement).click());
+    await page.getByRole('button', { name: 'Open settings' }).click();
+
+    await expect(page.getByLabel('Reciter')).toHaveValue('6');
+  });
+});

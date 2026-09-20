@@ -115,7 +115,7 @@ const captures = [
     action: async (page) => {
       await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
         .evaluate((button) => button.click());
-      await page.getByRole('button', { name: /AI/ }).click();
+      await page.getByRole('button', { name: /AI$/ }).click();
       await page.getByRole('button', { name: aiQuestion }).click();
       await page.waitForFunction(
         () => (document.querySelector('.ai-response')?.textContent?.length ?? 0) >= 900,
@@ -393,6 +393,7 @@ async function capture(browser, device, scene, cachedAiResponse) {
       verseRepeat: 1,
       versePause: 'none',
     }));
+    localStorage.setItem('quran-onboarding-complete', '1');
     localStorage.setItem('fabMode', 'play');
     if (resources) localStorage.setItem('quran-selected-resources', JSON.stringify(resources));
     if (sceneId === 'ai' && cachedAiResponse) {
@@ -461,13 +462,14 @@ async function fetchClassicTafsirResponse(browser) {
       verseRepeat: 1,
       versePause: 'none',
     }));
+    localStorage.setItem('quran-onboarding-complete', '1');
   });
 
   try {
     await page.goto('https://quran.alqari.no/2/255', { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
       .evaluate((button) => button.click());
-    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: /AI$/ }).click();
     await page.getByRole('button', { name: aiQuestion }).click();
     await page.getByTitle('Copy').waitFor({ timeout: 120_000 });
 

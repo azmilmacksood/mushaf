@@ -12,6 +12,7 @@ export interface AppSettings {
   reciterName: string;
   translationId: number;
   aiTier: AiMode;
+  experimentalFeaturesEnabled: boolean;
   swipeDirection: SwipeDirection;
   viewMode: ViewMode;
   reciteHideVerses: boolean;
@@ -28,10 +29,11 @@ export interface AppSettings {
 const STORAGE_KEY = 'quranAppSettings';
 
 const DEFAULT_SETTINGS: AppSettings = {
-  reciterId: 5,        // Sheikh Hani ar-Rifai
-  reciterName: 'Sheikh Hani ar-Rifai',
+  reciterId: 6,        // Sheikh Mahmoud Khalil al-Husary
+  reciterName: 'Sheikh Mahmoud Khalil al-Husary',
   translationId: 20,   // Saheeh English
   aiTier: 'classic',
+  experimentalFeaturesEnabled: false,
   swipeDirection: 'horizontal',
   viewMode: 'mushaf',
   reciteHideVerses: false,

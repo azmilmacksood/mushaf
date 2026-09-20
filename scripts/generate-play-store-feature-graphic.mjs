@@ -49,6 +49,7 @@ async function captureMushaf(browser) {
       verseRepeat: 1,
       versePause: 'none',
     }));
+    localStorage.setItem('quran-onboarding-complete', '1');
   });
 
   try {

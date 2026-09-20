@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import type { SurahMeta } from '../api/quran';
+import type { PageVerse, SurahMeta } from '../api/quran';
 import { searchQuran, fetchVersePageNumber } from '../api/quran';
 import type { SearchResult } from '../api/quran';
 import type { BookmarkedVerse } from '../hooks/useBookmarks';
@@ -20,14 +20,14 @@ function getActiveJuz(page: number): number {
   return juz;
 }
 
-type Tab = 'surah' | 'juz' | 'bookmarked';
+export type NavigationTab = 'surah' | 'juz' | 'bookmarked';
 
-interface SidebarProps {
+export interface SidebarProps {
   surahs: SurahMeta[];
   currentPage: number;
   activeSurah: SurahMeta | null;
   open: boolean;
-  activeTab?: Tab;
+  activeTab?: NavigationTab;
   onClose: () => void;
   onSelectPage: (page: number, verseKey?: string, openPanel?: boolean) => void;
   favorites: Set<number>;
@@ -36,10 +36,14 @@ interface SidebarProps {
   onRemoveVerseBookmark: (verse: BookmarkedVerse) => void;
   onToggleSettings?: () => void;
   inline?: boolean;
+  embedded?: boolean;
+  selectedVerse?: PageVerse | null;
+  isVerseBookmarked?: (verseKey: string) => boolean;
+  onToggleVerseBookmark?: (verse: BookmarkedVerse) => void;
 }
 
-export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, verseBookmarks, onRemoveVerseBookmark, onToggleSettings, inline = false }: SidebarProps) {
-  const [tab, setTab] = useState<Tab>('surah');
+export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, verseBookmarks, onRemoveVerseBookmark, onToggleSettings, inline = false, embedded = false, selectedVerse, isVerseBookmarked, onToggleVerseBookmark }: SidebarProps) {
+  const [tab, setTab] = useState<NavigationTab>('surah');
   const activeJuz = getActiveJuz(currentPage);
 
   // Sync tab when sidebar opens with a specific tab request
@@ -108,7 +112,9 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         ref={asideRef}
         className={[
           'z-40 bg-stone-100 dark:bg-stone-900 flex flex-col shrink-0 min-h-0',
-          inline
+          embedded
+            ? (open ? 'flex-1 h-full min-w-0' : 'hidden')
+            : inline
             ? (open ? 'left-0 top-0 h-full border-r border-gray-200 dark:border-stone-700' : 'hidden')
             : [
                 'fixed inset-0 h-dvh transition-[transform] duration-300 ease-out',
@@ -121,7 +127,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        {/* Close button */}
+        {!embedded && (
         <div className="flex justify-end px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] capacitor:pt-1 pb-2 capacitor:pb-1 shrink-0">
           <button onClick={onClose} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close" title="Close panel">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -129,6 +135,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             </svg>
           </button>
         </div>
+        )}
         {/* Search bar */}
         <div className={`px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] ${inline ? '' : 'pt-2 capacitor:pt-0'} pb-2.5 capacitor:pb-1.5 shrink-0`}>
           <div className="relative">
@@ -172,6 +179,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         </div>
 
         {/* Tabs — pill style */}
+        {!embedded && (
         <div className="flex mx-4 mb-2 p-0.5 bg-gray-100 dark:bg-stone-800 dark:border dark:border-stone-700 rounded-lg shrink-0">
           <button
             onClick={() => setTab('surah')}
@@ -210,6 +218,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             )}
           </button>
         </div>
+        )}
 
         {/* Scrollable list */}
         <div
@@ -280,16 +289,37 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               onToggleFavorite={onToggleFavorite}
             />
           ) : tab === 'bookmarked' ? (
-            <BookmarkedList
-              surahs={surahs}
-              activeSurah={activeSurah}
-              favorites={favorites}
-              verseBookmarks={verseBookmarks}
-              onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
-              onToggleFavorite={onToggleFavorite}
-              onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey, true); onClose(); }}
-              onRemoveVerseBookmark={onRemoveVerseBookmark}
-            />
+            <div>
+              {selectedVerse && onToggleVerseBookmark && isVerseBookmarked && (
+                <div className="mx-4 mb-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Selected verse</p>
+                  <p className="mt-1 text-base font-semibold text-gray-800 dark:text-gray-100">Quran {selectedVerse.verseKey}</p>
+                  <p className="mt-1 line-clamp-2 text-lg font-arabic text-gray-600 dark:text-gray-300" dir="rtl">{selectedVerse.textUthmani}</p>
+                  <button
+                    type="button"
+                    onClick={() => onToggleVerseBookmark({
+                      verseKey: selectedVerse.verseKey,
+                      textUthmani: selectedVerse.textUthmani,
+                      translation: selectedVerse.translation ?? '',
+                      pageNumber: currentPage,
+                    })}
+                    className="mt-3 min-h-[44px] w-full rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 active:scale-[0.99]"
+                  >
+                    {isVerseBookmarked(selectedVerse.verseKey) ? 'Remove verse bookmark' : 'Bookmark selected verse'}
+                  </button>
+                </div>
+              )}
+              <BookmarkedList
+                surahs={surahs}
+                activeSurah={activeSurah}
+                favorites={favorites}
+                verseBookmarks={verseBookmarks}
+                onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
+                onToggleFavorite={onToggleFavorite}
+                onNavigateToVerse={(page, verseKey) => { onSelectPage(page, verseKey, true); onClose(); }}
+                onRemoveVerseBookmark={onRemoveVerseBookmark}
+              />
+            </div>
           ) : (
             <JuzList
               activeJuz={activeJuz}
@@ -299,7 +329,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
         </div>
 
         {/* Settings button — bottom of sidebar */}
-        {onToggleSettings && (
+        {!embedded && onToggleSettings && (
           <div className="shrink-0 px-4 py-2 capacitor:py-1 border-t border-gray-200 dark:border-stone-700">
             <button
               onClick={() => { onToggleSettings(); onClose(); }}

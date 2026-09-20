@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 
 // Wait for the Mushaf page to render (QCF4 font glyphs appear)
 async function waitForMushaf(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('quran-onboarding-complete', '1');
+  });
   await page.goto('/');
   await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15000 });
 }
@@ -30,7 +33,8 @@ test.describe('Mushaf viewer', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Mobile layout', () => {
-  test.beforeEach(({}, testInfo) => {
+  test.beforeEach(({ page }, testInfo) => {
+    void page;
     test.skip(testInfo.project.name !== 'mobile', 'mobile only');
   });
 
@@ -51,14 +55,14 @@ test.describe('Mobile layout', () => {
     await expect(page.locator('[class*="cursor-col-resize"]')).toBeHidden();
   });
 
-  test('sidebar close button appears when sidebar opens', async ({ page }) => {
+  test('reader menu close button appears when the menu opens', async ({ page }) => {
     await waitForMushaf(page);
-    // Tap mushaf to activate labels, then tap surah label to open sidebar
+    // Tap mushaf to activate labels, then tap the Surah label.
     await page.locator('.mushaf-qcf4-line').first().click();
     await page.waitForTimeout(300);
     await page.locator('[data-corner-btn]').first().click();
     await page.waitForTimeout(400);
-    const closeBtn = page.locator('aside button[aria-label="Close"]');
+    const closeBtn = page.getByRole('button', { name: 'Close reader menu' }).last();
     await expect(closeBtn).toBeVisible();
   });
 });
@@ -68,7 +72,8 @@ test.describe('Mobile layout', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Desktop-limited layout', () => {
-  test.beforeEach(({}, testInfo) => {
+  test.beforeEach(({ page }, testInfo) => {
+    void page;
     test.skip(testInfo.project.name !== 'desktop-limited', 'desktop-limited only');
   });
 
@@ -94,7 +99,8 @@ test.describe('Desktop-limited layout', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Desktop layout', () => {
-  test.beforeEach(({}, testInfo) => {
+  test.beforeEach(({ page }, testInfo) => {
+    void page;
     test.skip(testInfo.project.name !== 'desktop', 'desktop only');
   });
 

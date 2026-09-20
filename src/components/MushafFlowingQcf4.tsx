@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, memo } from 'react';
 import { flushSync } from 'react-dom';
-import { ReciteFab } from './ReciteFab';
+import { ReciteButton, ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import { qcf4Family, qcf4FontUrl } from '../utils/qcf4Fonts';
@@ -131,14 +131,12 @@ interface MushafFlowingQcf4Props {
   onPause?: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
-  onFabModeChange?: (mode: 'play' | 'recite') => void;
-  onRevealNextWord?: () => void;
   onVisiblePagesChange?: (pages: number[]) => void;
   onOpenStudy?: () => void;
   audioPlaying?: boolean;
   reciting?: boolean;
   reciteConnecting?: boolean;
-  reciteMode?: boolean;
+  reciteEnabled?: boolean;
 }
 
 export function MushafFlowingQcf4({
@@ -161,14 +159,12 @@ export function MushafFlowingQcf4({
   onPause,
   onReciteStart,
   onReciteStop,
-  onFabModeChange,
-  onRevealNextWord,
   onVisiblePagesChange,
   onOpenStudy,
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
-  reciteMode = false,
+  reciteEnabled = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
 
@@ -197,7 +193,6 @@ export function MushafFlowingQcf4({
   const currentVisiblePage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartFontSize = useRef(fontSize);
-  const lastTapTime = useRef(0);
   const loadingMore = useRef(false);
 
   const showLabels = useCallback(() => {
@@ -654,16 +649,7 @@ export function MushafFlowingQcf4({
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 pb-16 select-none scrollbar-hide"
         dir="rtl"
         onScroll={handleScroll}
-        onClick={() => {
-          const now = Date.now();
-          if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
-            lastTapTime.current = 0;
-            onRevealNextWord();
-            return;
-          }
-          lastTapTime.current = now;
-          showLabels();
-        }}
+        onClick={showLabels}
         style={{ wordBreak: 'break-word', textAlign: 'justify', textAlignLast: 'center', unicodeBidi: 'bidi-override', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
       >
         {pages.map(page => (
@@ -737,13 +723,17 @@ export function MushafFlowingQcf4({
         <ReciteFab
           visible={labelsActive || window.matchMedia('(min-width: 1024px)').matches}
           audioPlaying={audioPlaying}
-          reciting={reciting}
-          reciteConnecting={reciteConnecting}
           onPlay={onPlay}
           onStop={onPause ?? (() => {})}
-          onReciteStart={onReciteStart}
-          onReciteStop={onReciteStop}
-          onModeChange={onFabModeChange}
+        />
+      )}
+      {reciteEnabled && onReciteStart && onReciteStop && (
+        <ReciteButton
+          visible={labelsActive || window.matchMedia('(min-width: 1024px)').matches}
+          reciting={reciting}
+          connecting={reciteConnecting}
+          onStart={onReciteStart}
+          onStop={onReciteStop}
         />
       )}
 

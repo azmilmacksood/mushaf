@@ -134,6 +134,7 @@ async function installPreviewState(page, cachedAiResponse, aiTier = 'classic') {
       verseRepeat: 1,
       versePause: 'none',
     }));
+    localStorage.setItem('quran-onboarding-complete', '1');
     localStorage.setItem('fabMode', 'play');
     localStorage.setItem(
       'quran-selected-resources',
@@ -174,7 +175,7 @@ async function fetchClassicTafsirResponse(browser) {
     await page.evaluate(() => document.fonts.ready);
     await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
       .evaluate((button) => button.click());
-    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: /AI$/ }).click();
     await page.getByRole('button', { name: aiQuestion }).click();
     await page.getByTitle('Copy').waitFor({ timeout: 120_000 });
 
@@ -244,7 +245,7 @@ async function recordPreview(browser, device, cachedAiResponse) {
   await page.waitForTimeout(1300);
   await page.getByRole('button', { name: /Ibn Kathir \(Abridged\), تفسير ابن كثير/ }).click();
   await page.waitForTimeout(2200);
-  await page.getByRole('button', { name: 'Close panel' }).click();
+  await page.getByRole('button', { name: 'Close reader menu' }).last().click();
   await page.waitForTimeout(500);
 
   await page.evaluate(() => {
@@ -256,7 +257,7 @@ async function recordPreview(browser, device, cachedAiResponse) {
   await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
     .evaluate((button) => button.click());
   await page.waitForTimeout(700);
-  await page.getByRole('button', { name: /AI/ }).click();
+  await page.getByRole('button', { name: /AI$/ }).click();
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: aiQuestion }).click();
   await page.waitForFunction(

@@ -9,10 +9,11 @@ import { useBookmarks } from './hooks/useBookmarks';
 import { useVerseNotes } from './hooks/useVerseNotes';
 import { useSettings, RECITATION_ACCURACY_PROFILES } from './hooks/useSettings';
 import { useWordByWordRecitation, getWordStateKey } from './hooks/useWordByWordRecitation';
-import { Sidebar } from './components/Sidebar';
 import { MushafViewer } from './components/MushafViewer';
 import { MushafFlowingQcf4 } from './components/MushafFlowingQcf4';
-import { RightPanel } from './components/RightPanel';
+import { UnifiedMenu } from './components/UnifiedMenu';
+import type { UnifiedMenuTab } from './components/UnifiedMenu';
+import { FirstRunOnboarding } from './components/FirstRunOnboarding';
 import { SettingsPanel } from './components/SettingsPanel';
 import './index.css';
 
@@ -67,40 +68,27 @@ function App() {
     } catch { /* ignore */ }
     return 1;
   });
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'bookmarked'>('surah');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuTab, setMenuTab] = useState<UnifiedMenuTab>('surah');
   const [navVersion, setNavVersion] = useState(0);
   const currentPageRef = useRef(currentPage);
-  const [rightPanelOpen, setRightPanelOpen] = useState(false);
-  const [rightPanelFullscreen, setRightPanelFullscreen] = useState(false);
   const [mushafFullscreen, setMushafFullscreen] = useState(false);
-  const [rightPanelWidth, setRightPanelWidth] = useState(() => {
-    try {
-      const stored = localStorage.getItem('rightPanelWidth');
-      if (stored) return Math.max(250, Math.min(600, Number(stored)));
-    } catch { /* ignore */ }
-    return 360;
-  });
-
-  // Detect tablet-landscape (wide + tall enough + landscape) vs phone-landscape or portrait
-  const [isTabletWide, setIsTabletWide] = useState(() =>
-    window.matchMedia('(min-width: 1024px) and (min-height: 600px) and (orientation: landscape)').matches
-  );
-  const [isDesktop, setIsDesktop] = useState(() =>
-    window.matchMedia('(min-width: 1536px)').matches
-  );
-  useEffect(() => {
-    const mqTablet = window.matchMedia('(min-width: 1024px) and (min-height: 600px) and (orientation: landscape)');
-    const mqDesktop = window.matchMedia('(min-width: 1536px)');
-    const onTablet = (e: MediaQueryListEvent) => setIsTabletWide(e.matches);
-    const onDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mqTablet.addEventListener('change', onTablet);
-    mqDesktop.addEventListener('change', onDesktop);
-    return () => { mqTablet.removeEventListener('change', onTablet); mqDesktop.removeEventListener('change', onDesktop); };
-  }, []);
   const { favorites, toggleFavorite } = useFavorites();
   const { settings, updateSettings } = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try {
+      if (localStorage.getItem('quran-onboarding-complete') === '1') return false;
+      const returningUser = localStorage.getItem('quranAppSettings') || localStorage.getItem('lastReadPage');
+      if (returningUser) {
+        localStorage.setItem('quran-onboarding-complete', '1');
+        return false;
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -173,9 +161,6 @@ function App() {
       setCurrentPage(surah.pages[0]);
     }
   }, [surahs, pendingDeepLink]);
-
-  // Requested tab for right panel
-  const [requestedTab, setRequestedTab] = useState<'verses' | 'bookmarks' | null>(null);
 
   const activeSurah = (() => {
     // Prefer selectedVerseKey for accuracy (handles shared pages)
@@ -409,17 +394,21 @@ function App() {
     currentPageRef.current = page;
     setCurrentPage(page);
     setNavVersion(v => v + 1);
-    if (openPanel) setRightPanelOpen(true);
-    else if (!verseKey) setRightPanelOpen(false);
+    if (openPanel) {
+      setMenuTab('translation');
+      setMenuOpen(true);
+    } else if (!verseKey) {
+      setMenuOpen(false);
+    }
   }, []);
 
   const handleVerseLongPress = useCallback((verseKey: string) => {
     if (wordByWordRef.current?.active || versesHiddenRef.current || chapterAudioPlayingRef.current) return;
     setSelectedVerseKey(verseKey);
-    setRightPanelOpen(true);
+    setMenuTab('translation');
+    setMenuOpen(true);
   }, []);
 
-  // Double-tap during recite: toggle verse visibility
   const handleToggleVerses = useCallback(() => {
     setVersesHidden(prev => {
       versesHiddenRef.current = !prev;
@@ -457,44 +446,25 @@ function App() {
   }, [audio, chapterAudio]);
 
   const handleFabReciteStart = useCallback(() => {
+    if (!settings.experimentalFeaturesEnabled) return;
     wordByWord.start();
-  }, [wordByWord]);
+  }, [settings.experimentalFeaturesEnabled, wordByWord]);
 
   const handleFabReciteStop = useCallback(() => {
     wordByWord.stop();
   }, [wordByWord]);
 
-  const [fabMode, setFabMode] = useState<'play' | 'recite'>(() => {
-    const saved = localStorage.getItem('fabMode') as 'play' | 'recite' | null;
-    return saved === 'recite' ? 'recite' : 'play';
-  });
-
-  const handleFabModeChange = useCallback((mode: 'play' | 'recite') => {
-    setFabMode(mode);
-    if (mode === 'play') {
-      // Switching to play mode: reveal all verses and stop recitation
-      wordByWord.stop();
-      setVersesHidden(false);
-      versesHiddenRef.current = false;
-    }
-  }, [wordByWord]);
-
   const handleOpenStudy = useCallback(() => {
     if (interactionLockedRef.current) return;
     setMushafFullscreen(false);
-    setRequestedTab('verses');
-    setRightPanelOpen(true);
+    setMenuTab('translation');
+    setMenuOpen(true);
   }, []);
 
   const handleOpenSettings = useCallback(() => {
     if (interactionLockedRef.current) return;
     setSettingsOpen(true);
   }, []);
-
-  // Persist right panel width
-  useEffect(() => {
-    try { localStorage.setItem('rightPanelWidth', String(rightPanelWidth)); } catch { /* ignore */ }
-  }, [rightPanelWidth]);
 
   // Sync selectedVerseKey when per-verse audio advances (no auto-clear during playback)
   useEffect(() => {
@@ -566,21 +536,6 @@ function App() {
     );
   }
 
-  // Grid columns based on device class:
-  // - Mobile / phone landscape: 1fr (overlays for panel & sidebar)
-  // - Tablet landscape (≥1024px wide & ≥600px tall): mushaf + right panel
-  // - Desktop (≥1536px): sidebar + mushaf + right panel
-  const gridCols = isDesktop
-    ? (rightPanelFullscreen ? (sidebarOpen ? '280px 1fr' : '1fr') : rightPanelOpen ? (sidebarOpen ? `280px minmax(0,1fr) ${rightPanelWidth}px` : `minmax(0,1fr) ${rightPanelWidth}px`) : (sidebarOpen ? '280px 1fr' : '1fr'))
-    : isTabletWide
-      ? (rightPanelFullscreen ? '1fr' : rightPanelOpen ? `minmax(0,1fr) ${rightPanelWidth}px` : '1fr')
-      : '1fr';
-
-  // Whether right panel shows inline (not as overlay)
-  const panelInline = isTabletWide;
-  // Whether sidebar shows inline
-  const sidebarInline = isDesktop;
-
   // Mushaf fullscreen: just the viewer, no chrome
   if (mushafFullscreen) {
     return (
@@ -601,7 +556,7 @@ function App() {
             audioPlaying={audioActive}
             reciting={wordByWord.active}
             reciteConnecting={wordByWord.connecting}
-            reciteMode={fabMode === 'recite'}
+            reciteEnabled={settings.experimentalFeaturesEnabled}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
@@ -610,13 +565,19 @@ function App() {
             onPause={handleFabStop}
             onReciteStart={handleFabReciteStart}
             onReciteStop={handleFabReciteStop}
-            onFabModeChange={handleFabModeChange}
-            onRevealNextWord={handleToggleVerses}
-            onOpenSettings={handleOpenSettings}
             onOpenStudy={handleOpenStudy}
           />
           <ReciteDebugOverlay logs={wordByWord.logs} active={wordByWord.active} show={settings.showDiagnostics} />
         </main>
+        {interactionLocked && (
+          <div
+            className="fixed inset-0 z-[45]"
+            data-interaction-lock
+            onClick={wordByWord.active ? handleToggleVerses : undefined}
+            role={wordByWord.active ? 'button' : undefined}
+            aria-label={wordByWord.active ? 'Hide or reveal verses during recitation' : undefined}
+          />
+        )}
       </div>
     );
   }
@@ -624,34 +585,8 @@ function App() {
   return (
     <div className="h-full bg-stone-200 dark:bg-stone-900 flex flex-col overflow-hidden pt-[env(safe-area-inset-top,0px)]">
       <div className="max-w-[1600px] w-full mx-auto flex flex-col bg-stone-100 dark:bg-stone-800 shadow-xl flex-1 min-h-0">
-      {/* Main content grid */}
-      <div
-        className="flex-1 min-h-0 grid"
-        style={{ display: 'grid', gridTemplateColumns: gridCols }}
-      >
-        {/* Left sidebar */}
-        <Sidebar
-          surahs={surahs}
-          currentPage={currentPage}
-          activeSurah={activeSurah}
-          open={sidebarOpen}
-          activeTab={sidebarTab}
-          onClose={() => setSidebarOpen(false)}
-          onSelectPage={handleSelectPage}
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
-          verseBookmarks={bookmarks}
-          onRemoveVerseBookmark={toggleBookmark}
-          onToggleSettings={handleOpenSettings}
-          inline={sidebarInline}
-        />
-
-        {/* Center: Mushaf viewer (hidden when panel is fullscreen on desktop, or open on mobile) */}
-        <main className={[
-          'min-h-0 min-w-0 h-full overflow-visible',
-          rightPanelFullscreen && panelInline ? 'hidden' : '',
-          rightPanelOpen && !panelInline ? 'hidden' : '',
-        ].join(' ')}>
+      <div className="flex-1 min-h-0 grid grid-cols-1">
+        <main className="min-h-0 min-w-0 h-full overflow-visible">
           {settings.viewMode === 'flowing' ? (
             <MushafFlowingQcf4
               initialPage={currentPage}
@@ -675,22 +610,19 @@ function App() {
               onVerseLongPress={handleVerseLongPress}
               onToggleSidebar={(tab) => {
                 if (interactionLockedRef.current) return;
-                setRightPanelOpen(false);
-                if (tab) setSidebarTab(tab);
-                setSidebarOpen((o) => !o);
+                setMenuTab(tab ?? 'surah');
+                setMenuOpen(true);
               }}
               onPlay={handleFabPlay}
               onPause={handleFabStop}
               onReciteStart={handleFabReciteStart}
               onReciteStop={handleFabReciteStop}
-              onFabModeChange={handleFabModeChange}
-              onRevealNextWord={handleToggleVerses}
               onVisiblePagesChange={setFlowingVisiblePages}
-              onOpenStudy={rightPanelOpen ? undefined : handleOpenStudy}
+              onOpenStudy={handleOpenStudy}
               audioPlaying={audioActive}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
-              reciteMode={fabMode === 'recite'}
+              reciteEnabled={settings.experimentalFeaturesEnabled}
             />
           ) : (
             <MushafViewer
@@ -709,66 +641,82 @@ function App() {
               audioPlaying={audioActive}
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
-              reciteMode={fabMode === 'recite'}
+              reciteEnabled={settings.experimentalFeaturesEnabled}
               onPageChange={handleSelectPage}
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}
               onToggleFullscreen={() => setMushafFullscreen(true)}
               onToggleSidebar={(tab) => {
                 if (interactionLockedRef.current) return;
-                setRightPanelOpen(false);
-                if (tab) setSidebarTab(tab);
-                setSidebarOpen((o) => !o);
+                setMenuTab(tab ?? 'surah');
+                setMenuOpen(true);
               }}
               onPlay={handleFabPlay}
               onPause={handleFabStop}
               onReciteStart={handleFabReciteStart}
               onReciteStop={handleFabReciteStop}
-              onFabModeChange={handleFabModeChange}
-              onRevealNextWord={handleToggleVerses}
-              onOpenSettings={handleOpenSettings}
-              onOpenStudy={rightPanelOpen ? undefined : handleOpenStudy}
+              onOpenStudy={handleOpenStudy}
             />
           )}
         </main>
-
-        {/* Right panel */}
-        <RightPanel
-          verses={verses}
-          loading={dataLoading}
-          activeVerseKey={effectiveActiveVerseKey}
-          selectedVerseKey={selectedVerseKey}
-          translationId={translationId}
-          currentPage={currentPage}
-          surahs={surahs}
-          bookmarks={bookmarks}
-          isBookmarked={isBookmarked}
-          onToggleBookmark={toggleBookmark}
-          onSetBookmarkColor={setBookmarkColor}
-          onTranslationChange={setTranslationId}
-          onNavigateToPage={handleSelectPage}
-          onVerseSelect={selectVerse}
-          fullscreen={rightPanelFullscreen}
-          onToggleFullscreen={() => setRightPanelFullscreen((f) => !f)}
-          open={rightPanelOpen}
-          onClose={() => { setRightPanelFullscreen(false); setRightPanelOpen(false); }}
-          width={rightPanelWidth}
-          onWidthChange={setRightPanelWidth}
-          getNote={verseNotes.getNote}
-          setNote={verseNotes.setNote}
-          hasNote={verseNotes.hasNote}
-          requestedTab={requestedTab}
-          onTabShown={() => setRequestedTab(null)}
-          aiTier={settings.aiTier}
-          inline={panelInline}
-        />
       </div>
+
+      <UnifiedMenu
+        open={menuOpen}
+        activeTab={menuTab}
+        aiEnabled={settings.aiTier !== 'off'}
+        onTabChange={setMenuTab}
+        onClose={() => setMenuOpen(false)}
+        onOpenSettings={() => {
+          setMenuOpen(false);
+          handleOpenSettings();
+        }}
+        navigationProps={{
+          surahs,
+          currentPage,
+          activeSurah,
+          onSelectPage: handleSelectPage,
+          favorites,
+          onToggleFavorite: toggleFavorite,
+          verseBookmarks: bookmarks,
+          onRemoveVerseBookmark: toggleBookmark,
+          selectedVerse: verses.find((verse) => verse.verseKey === selectedVerseKey) ?? null,
+          isVerseBookmarked: isBookmarked,
+          onToggleVerseBookmark: toggleBookmark,
+        }}
+        studyProps={{
+          verses,
+          loading: dataLoading,
+          activeVerseKey: effectiveActiveVerseKey,
+          selectedVerseKey,
+          translationId,
+          currentPage,
+          surahs,
+          bookmarks,
+          isBookmarked,
+          onToggleBookmark: toggleBookmark,
+          onSetBookmarkColor: setBookmarkColor,
+          onTranslationChange: setTranslationId,
+          onNavigateToPage: handleSelectPage,
+          onVerseSelect: selectVerse,
+          fullscreen: false,
+          onToggleFullscreen: () => {},
+          width: 620,
+          onWidthChange: () => {},
+          getNote: verseNotes.getNote,
+          setNote: verseNotes.setNote,
+          hasNote: verseNotes.hasNote,
+          aiTier: settings.aiTier,
+        }}
+      />
 
       {interactionLocked && (
         <div
           className="fixed inset-0 z-[45]"
           data-interaction-lock
-          aria-hidden="true"
+          onClick={wordByWord.active ? handleToggleVerses : undefined}
+          role={wordByWord.active ? 'button' : undefined}
+          aria-label={wordByWord.active ? 'Hide or reveal verses during recitation' : undefined}
         />
       )}
 
@@ -778,6 +726,16 @@ function App() {
           settings={settings}
           onUpdate={updateSettings}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {showOnboarding && (
+        <FirstRunOnboarding
+          onChooseView={(viewMode) => updateSettings({ viewMode })}
+          onComplete={() => {
+            try { localStorage.setItem('quran-onboarding-complete', '1'); } catch { /* ignore */ }
+            setShowOnboarding(false);
+          }}
         />
       )}
 

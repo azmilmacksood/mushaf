@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { MushafQcf4Page } from './MushafQcf4Page';
-import { ReciteFab } from './ReciteFab';
+import { ReciteButton, ReciteFab } from './ReciteFab';
 import type { BookmarkColor } from '../hooks/useBookmarks';
 
 const TOTAL_PAGES = 604;
@@ -28,8 +28,7 @@ interface MushafViewerProps {
   reciting?: boolean;
   /** Recitation is connecting (not yet ready) */
   reciteConnecting?: boolean;
-  /** FAB is in recite mode (mic visible) */
-  reciteMode?: boolean;
+  reciteEnabled?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -39,9 +38,6 @@ interface MushafViewerProps {
   onPause?: () => void;
   onReciteStart?: () => void;
   onReciteStop?: () => void;
-  onFabModeChange?: (mode: 'play' | 'recite') => void;
-  onRevealNextWord?: () => void;
-  onOpenSettings?: () => void;
   onOpenStudy?: () => void;
 }
 
@@ -61,7 +57,7 @@ export function MushafViewer({
   audioPlaying = false,
   reciting = false,
   reciteConnecting = false,
-  reciteMode = false,
+  reciteEnabled = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -71,9 +67,6 @@ export function MushafViewer({
   onPause,
   onReciteStart,
   onReciteStop,
-  onFabModeChange,
-  onRevealNextWord,
-  onOpenSettings,
   onOpenStudy,
 }: MushafViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,7 +79,6 @@ export function MushafViewer({
   const [labelsActive, setLabelsActive] = useState(false);
   const isDesktop = useRef(window.matchMedia('(min-width: 1024px)').matches);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTapTime = useRef(0);
 
   const [pageTransition, setPageTransition] = useState<'none' | 'slide-left' | 'slide-right'>('none');
 
@@ -313,21 +305,12 @@ export function MushafViewer({
 
     // Simple tap (no swipe) — toggle label active state
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      const now = Date.now();
-      // Double-tap during recitation (or while verses hidden) toggles reveal
-      if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord && now - lastTapTime.current < 400) {
-        lastTapTime.current = 0;
-        onRevealNextWord();
-        return;
-      }
-      lastTapTime.current = now;
-
       const target = e.target as HTMLElement;
       if (!target.closest('[data-corner-btn], [data-nav-zone]')) {
         showLabels();
       }
     }
-  }, [goPrev, goNext, showLabels, reciting, reciteMode, reciteHideVerses, onRevealNextWord, onOpenSettings]);
+  }, [goPrev, goNext, showLabels]);
 
   // Mouse drag swipe for desktop (when not zoomed)
   const mouseSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -496,11 +479,6 @@ export function MushafViewer({
             minWidth: 0,
             animation: pageTransition !== 'none' && !reciteHideVerses ? `${pageTransition === 'slide-left' ? 'slideInFromBottom' : 'slideInFromTop'} 0.3s ease-out` : undefined,
           }}
-          onDoubleClick={() => {
-            // Skip synthetic dblclick from touch (touch handler already handles double-tap)
-            if (Date.now() - lastTouchTime.current < 500) return;
-            if ((reciting || reciteMode || reciteHideVerses) && onRevealNextWord) onRevealNextWord();
-          }}
         >
           <div
             className="mushaf-font-page__container w-full h-full"
@@ -516,7 +494,7 @@ export function MushafViewer({
             activeVerseKey={activeVerseKey}
             selectedVerseKey={selectedVerseKey}
             verseGlowActive={verseGlowActive}
-            interactionsEnabled={!isZoomed && !reciting && !reciteMode}
+            interactionsEnabled={!isZoomed && !reciting}
             reciteHideVerses={reciteHideVerses}
             getBookmarkColor={getBookmarkColor}
             getWordHighlight={getWordHighlight}
@@ -541,7 +519,6 @@ export function MushafViewer({
         <span className="text-xs text-gray-500 dark:text-gray-400">Page {currentPage}</span>
       </div>
 
-      {/* Dual-mode FAB: Play/Recite */}
       {onOpenStudy && (
         <button
           type="button"
@@ -562,13 +539,17 @@ export function MushafViewer({
         <ReciteFab
           visible={labelsActive || isDesktop.current}
           audioPlaying={audioPlaying}
-          reciting={reciting}
-          reciteConnecting={reciteConnecting}
           onPlay={onPlay}
           onStop={onPause ?? (() => {})}
-          onReciteStart={onReciteStart}
-          onReciteStop={onReciteStop}
-          onModeChange={onFabModeChange}
+        />
+      )}
+      {reciteEnabled && onReciteStart && onReciteStop && (
+        <ReciteButton
+          visible={labelsActive || isDesktop.current}
+          reciting={reciting}
+          connecting={reciteConnecting}
+          onStart={onReciteStart}
+          onStop={onReciteStop}
         />
       )}
 

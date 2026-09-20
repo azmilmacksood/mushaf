@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 const aiQuestion = 'What do scholars say in tafsir about this verse?';
 
 async function waitForMushaf(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('quran-onboarding-complete', '1');
+  });
   await page.goto('/2/255');
   await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
 }
@@ -21,7 +24,7 @@ test.describe('AI modes', () => {
   test('defaults to Classic mode', async ({ page }) => {
     await waitForMushaf(page);
     await openStudyPanel(page);
-    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: 'AI', exact: true }).click();
 
     await expect(page.getByText('Classic mode', { exact: true })).toBeVisible();
   });
@@ -29,7 +32,7 @@ test.describe('AI modes', () => {
   test('offers Off, Quick, and Classic in settings', async ({ page }) => {
     await waitForMushaf(page);
     await page.locator('[data-corner-btn]').first().evaluate((button) => button.click());
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Open settings' }).click();
 
     await expect(page.getByRole('button', { name: /Off Disabled/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Quick Unlimited/ })).toBeVisible();
@@ -43,8 +46,8 @@ test.describe('AI modes', () => {
     await waitForMushaf(page);
     await openStudyPanel(page);
 
-    await expect(page.getByRole('button', { name: /AI/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Translation', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'AI', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Study', exact: true })).toBeVisible();
   });
 
   test('shares AI responses with Mushaf Al-Qari link metadata', async ({ page }) => {
@@ -71,7 +74,7 @@ test.describe('AI modes', () => {
 
     await waitForMushaf(page);
     await openStudyPanel(page);
-    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: 'AI', exact: true }).click();
     await page.getByRole('button', { name: aiQuestion }).click();
     await page.getByRole('button', { name: 'Share' }).click();
 
