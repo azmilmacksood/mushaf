@@ -93,6 +93,25 @@ test.describe('unified reader experience', () => {
     await expect(page.locator('[data-surah-number="112"]')).toBeInViewport();
   });
 
+  test('opens Settings as a right-edge drawer on iPad', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await seedReturningUser(page);
+    await page.goto('/2/255');
+    await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
+
+    await page.locator('[data-corner-btn]').first().click();
+    await page.getByRole('button', { name: 'Open settings' }).click();
+
+    const drawer = page.locator('[data-settings-drawer]');
+    await expect(drawer).toBeVisible();
+    const box = await drawer.boundingBox();
+    expect(box).not.toBeNull();
+    expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(768);
+    expect(Math.round(box?.width ?? 0)).toBe(620);
+    expect(Math.round(box?.height ?? 0)).toBe(1024);
+    await expect(page.getByRole('button', { name: 'Close settings' })).toHaveCount(1);
+  });
+
   test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {
     await seedReturningUser(page);
     await waitForMushaf(page);

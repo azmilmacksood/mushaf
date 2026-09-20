@@ -228,38 +228,36 @@ function OfflineDownloadButton({ translationId }: { translationId: number }) {
 }
 
 export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center max-lg:bg-stone-100 max-lg:dark:bg-stone-900 lg:bg-black/40" onClick={onClose}>
-      <div
-        ref={panelRef}
-        className="bg-stone-100 dark:bg-stone-900 lg:rounded-2xl shadow-2xl w-full lg:w-[90vw] lg:max-w-lg overflow-y-auto scrollbar-hide max-lg:h-full"
-        onClick={e => e.stopPropagation()}
-        style={{ maxHeight: window.matchMedia('(min-width: 1024px)').matches ? '95dvh' : undefined }}
+    <div className="fixed inset-0 z-50" data-settings-panel>
+      <button
+        type="button"
+        className="absolute inset-0 hidden bg-black/35 backdrop-blur-[1px] md:block"
+        onClick={onClose}
+        aria-label="Dismiss settings"
+      />
+      <aside
+        data-settings-drawer
+        className="absolute inset-0 flex min-h-0 flex-col overflow-hidden bg-stone-100 shadow-2xl dark:bg-stone-900 md:left-auto md:w-[min(620px,92vw)] md:border-l md:border-gray-200 md:dark:border-stone-700"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
       >
-        {/* Close button (mobile full-screen) */}
-        <div className="lg:hidden flex justify-end px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] shrink-0">
-          <button onClick={onClose} className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors" aria-label="Close settings">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <div className="flex items-center justify-between px-5 py-4 max-lg:pt-1 border-b border-gray-200 dark:border-stone-700">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Settings</h2>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top,0px))] dark:border-stone-700">
+          <h2 id="settings-title" className="text-lg font-bold text-emerald-700 dark:text-emerald-300">Settings</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-stone-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none transition-colors max-lg:hidden"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-gray-400 dark:hover:bg-stone-700 dark:hover:text-gray-100"
             aria-label="Close settings"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
             </svg>
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4 scrollbar-hide">
 
           {/* ─── Read ─── */}
           <section>
@@ -659,12 +657,12 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-gray-200 dark:border-stone-700">
+        <div className="shrink-0 border-t border-gray-200 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-3 dark:border-stone-700">
           <p className="text-xs text-gray-400 dark:text-gray-500 text-center">
             Settings are saved automatically
           </p>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
