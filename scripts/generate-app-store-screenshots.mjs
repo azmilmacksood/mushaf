@@ -140,7 +140,6 @@ const layouts = [
     file: '01-beautiful-mushaf.png',
     headingLines: ['Authentic Madinah', 'Mushaf'],
     pill: 'Beautiful. Focused. Free.',
-    verticalShift: 0.045,
     style: 'tilted',
     sources: ['reader'],
   },
@@ -188,10 +187,9 @@ function escapeXml(value) {
     .replaceAll('>', '&gt;');
 }
 
-function backgroundSvg(device, layout) {
+function backgroundSvg(device, layout, contentOffset) {
   const { width, height } = device.output;
   const isPhone = device.form === 'phone';
-  const contentOffset = height * (layout.verticalShift ?? 0);
   const headingSize = isPhone ? 84 : 112;
   const pillSize = isPhone ? 64 : 82;
   const pillWidth = Math.min(width * 0.82, layout.pill.length * pillSize * 0.58 + 90);
@@ -320,19 +318,47 @@ async function buildLayers(device, layout, rawPaths) {
     ...spec,
     width: Math.round(spec.width * widthScale),
     left: Math.round(spec.left * widthScale),
-    top: Math.round(spec.top * heightScale + device.output.height * (layout.verticalShift ?? 0)),
+    top: Math.round(spec.top * heightScale),
   }));
 
-  const layers = [];
+  const renderedDevices = [];
   for (let index = 0; index < specs.length; index++) {
     const spec = specs[index];
     const source = rawPaths.get(layout.sources[Math.min(index, layout.sources.length - 1)]);
     const framed = await makeDevice(source, device, spec.width, spec.angle);
     const withShadow = await deviceWithShadow(framed);
-    layers.push({ input: withShadow.shadow, left: spec.left + 18, top: spec.top + 28 });
-    layers.push({ input: withShadow.image, left: spec.left, top: spec.top });
+    renderedDevices.push({ spec, framed, withShadow });
   }
-  return layers;
+
+  const textTop = isPhone ? 70 : 42;
+  const textBottom = isPhone ? 360 : 396;
+  const contentBottom = Math.max(
+    textBottom,
+    ...renderedDevices.map(({ spec, framed }) => spec.top + 28 + framed.height),
+  );
+  const contentOffset = Math.round(
+    (device.output.height - (contentBottom - textTop)) / 2 - textTop,
+  );
+  const topMargin = textTop + contentOffset;
+  const bottomMargin = device.output.height - (contentBottom + contentOffset);
+  if (Math.abs(topMargin - bottomMargin) > 1) {
+    throw new Error(`${device.name}/${layout.file} is not vertically centered`);
+  }
+
+  const layers = [];
+  for (const { spec, withShadow } of renderedDevices) {
+    layers.push({
+      input: withShadow.shadow,
+      left: spec.left + 18,
+      top: spec.top + 28 + contentOffset,
+    });
+    layers.push({
+      input: withShadow.image,
+      left: spec.left,
+      top: spec.top + contentOffset,
+    });
+  }
+  return { layers, contentOffset, topMargin, bottomMargin };
 }
 
 async function capture(browser, device, scene) {
@@ -415,12 +441,14 @@ try {
     }
     for (const layout of selectedLayouts) {
       const outputPath = path.join(outputRoot, device.name, layout.file);
-      const layers = await buildLayers(device, layout, rawPaths);
-      await sharp(backgroundSvg(device, layout))
+      const { layers, contentOffset, topMargin, bottomMargin } = await buildLayers(device, layout, rawPaths);
+      await sharp(backgroundSvg(device, layout, contentOffset))
         .composite(layers)
         .png({ compressionLevel: 9 })
         .toFile(outputPath);
-      console.log(`Created ${path.relative(root, outputPath)}`);
+      console.log(
+        `Created ${path.relative(root, outputPath)} (centered: ${topMargin}px top, ${bottomMargin}px bottom)`,
+      );
     }
   }
 } finally {
