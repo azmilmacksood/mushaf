@@ -11,6 +11,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const previewRoot = path.join(root, 'app-store', 'previews');
 const rawRoot = path.join(previewRoot, '.raw');
 const serverPort = 4175;
+const aiQuestion = 'What do scholars say in tafsir about this verse?';
+const aiAnswer = "**Classical tafsir:** Ayat al-Kursi declares Allah's absolute oneness and authority. Ibn Kathir emphasizes that Allah is eternally living, sustains all creation, never sleeps, knows all things, and is never burdened by preserving the heavens and earth.";
 const devices = [
   {
     name: 'iphone',
@@ -31,62 +33,6 @@ const selectedDevices = requestedDevice
   : devices;
 if (selectedDevices.length === 0) {
   throw new Error(`Unknown preview device: ${requestedDevice}`);
-}
-
-async function showCaption(page, message, duration = 2400) {
-  await page.evaluate(({ message }) => {
-    document.getElementById('app-preview-caption')?.remove();
-    const isTablet = window.innerWidth >= 700;
-
-    const caption = document.createElement('div');
-    caption.id = 'app-preview-caption';
-    Object.assign(caption.style, {
-      position: 'fixed',
-      left: '50%',
-      width: 'calc(100% - 36px)',
-      maxWidth: isTablet ? '600px' : '400px',
-      top: isTablet ? '34px' : '28px',
-      zIndex: '9999',
-      padding: isTablet ? '21px 30px' : '18px 22px',
-      border: '1px solid rgba(255,255,255,.2)',
-      borderRadius: '20px',
-      color: '#ffffff',
-      background: 'linear-gradient(135deg, #059669, #047857)',
-      boxShadow: '0 14px 34px rgba(6,78,59,.28), inset 0 1px 0 rgba(255,255,255,.2)',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      textAlign: 'center',
-      opacity: '0',
-      transform: 'translate(-50%, -9px) scale(.985)',
-      transition: 'opacity 320ms ease, transform 320ms cubic-bezier(.2,.8,.2,1)',
-      pointerEvents: 'none',
-    });
-
-    const heading = document.createElement('div');
-    heading.textContent = message;
-    Object.assign(heading.style, {
-      fontSize: isTablet ? '30px' : '24px',
-      lineHeight: '1.16',
-      fontWeight: '780',
-      letterSpacing: '-0.025em',
-      textWrap: 'balance',
-    });
-    caption.appendChild(heading);
-
-    document.body.appendChild(caption);
-    requestAnimationFrame(() => {
-      caption.style.opacity = '1';
-      caption.style.transform = 'translate(-50%, 0) scale(1)';
-    });
-  }, { message });
-
-  await page.waitForTimeout(duration);
-  await page.evaluate(() => {
-    const caption = document.getElementById('app-preview-caption');
-    if (!caption) return;
-    caption.style.opacity = '0';
-    caption.style.transform = 'translate(-50%, -6px) scale(.99)';
-  });
-  await page.waitForTimeout(380);
 }
 
 async function showBrandCard(page, title, duration = 2400) {
@@ -187,7 +133,7 @@ async function recordPreview(browser, device) {
   });
 
   const page = await context.newPage();
-  await page.addInitScript(() => {
+  await page.addInitScript(({ aiQuestion, aiAnswer }) => {
     localStorage.clear();
     localStorage.setItem('quranAppSettings', JSON.stringify({
       theme: 'light',
@@ -211,40 +157,58 @@ async function recordPreview(browser, device) {
       'quran-selected-resources',
       JSON.stringify(['translation:20', 'translation:85', 'tafsir:169', 'tafsir:14']),
     );
-  });
+    localStorage.setItem('quran-ai-font-scale', '1.3');
+
+    const cacheInput = `${aiQuestion.toLowerCase().trim()}|2:255|scholar`;
+    let hash = 0;
+    for (let index = 0; index < cacheInput.length; index++) {
+      hash = ((hash << 5) - hash) + cacheInput.charCodeAt(index);
+      hash |= 0;
+    }
+    localStorage.setItem(`ai_cache_${Math.abs(hash).toString(36)}`, JSON.stringify({
+      answer: aiAnswer,
+      actualTier: 'scholar',
+      timestamp: Date.now(),
+    }));
+  }, { aiQuestion, aiAnswer });
 
   await page.goto(`http://127.0.0.1:${serverPort}/18/1`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1200);
   const trimStartSeconds = Math.max(0, (Date.now() - recordingStartedAt) / 1000 - 0.2);
 
-  await showBrandCard(page, 'The Quran, beautifully focused.', 2600);
-  await page.waitForTimeout(800);
+  await showBrandCard(page, 'Mushaf Al-Qari', 2600);
+  await page.waitForTimeout(1200);
 
   await page.getByRole('button', { name: /Open Surah selection/ }).click();
-  await page.waitForTimeout(500);
-  await showCaption(page, 'Find any Surah or verse', 1700);
-  await page.getByPlaceholder('Search Quran…').pressSequentially('Maryam', { delay: 90 });
-  await page.waitForTimeout(1000);
-  await page.getByRole('button', { name: /19\. Maryam/ }).first().click();
   await page.waitForTimeout(900);
-
-  await showCaption(page, 'Move through the Quran naturally', 2000);
+  await page.getByPlaceholder('Search Quran…').pressSequentially('Maryam', { delay: 90 });
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: /19\. Maryam/ }).first().click();
+  await page.waitForTimeout(2000);
 
   await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
     .evaluate((button) => button.click());
-  await page.waitForTimeout(700);
-  await showCaption(page, 'Translations and trusted tafsir', 2200);
-
+  await page.waitForTimeout(1300);
   await page.getByRole('button', { name: /Ibn Kathir \(Abridged\), تفسير ابن كثير/ }).click();
+  await page.waitForTimeout(2200);
+
+  await page.goto(`http://127.0.0.1:${serverPort}/2/255`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1800);
+  await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
+    .evaluate((button) => button.click());
   await page.waitForTimeout(700);
-  await showCaption(page, 'Choose the resources you trust', 2000);
-
   await page.getByRole('button', { name: /AI/ }).click();
-  await page.waitForTimeout(600);
-  await showCaption(page, 'Ask with Quranic context', 2400);
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: aiQuestion }).click();
+  await page.waitForFunction(
+    (answerEnding) => document.querySelector('.ai-response')?.textContent?.includes(answerEnding),
+    'preserving the heavens and earth.',
+  );
+  await page.waitForTimeout(4200);
 
-  await showBrandCard(page, 'Read. Listen. Reflect.', 2200);
+  await showBrandCard(page, 'Mushaf Al-Qari', 2600);
   const video = page.video();
   await context.close();
   if (!video) throw new Error('Playwright did not create an app preview recording.');
