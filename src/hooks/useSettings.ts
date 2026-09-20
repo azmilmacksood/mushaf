@@ -28,6 +28,7 @@ export interface AppSettings {
 }
 
 const STORAGE_KEY = 'quranAppSettings';
+const NAVIGATION_HIGHLIGHT_DEFAULT_MIGRATION_KEY = 'quranAppAlwaysHighlightDefaultV1';
 
 const DEFAULT_SETTINGS: AppSettings = {
   reciterId: 6,        // Sheikh Mahmoud Khalil al-Husary
@@ -43,7 +44,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showDiagnostics: false,
   showWordTooltip: true,
   showAccuracyColors: false,
-  alwaysHighlightNavigationLabels: false,
+  alwaysHighlightNavigationLabels: true,
   verseRepeat: 1,
   versePause: 'none',
   theme: 'system',
@@ -114,6 +115,8 @@ function loadSettings(): AppSettings {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
+      const shouldApplyNavigationHighlightDefault =
+        localStorage.getItem(NAVIGATION_HIGHLIGHT_DEFAULT_MIGRATION_KEY) !== '1';
       const theme: ThemeMode = parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
         ? parsed.theme
         : 'system';
@@ -122,12 +125,28 @@ function loadSettings(): AppSettings {
         : parsed.aiTier === 'scholar' || parsed.aiTier === 'research'
           ? 'classic'
           : DEFAULT_SETTINGS.aiTier;
-      const settings = { ...DEFAULT_SETTINGS, ...parsed, theme, aiTier };
-      if (parsed.theme !== theme || parsed.aiTier !== aiTier) {
+      const settings = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        theme,
+        aiTier,
+        alwaysHighlightNavigationLabels: shouldApplyNavigationHighlightDefault
+          ? true
+          : parsed.alwaysHighlightNavigationLabels ?? DEFAULT_SETTINGS.alwaysHighlightNavigationLabels,
+      };
+      if (
+        parsed.theme !== theme ||
+        parsed.aiTier !== aiTier ||
+        shouldApplyNavigationHighlightDefault
+      ) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      }
+      if (shouldApplyNavigationHighlightDefault) {
+        localStorage.setItem(NAVIGATION_HIGHLIGHT_DEFAULT_MIGRATION_KEY, '1');
       }
       return settings;
     }
+    localStorage.setItem(NAVIGATION_HIGHLIGHT_DEFAULT_MIGRATION_KEY, '1');
   } catch { /* ignore */ }
   return DEFAULT_SETTINGS;
 }

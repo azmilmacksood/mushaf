@@ -19,6 +19,7 @@ import './index.css';
 
 /** Shared auto-hide timeout for verse glow and UI labels/FAB (ms) */
 const UI_AUTO_HIDE_MS = 5000;
+const LAYOUT_WELCOME_MIGRATION_KEY = 'quran-layout-welcome-v2-complete';
 
 /** Debug overlay for Android speech recognition - shows logs on screen */
 function ReciteDebugOverlay({ logs, active, show }: { logs: string[]; active: boolean; show: boolean }) {
@@ -78,6 +79,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try {
+      if (localStorage.getItem(LAYOUT_WELCOME_MIGRATION_KEY) !== '1') return true;
       if (localStorage.getItem('quran-onboarding-complete') === '1') return false;
       const returningUser = localStorage.getItem('quranAppSettings') || localStorage.getItem('lastReadPage');
       if (returningUser) {
@@ -736,7 +738,10 @@ function App() {
         <FirstRunOnboarding
           onChooseView={(viewMode) => updateSettings({ viewMode })}
           onComplete={() => {
-            try { localStorage.setItem('quran-onboarding-complete', '1'); } catch { /* ignore */ }
+            try {
+              localStorage.setItem('quran-onboarding-complete', '1');
+              localStorage.setItem(LAYOUT_WELCOME_MIGRATION_KEY, '1');
+            } catch { /* ignore */ }
             setShowOnboarding(false);
           }}
         />

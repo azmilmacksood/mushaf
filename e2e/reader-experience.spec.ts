@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function seedReturningUser(page: Page, settings: Record<string, unknown> = {}) {
   await page.addInitScript(({ storedSettings }) => {
     localStorage.setItem('quran-onboarding-complete', '1');
+    localStorage.setItem('quran-layout-welcome-v2-complete', '1');
     if (localStorage.getItem('quranAppSettings') === null) {
       localStorage.setItem('quranAppSettings', JSON.stringify(storedSettings));
     }
@@ -37,7 +38,31 @@ test.describe('unified reader experience', () => {
 
     await expect(page.locator('[data-first-run-onboarding]')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('quran-onboarding-complete'))).toBe('1');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('quran-layout-welcome-v2-complete'))).toBe('1');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}').viewMode)).toBe('flowing');
+    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+  });
+
+  test('shows the layout welcome once after updating an existing installation', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('quran-onboarding-complete', '1');
+      localStorage.setItem('quranAppSettings', JSON.stringify({ viewMode: 'flowing' }));
+    });
+
+    await page.goto('/');
+    await expect(page.getByText('Choose how you would like to read')).toBeVisible();
+    await page.getByRole('button', { name: /Mushaf view/ }).click();
+
+    await expect(page.locator('[data-first-run-onboarding]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(
+      () => localStorage.getItem('quran-layout-welcome-v2-complete'),
+    )).toBe('1');
+    await expect.poll(() => page.evaluate(
+      () => JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}').viewMode,
+    )).toBe('mushaf');
+
+    await page.reload();
+    await expect(page.locator('[data-first-run-onboarding]')).toHaveCount(0);
   });
 
   test('opens one menu focused from Surah, Juz, and Study entry points', async ({ page }) => {
@@ -118,11 +143,18 @@ test.describe('unified reader experience', () => {
     expect(settingsCloseBox).toEqual(readerCloseBox);
   });
 
-  test('can keep Surah and Juz labels permanently highlighted', async ({ page }) => {
-    await seedReturningUser(page);
+  test('defaults Surah and Juz highlights on after update and preserves later opt-out', async ({ page }) => {
+    await seedReturningUser(page, { alwaysHighlightNavigationLabels: false });
     await waitForMushaf(page);
 
-    await expect(page.locator('[data-navigation-label-highlighted="false"]')).toHaveCount(2);
+    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+    await expect.poll(() => page.evaluate(
+      () => JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}').alwaysHighlightNavigationLabels,
+    )).toBe(true);
+    await expect.poll(() => page.evaluate(
+      () => localStorage.getItem('quranAppAlwaysHighlightDefaultV1'),
+    )).toBe('1');
+
     await page.locator('[data-corner-btn]').first().click();
     await page.getByRole('button', { name: 'Open settings' }).click();
 
@@ -133,15 +165,19 @@ test.describe('unified reader experience', () => {
 
     await page.getByRole('switch', { name: 'Always highlight Surah and Juz' }).click();
     await page.getByRole('button', { name: 'Close settings' }).click();
-    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+    await expect(page.locator('[data-navigation-label-highlighted="false"]')).toHaveCount(2);
 
     await page.reload();
     await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
-    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+    await expect(page.locator('[data-navigation-label-highlighted="false"]')).toHaveCount(2);
 
     await page.evaluate(() => {
       const settings = JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}');
-      localStorage.setItem('quranAppSettings', JSON.stringify({ ...settings, viewMode: 'flowing' }));
+      localStorage.setItem('quranAppSettings', JSON.stringify({
+        ...settings,
+        alwaysHighlightNavigationLabels: true,
+        viewMode: 'flowing',
+      }));
     });
     await page.reload();
     await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);

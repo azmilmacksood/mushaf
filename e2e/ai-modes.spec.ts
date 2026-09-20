@@ -5,6 +5,7 @@ const aiQuestion = 'What do scholars say in tafsir about this verse?';
 async function waitForMushaf(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('quran-onboarding-complete', '1');
+    localStorage.setItem('quran-layout-welcome-v2-complete', '1');
   });
   await page.goto('/2/255');
   await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
