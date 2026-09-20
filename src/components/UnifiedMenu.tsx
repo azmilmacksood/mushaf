@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import type { SidebarProps } from './Sidebar';
 import { RightPanel } from './RightPanel';
 import type { RightPanelProps } from './RightPanel';
+import { DrawerCloseButton } from './DrawerCloseButton';
 
 export type UnifiedMenuTab = 'surah' | 'juz' | 'translation' | 'bookmarks' | 'ai';
 
@@ -67,16 +68,7 @@ export function UnifiedMenu({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19.4 15a1.7 1.7 0 00.34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 .6 1.7 1.7 0 00-.4 1.1V21h-4v-.1A1.7 1.7 0 008.6 19.4a1.7 1.7 0 00-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-.6-1 1.7 1.7 0 00-1.1-.4H3v-4h.1A1.7 1.7 0 004.6 8.6a1.7 1.7 0 00-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-.6 1.7 1.7 0 00.4-1.1V3h4v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0019.4 9c.15.4.36.74.6 1 .3.3.7.5 1.1.5h.1v4h-.1a1.7 1.7 0 00-1.7.5z" />
               </svg>
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-gray-500 hover:bg-gray-200/70 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-stone-700 dark:hover:text-gray-100"
-              aria-label="Close reader menu"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-              </svg>
-            </button>
+            <DrawerCloseButton label="Close reader menu" onClick={onClose} />
           </div>
         </div>
 

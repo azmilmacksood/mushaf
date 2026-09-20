@@ -100,6 +100,7 @@ test.describe('unified reader experience', () => {
     await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
 
     await page.locator('[data-corner-btn]').first().click();
+    const readerCloseBox = await page.getByRole('button', { name: 'Close reader menu' }).last().boundingBox();
     await page.getByRole('button', { name: 'Open settings' }).click();
 
     const drawer = page.locator('[data-settings-drawer]');
@@ -109,7 +110,10 @@ test.describe('unified reader experience', () => {
     expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(768);
     expect(Math.round(box?.width ?? 0)).toBe(620);
     expect(Math.round(box?.height ?? 0)).toBe(1024);
-    await expect(page.getByRole('button', { name: 'Close settings' })).toHaveCount(1);
+    const settingsClose = page.getByRole('button', { name: 'Close settings' });
+    await expect(settingsClose).toHaveCount(1);
+    const settingsCloseBox = await settingsClose.boundingBox();
+    expect(settingsCloseBox).toEqual(readerCloseBox);
   });
 
   test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {

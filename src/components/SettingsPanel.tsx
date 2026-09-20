@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
 import type { AppSettings, AiMode, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
+import { DrawerCloseButton } from './DrawerCloseButton';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -245,16 +246,9 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top,0px))] dark:border-stone-700">
           <h2 id="settings-title" className="text-lg font-bold text-emerald-700 dark:text-emerald-300">Settings</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-gray-400 dark:hover:bg-stone-700 dark:hover:text-gray-100"
-            aria-label="Close settings"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-1">
+            <DrawerCloseButton label="Close settings" onClick={onClose} />
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4 scrollbar-hide">
