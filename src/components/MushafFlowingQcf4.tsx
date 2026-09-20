@@ -137,6 +137,7 @@ interface MushafFlowingQcf4Props {
   reciting?: boolean;
   reciteConnecting?: boolean;
   reciteEnabled?: boolean;
+  alwaysHighlightNavigationLabels?: boolean;
 }
 
 export function MushafFlowingQcf4({
@@ -165,6 +166,7 @@ export function MushafFlowingQcf4({
   reciting = false,
   reciteConnecting = false,
   reciteEnabled = false,
+  alwaysHighlightNavigationLabels = false,
 }: MushafFlowingQcf4Props) {
   const [pages, setPages] = useState<Qcf4Page[]>([]);
 
@@ -189,6 +191,7 @@ export function MushafFlowingQcf4({
   });
   const [displaySurahName, setDisplaySurahName] = useState(activeSurahName ?? '');
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationLabelsActive = alwaysHighlightNavigationLabels || labelsActive;
   const containerRef = useRef<HTMLDivElement>(null);
   const currentVisiblePage = useRef(initialPage);
   const pinchStartDist = useRef<number | null>(null);
@@ -605,13 +608,16 @@ export function MushafFlowingQcf4({
           <span
             className={[
               'flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
-              labelsActive
-                ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+              navigationLabelsActive
+                ? alwaysHighlightNavigationLabels
+                  ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+                  : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                 : 'bg-transparent text-gray-500 dark:text-gray-400',
             ].join(' ')}
+            data-navigation-label-highlighted={navigationLabelsActive}
           >
             <span>{displaySurahName}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${navigationLabelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </span>
@@ -630,13 +636,16 @@ export function MushafFlowingQcf4({
           <span
             className={[
               'flex flex-row-reverse items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
-              labelsActive
-                ? 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+              navigationLabelsActive
+                ? alwaysHighlightNavigationLabels
+                  ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
+                  : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                 : 'bg-transparent text-gray-500 dark:text-gray-400',
             ].join(' ')}
+            data-navigation-label-highlighted={navigationLabelsActive}
           >
             <span>Juz {juzNumber}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${navigationLabelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </span>

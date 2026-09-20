@@ -21,6 +21,7 @@ export interface AppSettings {
   showDiagnostics: boolean;
   showWordTooltip: boolean;
   showAccuracyColors: boolean;
+  alwaysHighlightNavigationLabels: boolean;
   verseRepeat: number;
   versePause: VersePause;
   theme: ThemeMode;
@@ -42,6 +43,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showDiagnostics: false,
   showWordTooltip: true,
   showAccuracyColors: false,
+  alwaysHighlightNavigationLabels: false,
   verseRepeat: 1,
   versePause: 'none',
   theme: 'system',

@@ -254,7 +254,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4 scrollbar-hide">
 
           {/* ─── Read ─── */}
-          <section>
+          <section data-settings-section="read">
             <label className="block text-sm font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-3">
               Read
             </label>
@@ -320,6 +320,39 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                 <p className="text-xs leading-relaxed text-gray-400 dark:text-gray-500 mt-1.5">
                   System follows your device. Light and Dark override the device appearance.
                 </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-4" data-setting="always-highlight-navigation-labels">
+                <div>
+                  <label className="block text-base font-medium text-gray-700 dark:text-gray-300">
+                    Always highlight Surah &amp; Juz
+                  </label>
+                  <p className="mt-1 text-xs leading-relaxed text-gray-400 dark:text-gray-500">
+                    Keep both navigation labels glowing instead of fading after interaction.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.alwaysHighlightNavigationLabels}
+                  aria-label="Always highlight Surah and Juz"
+                  onClick={() => onUpdate({ alwaysHighlightNavigationLabels: !settings.alwaysHighlightNavigationLabels })}
+                  className="inline-flex h-11 w-[52px] shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-gray-100 dark:hover:bg-stone-800"
+                >
+                  <span
+                    className={[
+                      'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
+                      settings.alwaysHighlightNavigationLabels ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-stone-600',
+                    ].join(' ')}
+                  >
+                    <span
+                      className={[
+                        'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                        settings.alwaysHighlightNavigationLabels ? 'translate-x-6' : 'translate-x-1',
+                      ].join(' ')}
+                    />
+                  </span>
+                </button>
               </div>
             </div>
           </section>

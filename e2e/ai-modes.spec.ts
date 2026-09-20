@@ -82,7 +82,9 @@ test.describe('AI modes', () => {
       () => (window as typeof window & { sharedData?: ShareData }).sharedData,
     );
     expect(sharedData?.title).toBe('Mushaf Al-Qari');
-    expect(sharedData?.url).toBe('https://quran.alqari.no');
+    expect(sharedData?.url).toBeUndefined();
+    expect(sharedData?.text).toContain('A classical tafsir response.');
     expect(sharedData?.text).toContain('Shared via Mushaf Al-Qari');
+    expect(sharedData?.text).toContain('https://quran.alqari.no');
   });
 });

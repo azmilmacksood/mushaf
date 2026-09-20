@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 async function seedReturningUser(page: Page, settings: Record<string, unknown> = {}) {
   await page.addInitScript(({ storedSettings }) => {
     localStorage.setItem('quran-onboarding-complete', '1');
-    localStorage.setItem('quranAppSettings', JSON.stringify(storedSettings));
+    if (localStorage.getItem('quranAppSettings') === null) {
+      localStorage.setItem('quranAppSettings', JSON.stringify(storedSettings));
+    }
   }, { storedSettings: settings });
 }
 
@@ -114,6 +116,35 @@ test.describe('unified reader experience', () => {
     await expect(settingsClose).toHaveCount(1);
     const settingsCloseBox = await settingsClose.boundingBox();
     expect(settingsCloseBox).toEqual(readerCloseBox);
+  });
+
+  test('can keep Surah and Juz labels permanently highlighted', async ({ page }) => {
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+
+    await expect(page.locator('[data-navigation-label-highlighted="false"]')).toHaveCount(2);
+    await page.locator('[data-corner-btn]').first().click();
+    await page.getByRole('button', { name: 'Open settings' }).click();
+
+    const readSettings = page.locator('[data-settings-section="read"]');
+    const highlightSetting = readSettings.locator('[data-setting="always-highlight-navigation-labels"]');
+    await expect(highlightSetting).toBeVisible();
+    await expect(readSettings.locator(':scope > div > div:last-child')).toHaveAttribute('data-setting', 'always-highlight-navigation-labels');
+
+    await page.getByRole('switch', { name: 'Always highlight Surah and Juz' }).click();
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+
+    await page.reload();
+    await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
+    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
+
+    await page.evaluate(() => {
+      const settings = JSON.parse(localStorage.getItem('quranAppSettings') ?? '{}');
+      localStorage.setItem('quranAppSettings', JSON.stringify({ ...settings, viewMode: 'flowing' }));
+    });
+    await page.reload();
+    await expect(page.locator('[data-navigation-label-highlighted="true"]')).toHaveCount(2);
   });
 
   test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {

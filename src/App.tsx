@@ -557,6 +557,7 @@ function App() {
             reciting={wordByWord.active}
             reciteConnecting={wordByWord.connecting}
             reciteEnabled={settings.experimentalFeaturesEnabled}
+            alwaysHighlightNavigationLabels={settings.alwaysHighlightNavigationLabels}
             onPageChange={handleSelectPage}
             onVerseSelect={selectVerse}
             onVerseLongPress={handleVerseLongPress}
@@ -623,6 +624,7 @@ function App() {
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
               reciteEnabled={settings.experimentalFeaturesEnabled}
+              alwaysHighlightNavigationLabels={settings.alwaysHighlightNavigationLabels}
             />
           ) : (
             <MushafViewer
@@ -642,6 +644,7 @@ function App() {
               reciting={wordByWord.active}
               reciteConnecting={wordByWord.connecting}
               reciteEnabled={settings.experimentalFeaturesEnabled}
+              alwaysHighlightNavigationLabels={settings.alwaysHighlightNavigationLabels}
               onPageChange={handleSelectPage}
               onVerseSelect={selectVerse}
               onVerseLongPress={handleVerseLongPress}

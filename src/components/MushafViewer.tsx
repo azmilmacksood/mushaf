@@ -29,6 +29,7 @@ interface MushafViewerProps {
   /** Recitation is connecting (not yet ready) */
   reciteConnecting?: boolean;
   reciteEnabled?: boolean;
+  alwaysHighlightNavigationLabels?: boolean;
   onPageChange: (page: number) => void;
   onVerseSelect: (verseKey: string) => void;
   onVerseLongPress?: (verseKey: string) => void;
@@ -58,6 +59,7 @@ export function MushafViewer({
   reciting = false,
   reciteConnecting = false,
   reciteEnabled = false,
+  alwaysHighlightNavigationLabels = false,
   onPageChange,
   onVerseSelect,
   onVerseLongPress,
@@ -79,6 +81,7 @@ export function MushafViewer({
   const [labelsActive, setLabelsActive] = useState(false);
   const isDesktop = useRef(window.matchMedia('(min-width: 1024px)').matches);
   const labelsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigationLabelsActive = alwaysHighlightNavigationLabels || labelsActive;
 
   const [pageTransition, setPageTransition] = useState<'none' | 'slide-left' | 'slide-right'>('none');
 
@@ -404,15 +407,16 @@ export function MushafViewer({
           <span
             className={[
               'flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
-              labelsActive
-                ? verseGlowActive
+              navigationLabelsActive
+                ? alwaysHighlightNavigationLabels || verseGlowActive
                   ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                   : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                 : 'bg-transparent text-gray-500 dark:text-gray-400',
             ].join(' ')}
+            data-navigation-label-highlighted={navigationLabelsActive}
           >
             <span>{activeSurahName ?? ''}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${navigationLabelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </span>
@@ -434,15 +438,16 @@ export function MushafViewer({
           <span
             className={[
               'flex flex-row-reverse items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-500 ease-in-out group-active:scale-95',
-              labelsActive
-                ? verseGlowActive
+              navigationLabelsActive
+                ? alwaysHighlightNavigationLabels || verseGlowActive
                   ? 'bg-emerald-500/30 dark:bg-emerald-500/35 backdrop-blur-sm text-emerald-600 dark:text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.4)] group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                   : 'bg-emerald-500/25 dark:bg-emerald-500/30 backdrop-blur-sm text-emerald-700 dark:text-emerald-300 group-hover:bg-emerald-500/35 dark:group-hover:bg-emerald-500/40'
                 : 'bg-transparent text-gray-500 dark:text-gray-400',
             ].join(' ')}
+            data-navigation-label-highlighted={navigationLabelsActive}
           >
             <span>Juz {juzNumber}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${labelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg xmlns="http://www.w3.org/2000/svg" className={`w-3 h-3 transition-opacity duration-500 ease-in-out ${navigationLabelsActive ? 'opacity-60' : 'opacity-0'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </span>

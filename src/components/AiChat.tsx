@@ -462,8 +462,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
                   onClick={() => {
                     navigator.share({
                       title: 'Mushaf Al-Qari',
-                      text: mdToPlainText(msg.content) + SHARE_ATTRIBUTION,
-                      url: APP_URL,
+                      text: mdToPlainText(msg.content) + SHARE_FOOTER,
                     }).catch(() => {});
                   }}
                   className="min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
