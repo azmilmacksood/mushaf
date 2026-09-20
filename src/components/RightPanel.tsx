@@ -4,6 +4,7 @@ import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/qu
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
 import type { AiMode } from '../hooks/useSettings';
+import { withShareAttribution } from '../utils/share';
 import { AiChat } from './AiChat';
 
 export type StudyTab = 'verses' | 'bookmarks' | 'ai';
@@ -1033,23 +1034,25 @@ function UnifiedVerseList({
                 </button>
                 <button
                   onClick={async () => {
-                    const url = `https://quran.alqari.no/${v.verseKey.replace(':', '/')}`;
-                    const text = `${v.textUthmani}\n\n${v.translation ? stripHtml(v.translation) : ''}\n\n— Quran ${v.verseKey}\n\nShared via Mushaf Al-Qari`;
-                    const clipboardText = `${text}\n${url}`.trim();
+                    const translation = v.translation ? stripHtml(v.translation) : '';
+                    const text = withShareAttribution([
+                      v.textUthmani,
+                      translation,
+                      `— Quran ${v.verseKey}`,
+                    ].filter(Boolean).join('\n\n'));
                     try {
                       if (navigator.share) {
                         await navigator.share({
                           title: `Mushaf Al-Qari — Quran ${v.verseKey}`,
-                          text: text.trim(),
-                          url,
+                          text,
                         });
                       } else {
-                        await navigator.clipboard.writeText(clipboardText);
+                        await navigator.clipboard.writeText(text);
                         alert('Verse copied to clipboard!');
                       }
                     } catch {
                       const ta = document.createElement('textarea');
-                      ta.value = clipboardText;
+                      ta.value = text;
                       ta.style.position = 'fixed';
                       ta.style.opacity = '0';
                       document.body.appendChild(ta);

@@ -194,6 +194,32 @@ test.describe('unified reader experience', () => {
     await expect(page.getByRole('button', { name: 'Remove verse bookmark' })).toBeVisible();
   });
 
+  test('shares Study verses with Arabic, translation, and attribution instead of a URL', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data: ShareData) => {
+          (window as typeof window & { sharedData?: ShareData }).sharedData = data;
+        },
+      });
+    });
+    await seedReturningUser(page);
+    await waitForMushaf(page);
+    await openStudy(page);
+
+    await page.getByRole('button', { name: 'Share verse 2:255' }).click();
+    const sharedData = await page.evaluate(
+      () => (window as typeof window & { sharedData?: ShareData }).sharedData,
+    );
+
+    expect(sharedData?.url).toBeUndefined();
+    expect(sharedData?.text).toContain('ٱللَّهُ');
+    expect(sharedData?.text).toContain('there is no deity except Him');
+    expect(sharedData?.text).toContain('Quran 2:255');
+    expect(sharedData?.text).toContain('Shared via Mushaf Al-Qari');
+    expect(sharedData?.text).not.toContain('https://');
+  });
+
   test('shows recitation only when experimental features are enabled', async ({ page }) => {
     await seedReturningUser(page);
     await waitForMushaf(page);

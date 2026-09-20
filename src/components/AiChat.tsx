@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react'
 import { AI_TIER_INFO } from '../hooks/useSettings';
 import type { AiMode } from '../hooks/useSettings';
 import { getCachedResponse, setCachedResponse } from '../utils/aiCache';
+import { withShareAttribution } from '../utils/share';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorHttp } from '@capacitor/core';
 
@@ -16,9 +17,6 @@ const mdComponents = {
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
-const APP_URL = 'https://quran.alqari.no';
-const SHARE_ATTRIBUTION = '\n\n— Shared via Mushaf Al-Qari';
-const SHARE_FOOTER = `${SHARE_ATTRIBUTION}\n${APP_URL}`;
 const DAILY_LIMIT_MESSAGE = 'Your daily AI request limit has been reached. Please try again tomorrow.';
 const DAILY_LIMIT_STORAGE_PREFIX = 'quran-ai-daily-limit';
 
@@ -451,27 +449,26 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           {msg.role === 'assistant' && (
             <div className="flex gap-1 mt-2 border-t border-gray-200/50 dark:border-stone-600/50 pt-1.5">
               <button
-                onClick={() => { navigator.clipboard.writeText(mdToPlainText(msg.content) + SHARE_FOOTER); }}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
-                title="Copy"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.379a3 3 0 00-.879-2.121L10.5 5.379A3 3 0 008.379 4.5H7v-1z" /><path d="M4.5 6A1.5 1.5 0 003 7.5v9A1.5 1.5 0 004.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L9.44 6.439A1.5 1.5 0 008.378 6H4.5z" /></svg>
-              </button>
-              {typeof navigator.share === 'function' && (
-                <button
-                  onClick={() => {
-                    navigator.share({
+                onClick={async () => {
+                  const text = withShareAttribution(mdToPlainText(msg.content));
+                  try {
+                    if (typeof navigator.share === 'function') {
+                      await navigator.share({
                       title: 'Mushaf Al-Qari',
-                      text: mdToPlainText(msg.content) + SHARE_FOOTER,
-                    }).catch(() => {});
-                  }}
-                  className="min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
-                  title="Share"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" /></svg>
-                  <span className="text-sm font-semibold">Share</span>
-                </button>
-              )}
+                       text,
+                      });
+                    } else {
+                      await navigator.clipboard.writeText(text);
+                    }
+                  } catch { /* user cancelled sharing */ }
+                }}
+                className="min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                title="Share"
+                aria-label="Share AI response"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" /></svg>
+                <span className="text-sm font-semibold">Share</span>
+              </button>
             </div>
           )}
           </div>

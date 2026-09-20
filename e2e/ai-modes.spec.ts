@@ -77,7 +77,9 @@ test.describe('AI modes', () => {
     await openStudyPanel(page);
     await page.getByRole('button', { name: 'AI', exact: true }).click();
     await page.getByRole('button', { name: aiQuestion }).click();
-    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByTitle('Copy')).toHaveCount(0);
+    await expect(page.locator('.ai-response')).not.toContainText('https://quran.alqari.no');
+    await page.getByRole('button', { name: 'Share AI response' }).click();
 
     const sharedData = await page.evaluate(
       () => (window as typeof window & { sharedData?: ShareData }).sharedData,
@@ -86,6 +88,6 @@ test.describe('AI modes', () => {
     expect(sharedData?.url).toBeUndefined();
     expect(sharedData?.text).toContain('A classical tafsir response.');
     expect(sharedData?.text).toContain('Shared via Mushaf Al-Qari');
-    expect(sharedData?.text).toContain('https://quran.alqari.no');
+    expect(sharedData?.text).not.toContain('https://');
   });
 });
