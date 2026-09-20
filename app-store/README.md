@@ -34,6 +34,8 @@ app-store/
 - Regenerate both with `npm run preview:app-store`
 - Regenerate one with `npm run preview:app-store -- --device=iphone` or `--device=ipad`
 - **App icon** — the الْقُرْآن wordmark on emerald
+- **Google Play feature graphic** — 1024×500 branded Mushaf composition
+- Regenerate with `npm run feature-graphic:google-play`
 - **Privacy policy** — deployed at `https://quran.alqari.no/privacy.html`
 - **Contact** — info@alqari.no
 

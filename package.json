@@ -17,7 +17,8 @@
     "android:open": "npx cap open android",
     "prescreenshots:app-store": "node scripts/copy-qcf4.js",
     "screenshots:app-store": "node scripts/generate-app-store-screenshots.mjs",
-    "preview:app-store": "node scripts/generate-app-store-preview.mjs"
+    "preview:app-store": "node scripts/generate-app-store-preview.mjs",
+    "feature-graphic:google-play": "node scripts/generate-play-store-feature-graphic.mjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^7.0.1",
