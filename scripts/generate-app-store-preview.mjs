@@ -52,8 +52,8 @@ async function showBrandCard(page, title, duration = 2400, persist = false) {
       overflow: 'hidden',
       gap: isTablet ? '34px' : '28px',
       padding: '42px',
-      color: '#ecfdf5',
-      background: 'radial-gradient(circle at 16% 18%, rgba(52,211,153,.34), transparent 34%), radial-gradient(circle at 86% 82%, rgba(110,231,183,.2), transparent 36%), linear-gradient(155deg, #022c22 0%, #065f46 54%, #047857 100%)',
+      color: '#064e3b',
+      background: 'radial-gradient(circle at 16% 18%, rgba(167,243,208,.58), transparent 34%), radial-gradient(circle at 86% 72%, rgba(167,243,208,.42), transparent 36%), linear-gradient(180deg, #f0fdf7 0%, #d9f5e7 100%)',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       textAlign: 'center',
       opacity: '0',
@@ -61,19 +61,30 @@ async function showBrandCard(page, title, duration = 2400, persist = false) {
       pointerEvents: 'none',
     });
 
+    const wave = document.createElement('div');
+    Object.assign(wave.style, {
+      position: 'absolute',
+      left: '-10%',
+      right: '-10%',
+      bottom: '-13%',
+      height: '38%',
+      borderRadius: '52% 48% 0 0 / 38% 42% 0 0',
+      background: 'linear-gradient(135deg, #a7dfc4 0%, #54ba91 100%)',
+      opacity: '.78',
+      transform: 'rotate(-2deg)',
+    });
+    card.appendChild(wave);
+
     const iconShell = document.createElement('div');
     Object.assign(iconShell.style, {
-      width: isTablet ? '154px' : '124px',
-      height: isTablet ? '154px' : '124px',
+      position: 'relative',
+      zIndex: '1',
+      width: isTablet ? '128px' : '102px',
+      height: isTablet ? '128px' : '102px',
       display: 'grid',
       placeItems: 'center',
-      padding: '10px',
-      border: '1px solid rgba(255,255,255,.28)',
-      borderRadius: isTablet ? '38px' : '31px',
-      background: 'rgba(255,255,255,.12)',
-      boxShadow: '0 20px 50px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.25)',
-      backdropFilter: 'blur(18px)',
-      WebkitBackdropFilter: 'blur(18px)',
+      borderRadius: isTablet ? '30px' : '24px',
+      overflow: 'hidden',
     });
     const icon = document.createElement('img');
     icon.src = '/icon-512.png';
@@ -89,6 +100,8 @@ async function showBrandCard(page, title, duration = 2400, persist = false) {
     const heading = document.createElement('div');
     heading.textContent = title;
     Object.assign(heading.style, {
+      position: 'relative',
+      zIndex: '1',
       maxWidth: isTablet ? '660px' : '380px',
       fontSize: isTablet ? '58px' : '43px',
       lineHeight: '1.05',
@@ -120,8 +133,8 @@ async function installPreviewState(page, cachedAiResponse, aiTier = 'classic') {
     localStorage.setItem('quranAppSettings', JSON.stringify({
       theme: 'light',
       viewMode: 'mushaf',
-      reciterId: 5,
-      reciterName: 'Sheikh Hani ar-Rifai',
+      reciterId: 6,
+      reciterName: 'Sheikh Mahmoud Khalil al-Husary',
       translationId: 20,
       aiTier,
       swipeDirection: 'horizontal',
@@ -243,7 +256,7 @@ async function recordPreview(browser, device, cachedAiResponse) {
   await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
     .evaluate((button) => button.click());
   await page.waitForTimeout(1300);
-  await page.getByRole('button', { name: /Ibn Kathir \(Abridged\), تفسير ابن كثير/ }).click();
+  await page.getByRole('button', { name: 'Choose translations and tafsir' }).click();
   await page.waitForTimeout(2200);
   await page.getByRole('button', { name: 'Close reader menu' }).last().click();
   await page.waitForTimeout(500);

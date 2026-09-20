@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -7,6 +7,7 @@ import { createServer } from 'vite';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputPath = path.join(root, 'app-store', 'google-play', 'feature-graphic.png');
+const temporaryOutputPath = path.join(root, 'app-store', 'google-play', 'feature-graphic.tmp.png');
 const iconPath = path.join(root, 'app-store', 'google-play', 'icon-512.png');
 const serverPort = 4176;
 const width = 1024;
@@ -35,8 +36,8 @@ async function captureMushaf(browser) {
     localStorage.setItem('quranAppSettings', JSON.stringify({
       theme: 'light',
       viewMode: 'mushaf',
-      reciterId: 5,
-      reciterName: 'Sheikh Hani ar-Rifai',
+      reciterId: 6,
+      reciterName: 'Sheikh Mahmoud Khalil al-Husary',
       translationId: 20,
       aiTier: 'classic',
       swipeDirection: 'horizontal',
@@ -109,43 +110,43 @@ function backgroundSvg() {
   return Buffer.from(`
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#022c22"/>
-          <stop offset="58%" stop-color="#065f46"/>
-          <stop offset="100%" stop-color="#059669"/>
+        <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f0fdf7"/>
+          <stop offset="100%" stop-color="#d9f5e7"/>
         </linearGradient>
         <radialGradient id="glow">
-          <stop offset="0%" stop-color="#34d399" stop-opacity=".30"/>
-          <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#a7f3d0" stop-opacity=".58"/>
+          <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="emeraldWave" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a7dfc4"/>
+          <stop offset="100%" stop-color="#54ba91"/>
+        </linearGradient>
       </defs>
       <rect width="${width}" height="${height}" fill="url(#background)"/>
       <circle cx="180" cy="70" r="280" fill="url(#glow)"/>
-      <circle cx="850" cy="470" r="330" fill="url(#glow)" opacity=".7"/>
-      <path d="M0 440 C220 370 390 485 610 418 C770 370 890 365 1024 395 L1024 500 L0 500 Z"
-        fill="#10b981" opacity=".16"/>
+      <circle cx="850" cy="420" r="330" fill="url(#glow)" opacity=".72"/>
+      <path d="M0 410 C220 335 390 470 610 398 C770 345 890 350 1024 380 L1024 500 L0 500 Z"
+        fill="url(#emeraldWave)" opacity=".78"/>
 
       <text x="76" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="50" font-weight="800" letter-spacing="-1.8" fill="#ffffff">Mushaf Al-Qari</text>
+        font-size="50" font-weight="800" letter-spacing="-1.8" fill="#064e3b">Mushaf Al-Qari</text>
       <text x="76" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="35" font-weight="720" letter-spacing="-1" fill="#d1fae5">Authentic Madinah Mushaf</text>
+        font-size="35" font-weight="720" letter-spacing="-1" fill="#047857">Authentic Madinah Mushaf</text>
       <text x="76" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="23" font-weight="500" fill="#a7f3d0">Beautifully focused. Completely free.</text>
+        font-size="23" font-weight="500" fill="#065f46">Beautifully focused. Completely free.</text>
 
-      <rect x="76" y="378" width="314" height="52" rx="26" fill="rgba(255,255,255,.12)"
-        stroke="rgba(255,255,255,.2)"/>
-      <circle cx="113" cy="404" r="4" fill="#6ee7b7"/>
-      <circle cx="205" cy="404" r="4" fill="#6ee7b7"/>
-      <circle cx="309" cy="404" r="4" fill="#6ee7b7"/>
+      <rect x="76" y="378" width="314" height="52" rx="26" fill="#047857"/>
+      <circle cx="113" cy="404" r="4" fill="#a7f3d0"/>
+      <circle cx="205" cy="404" r="4" fill="#a7f3d0"/>
+      <circle cx="309" cy="404" r="4" fill="#a7f3d0"/>
       <text x="127" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="18" font-weight="650" fill="#ecfdf5">Read</text>
+        font-size="18" font-weight="650" fill="#ffffff">Read</text>
       <text x="219" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="18" font-weight="650" fill="#ecfdf5">Listen</text>
+        font-size="18" font-weight="650" fill="#ffffff">Listen</text>
       <text x="323" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
-        font-size="18" font-weight="650" fill="#ecfdf5">Reflect</text>
+        font-size="18" font-weight="650" fill="#ffffff">Reflect</text>
 
-      <rect x="70" y="62" width="108" height="108" rx="28" fill="rgba(255,255,255,.12)"
-        stroke="rgba(255,255,255,.24)"/>
     </svg>
   `);
 }
@@ -168,19 +169,27 @@ try {
     .blur(18)
     .png()
     .toBuffer();
-  const icon = await sharp(iconPath).resize(88, 88).png().toBuffer();
+  const icon = await sharp(iconPath)
+    .resize(100, 100)
+    .composite([{ input: roundedMask(100, 100, 24), blend: 'dest-in' }])
+    .png()
+    .toBuffer();
 
   await sharp(backgroundSvg())
     .composite([
       { input: phoneShadow, left: 644, top: 18 },
       { input: phone, left: 630, top: 4 },
-      { input: icon, left: 80, top: 72 },
+      { input: icon, left: 74, top: 68 },
     ])
     .png({ compressionLevel: 9 })
-    .toFile(outputPath);
+    .toFile(temporaryOutputPath);
+
+  await rm(outputPath, { force: true });
+  await rename(temporaryOutputPath, outputPath);
 
   console.log(`Created ${path.relative(root, outputPath)} (${width}x${height})`);
 } finally {
+  await rm(temporaryOutputPath, { force: true });
   await browser.close();
   await server.close();
 }

@@ -97,7 +97,7 @@ const captures = [
     action: async (page) => {
       await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
         .evaluate((button) => button.click());
-      await page.getByRole('button', { name: /Ibn Kathir \(Abridged\), تفسير ابن كثير/ }).click();
+      await page.getByRole('button', { name: 'Choose translations and tafsir' }).click();
       await page.locator('.resource-selector-scroll').evaluate((menu) => {
         const { top } = menu.getBoundingClientRect();
         menu.style.maxHeight = 'none';

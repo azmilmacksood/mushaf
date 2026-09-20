@@ -43,13 +43,9 @@ export interface SidebarProps {
 }
 
 export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onClose, onSelectPage, favorites, onToggleFavorite, verseBookmarks, onRemoveVerseBookmark, onToggleSettings, inline = false, embedded = false, selectedVerse, isVerseBookmarked, onToggleVerseBookmark }: SidebarProps) {
-  const [tab, setTab] = useState<NavigationTab>('surah');
+  const [tab, setTab] = useState<NavigationTab>(() => activeTab ?? 'surah');
+  const displayedTab = embedded && activeTab ? activeTab : tab;
   const activeJuz = getActiveJuz(currentPage);
-
-  // Sync tab when sidebar opens with a specific tab request
-  useEffect(() => {
-    if (open && activeTab) setTab(activeTab);
-  }, [open, activeTab]);
 
   const asideRef = useRef<HTMLDivElement>(null);
 
@@ -185,7 +181,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             onClick={() => setTab('surah')}
             className={[
               'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'surah'
+              displayedTab === 'surah'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
@@ -196,7 +192,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             onClick={() => setTab('juz')}
             className={[
               'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'juz'
+              displayedTab === 'juz'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
@@ -207,7 +203,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
             onClick={() => setTab('bookmarked')}
             className={[
               'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'bookmarked'
+              displayedTab === 'bookmarked'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
@@ -280,7 +276,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
                 )}
               </>
             </div>
-          ) : tab === 'surah' ? (
+          ) : displayedTab === 'surah' ? (
             <SurahList
               surahs={surahs}
               activeSurah={activeSurah}
@@ -288,7 +284,7 @@ export function Sidebar({ surahs, currentPage, activeSurah, open, activeTab, onC
               onSelect={(s) => { onSelectPage(s.pages[0], `${s.number}:1`); onClose(); }}
               onToggleFavorite={onToggleFavorite}
             />
-          ) : tab === 'bookmarked' ? (
+          ) : displayedTab === 'bookmarked' ? (
             <div>
               {selectedVerse && onToggleVerseBookmark && isVerseBookmarked && (
                 <div className="mx-4 mb-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-3">
@@ -406,7 +402,7 @@ function SurahList({ surahs, activeSurah, favorites, onSelect, onToggleFavorite 
 
   useEffect(() => {
     if (activeRef.current) {
-      activeRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      activeRef.current.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     }
   }, [activeSurah?.number]);
 
@@ -537,12 +533,18 @@ function JuzList({ activeJuz, onSelect }: {
   activeJuz: number;
   onSelect: (juz: number) => void;
 }) {
+  const activeRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+  }, [activeJuz]);
+
   return (
     <ul className="py-1">
       {Array.from({ length: 30 }, (_, i) => i + 1).map((juz) => {
         const isActive = juz === activeJuz;
         return (
-          <li key={juz}>
+          <li key={juz} ref={isActive ? activeRef : undefined} data-juz-number={juz}>
             <button
               onClick={() => onSelect(juz)}
               className={[

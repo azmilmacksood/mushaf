@@ -27,7 +27,6 @@ test.describe('unified reader experience', () => {
     await page.goto('/');
 
     await expect(page.getByRole('heading', { name: 'Mushaf Al-Qari' })).toBeVisible();
-    await expect(page.getByText('السلام عليكم ورحمة الله وبركاته')).toBeVisible();
     await expect(page.getByText('Choose how you would like to read')).toBeVisible();
     await expect(page.getByText('Better suited to smaller screens')).toBeVisible();
     await expect(page.locator('[data-first-run-onboarding] img[src="/icon-192.png"]')).toBeVisible();
@@ -63,6 +62,18 @@ test.describe('unified reader experience', () => {
     const tabsBox = await page.locator('[data-menu-tabs]').boundingBox();
     expect(tabsBox?.x).toBeGreaterThanOrEqual(0);
     expect((tabsBox?.x ?? 0) + (tabsBox?.width ?? 0)).toBeLessThanOrEqual(390);
+  });
+
+  test('opens the current Juz without carrying over Surah list scrolling', async ({ page }) => {
+    await seedReturningUser(page);
+    await page.goto('/39/1');
+    await page.waitForSelector('.mushaf-qcf4-word', { timeout: 15_000 });
+
+    await page.getByRole('button', { name: /Open Juz selection, current Juz 23/ }).click();
+
+    const selectedJuz = page.locator('[data-juz-number="23"]');
+    await expect(selectedJuz).toBeInViewport();
+    await expect(selectedJuz.getByRole('button')).toHaveClass(/bg-emerald/);
   });
 
   test('offers the selected verse in the consolidated bookmarks tab', async ({ page }) => {

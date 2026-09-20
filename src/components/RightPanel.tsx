@@ -529,6 +529,7 @@ export function RightPanel({
           <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
+              aria-label="Choose translations and tafsir"
               className="w-full min-h-[44px] flex items-center justify-between text-base text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-stone-700 dark:border dark:border-stone-600 rounded-lg px-3"
             >
               <span className="truncate">
