@@ -271,7 +271,7 @@ async function deviceWithShadow(deviceImage) {
   return { shadow, image: deviceImage.input };
 }
 
-async function buildLayers(device, layout, rawPaths) {
+async function buildLayers(device, layout, rawPaths, contentOffsetOverride) {
   const isPhone = device.form === 'phone';
   const referenceWidth = isPhone ? 1242 : 2048;
   const referenceHeight = isPhone ? 2688 : 2732;
@@ -336,12 +336,13 @@ async function buildLayers(device, layout, rawPaths) {
     textBottom,
     ...renderedDevices.map(({ spec, framed }) => spec.top + 28 + framed.height),
   );
-  const contentOffset = Math.round(
+  const centeredOffset = Math.round(
     (device.output.height - (contentBottom - textTop)) / 2 - textTop,
   );
+  const contentOffset = contentOffsetOverride ?? centeredOffset;
   const topMargin = textTop + contentOffset;
   const bottomMargin = device.output.height - (contentBottom + contentOffset);
-  if (Math.abs(topMargin - bottomMargin) > 1) {
+  if (contentOffsetOverride === undefined && Math.abs(topMargin - bottomMargin) > 1) {
     throw new Error(`${device.name}/${layout.file} is not vertically centered`);
   }
 
@@ -435,19 +436,24 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const device of devices) {
     const rawPaths = new Map();
-    for (const scene of captures.filter((capture) => requiredSources.has(capture.id))) {
+    const deviceSources = new Set(requiredSources);
+    deviceSources.add(layouts[0].sources[0]);
+    for (const scene of captures.filter((capture) => deviceSources.has(capture.id))) {
       rawPaths.set(scene.id, await capture(browser, device, scene));
       console.log(`Captured ${device.name}/${scene.id}`);
     }
+    const templateResult = await buildLayers(device, layouts[0], rawPaths);
     for (const layout of selectedLayouts) {
       const outputPath = path.join(outputRoot, device.name, layout.file);
-      const { layers, contentOffset, topMargin, bottomMargin } = await buildLayers(device, layout, rawPaths);
+      const { layers, contentOffset, topMargin, bottomMargin } = layout === layouts[0]
+        ? templateResult
+        : await buildLayers(device, layout, rawPaths, templateResult.contentOffset);
       await sharp(backgroundSvg(device, layout, contentOffset))
         .composite(layers)
         .png({ compressionLevel: 9 })
         .toFile(outputPath);
       console.log(
-        `Created ${path.relative(root, outputPath)} (centered: ${topMargin}px top, ${bottomMargin}px bottom)`,
+        `Created ${path.relative(root, outputPath)} (${topMargin}px headline top, ${bottomMargin}px bottom)`,
       );
     }
   }
