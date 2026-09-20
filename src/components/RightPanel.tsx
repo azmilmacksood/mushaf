@@ -3,6 +3,7 @@ import { FAMOUS_TRANSLATORS, FAMOUS_TAFSIRS, fetchTranslationResources, fetchVer
 import type { PageVerse, TranslatorInfo, TafsirInfo, SurahMeta } from '../api/quran';
 import { BOOKMARK_COLORS } from '../hooks/useBookmarks';
 import type { BookmarkedVerse, BookmarkColor } from '../hooks/useBookmarks';
+import type { AiMode } from '../hooks/useSettings';
 import { AiChat } from './AiChat';
 
 type Tab = 'verses' | 'bookmarks' | 'ai';
@@ -33,7 +34,7 @@ interface RightPanelProps {
   hasNote: (verseKey: string) => boolean;
   requestedTab?: Tab | null;
   onTabShown?: () => void;
-  aiTier?: string;
+  aiTier?: AiMode;
   inline?: boolean;
 }
 
@@ -89,6 +90,8 @@ export function RightPanel({
   const [translationResources, setTranslationResources] = useState<TranslatorInfo[]>(FAMOUS_TRANSLATORS);
   const [resourceSearch, setResourceSearch] = useState('');
   const resourceSelectorRef = useRef<HTMLDivElement>(null);
+  const aiEnabled = aiTier !== 'off';
+  const visibleTab = aiEnabled ? tab : 'verses';
 
   useEffect(() => {
     let cancelled = false;
@@ -102,19 +105,23 @@ export function RightPanel({
 
   // Switch tab when parent requests it (e.g. after bookmarking from context menu)
   useEffect(() => {
-    if (requestedTab) {
-      setTab(requestedTab);
-      if (requestedTab === 'ai') setAiSessionKey((key) => key + 1);
+    if (!requestedTab) return;
+    if (requestedTab === 'ai' && !aiEnabled) {
+      setTab('verses');
       onTabShown?.();
+      return;
     }
-  }, [requestedTab, onTabShown]);
+    setTab(requestedTab);
+    if (requestedTab === 'ai') setAiSessionKey((key) => key + 1);
+    onTabShown?.();
+  }, [requestedTab, onTabShown, aiEnabled]);
 
   useEffect(() => {
-    if (open && !wasOpenRef.current && tab === 'ai') {
+    if (open && !wasOpenRef.current && tab === 'ai' && aiEnabled) {
       setAiSessionKey((key) => key + 1);
     }
     wasOpenRef.current = open;
-  }, [open, tab]);
+  }, [open, tab, aiEnabled]);
 
   // Close resource selector when clicking outside
   useEffect(() => {
@@ -432,7 +439,7 @@ export function RightPanel({
             onClick={() => setTab('verses')}
             className={[
               'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'verses'
+              visibleTab === 'verses'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
@@ -443,7 +450,7 @@ export function RightPanel({
             onClick={() => setTab('bookmarks')}
             className={[
               'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'bookmarks'
+              visibleTab === 'bookmarks'
                 ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
                 : 'text-gray-500 dark:text-gray-400',
             ].join(' ')}
@@ -455,24 +462,26 @@ export function RightPanel({
               </span>
             )}
           </button>
-          <button
-            onClick={() => {
-              setAiSessionKey((key) => key + 1);
-              setTab('ai');
-            }}
-            className={[
-              'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
-              tab === 'ai'
-                ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
-                : 'text-gray-500 dark:text-gray-400',
-            ].join(' ')}
-          >
-            <span className="text-emerald-500">✦</span> AI
-          </button>
+          {aiEnabled && (
+            <button
+              onClick={() => {
+                setAiSessionKey((key) => key + 1);
+                setTab('ai');
+              }}
+              className={[
+                'flex-1 min-h-[44px] px-2 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                visibleTab === 'ai'
+                  ? 'bg-white dark:bg-stone-600 text-gray-800 dark:text-gray-100 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400',
+              ].join(' ')}
+            >
+              <span className="text-emerald-500">✦</span> AI
+            </button>
+          )}
         </div>
 
         {/* Quick navigation: Surah + Verse */}
-        {tab === 'verses' && (
+        {visibleTab === 'verses' && (
           <div className="px-4 py-2 shrink-0 flex items-center gap-2 text-base">
             <select
               value={navSurah}
@@ -500,7 +509,7 @@ export function RightPanel({
         )}
 
         {/* Resource selector — collapsible */}
-        {tab === 'verses' && (
+        {visibleTab === 'verses' && (
           <div ref={resourceSelectorRef} className="px-4 pb-2 shrink-0 relative">
             <button
               onClick={() => setResourceSelectorOpen((o) => !o)}
@@ -642,7 +651,7 @@ export function RightPanel({
         )}
 
         {/* Prev/Next verse buttons + font controls */}
-        {tab === 'verses' && (
+        {visibleTab === 'verses' && (
           <div className="flex items-center justify-between gap-3 mx-4 my-2 p-2 shrink-0 rounded-2xl border border-gray-200 dark:border-stone-600 bg-white dark:bg-stone-800 shadow-sm">
             <button
               onClick={() => goAdjacentVerse(1)}
@@ -705,7 +714,7 @@ export function RightPanel({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {tab === 'ai' ? (
+          {visibleTab === 'ai' && aiEnabled ? (
             (() => {
               const vk = (selectedVerseKey ?? activeVerseKey) || undefined;
               const surahNum = vk ? Number(vk.split(':')[0]) : verses.length > 0 ? Number(verses[0].verseKey.split(':')[0]) : undefined;
@@ -717,11 +726,11 @@ export function RightPanel({
                   verseText={verses.find(v => v.verseKey === vk)?.textUthmani}
                   translation={verses.find(v => v.verseKey === vk)?.translation}
                   surahName={surah?.englishName}
-                  tier={aiTier}
+                  tier={aiTier === 'classic' ? 'classic' : 'quick'}
                 />
               );
             })()
-          ) : tab === 'bookmarks' ? (
+          ) : visibleTab === 'bookmarks' ? (
               <BookmarksList
                 bookmarks={bookmarks}
                 surahs={surahs}
@@ -1008,17 +1017,22 @@ function UnifiedVerseList({
                 <button
                   onClick={async () => {
                     const url = `https://quran.alqari.no/${v.verseKey.replace(':', '/')}`;
-                    const text = `${v.textUthmani}\n\n${v.translation ? stripHtml(v.translation) : ''}\n\n— Quran ${v.verseKey}\n\nShared via Mushaf Al-Qari\n${url}`;
+                    const text = `${v.textUthmani}\n\n${v.translation ? stripHtml(v.translation) : ''}\n\n— Quran ${v.verseKey}\n\nShared via Mushaf Al-Qari`;
+                    const clipboardText = `${text}\n${url}`.trim();
                     try {
                       if (navigator.share) {
-                        await navigator.share({ title: `Quran ${v.verseKey}`, text: text.trim() });
+                        await navigator.share({
+                          title: `Mushaf Al-Qari — Quran ${v.verseKey}`,
+                          text: text.trim(),
+                          url,
+                        });
                       } else {
-                        await navigator.clipboard.writeText(text.trim());
+                        await navigator.clipboard.writeText(clipboardText);
                         alert('Verse copied to clipboard!');
                       }
                     } catch {
                       const ta = document.createElement('textarea');
-                      ta.value = text.trim();
+                      ta.value = clipboardText;
                       ta.style.position = 'fixed';
                       ta.style.opacity = '0';
                       document.body.appendChild(ta);

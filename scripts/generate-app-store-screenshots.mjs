@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputRoot = path.join(root, 'app-store', 'screenshots');
 const rawRoot = path.join(outputRoot, '.raw');
 const serverPort = 4174;
+const aiQuestion = 'What do scholars say in tafsir about this verse?';
 
 const devices = [
   {
@@ -108,16 +109,19 @@ const captures = [
   {
     id: 'ai',
     path: '/2/255',
-    origin: 'https://quran.alqari.no',
     theme: 'dark',
     viewMode: 'mushaf',
-    aiTier: 'scholar',
+    aiTier: 'classic',
     action: async (page) => {
       await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
         .evaluate((button) => button.click());
       await page.getByRole('button', { name: /AI/ }).click();
-      await page.getByRole('button', { name: /What do scholars say in tafsir/i }).click();
-      await page.locator('.ai-response').waitFor({ timeout: 120_000 });
+      await page.getByRole('button', { name: aiQuestion }).click();
+      await page.waitForFunction(
+        () => (document.querySelector('.ai-response')?.textContent?.length ?? 0) >= 900,
+        undefined,
+        { timeout: 30_000 },
+      );
       await page.getByRole('button', { name: 'Increase AI font size' }).click();
       await page.waitForTimeout(500);
     },
@@ -362,7 +366,7 @@ async function buildLayers(device, layout, rawPaths, contentOffsetOverride) {
   return { layers, contentOffset, topMargin, bottomMargin };
 }
 
-async function capture(browser, device, scene) {
+async function capture(browser, device, scene, cachedAiResponse) {
   const context = await browser.newContext({
     viewport: device.viewport,
     deviceScaleFactor: device.deviceScaleFactor,
@@ -370,7 +374,7 @@ async function capture(browser, device, scene) {
     locale: 'en-US',
   });
   const page = await context.newPage();
-  await page.addInitScript(({ theme, viewMode, resources, aiTier }) => {
+  await page.addInitScript(({ theme, viewMode, resources, aiTier, cachedAiResponse, aiQuestion, sceneId }) => {
     localStorage.clear();
     localStorage.setItem('quranAppSettings', JSON.stringify({
       theme,
@@ -391,7 +395,31 @@ async function capture(browser, device, scene) {
     }));
     localStorage.setItem('fabMode', 'play');
     if (resources) localStorage.setItem('quran-selected-resources', JSON.stringify(resources));
-  }, { theme: scene.theme, viewMode: scene.viewMode, resources: scene.resources, aiTier: scene.aiTier });
+    if (sceneId === 'ai' && cachedAiResponse) {
+      const cacheInput = `${aiQuestion.toLowerCase().trim()}|2:255|scholar`;
+      let hash = 0;
+      for (let index = 0; index < cacheInput.length; index++) {
+        hash = ((hash << 5) - hash) + cacheInput.charCodeAt(index);
+        hash |= 0;
+      }
+      localStorage.setItem(`ai_cache_${Math.abs(hash).toString(36)}`, JSON.stringify({
+        ...cachedAiResponse,
+        timestamp: Date.now(),
+      }));
+      const nativeSetInterval = window.setInterval.bind(window);
+      window.setInterval = (handler, timeout, ...args) => (
+        nativeSetInterval(handler, timeout === 15 ? 1 : timeout, ...args)
+      );
+    }
+  }, {
+    theme: scene.theme,
+    viewMode: scene.viewMode,
+    resources: scene.resources,
+    aiTier: scene.aiTier,
+    cachedAiResponse,
+    aiQuestion,
+    sceneId: scene.id,
+  });
 
   const origin = scene.origin ?? `http://127.0.0.1:${serverPort}`;
   await page.goto(`${origin}${scene.path}`, { waitUntil: 'domcontentloaded' });
@@ -405,6 +433,57 @@ async function capture(browser, device, scene) {
   await page.screenshot({ path: rawPath, fullPage: false, scale: 'device' });
   await context.close();
   return rawPath;
+}
+
+async function fetchClassicTafsirResponse(browser) {
+  const context = await browser.newContext({
+    viewport: devices[0].viewport,
+    colorScheme: 'dark',
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('quranAppSettings', JSON.stringify({
+      theme: 'dark',
+      viewMode: 'mushaf',
+      reciterId: 5,
+      reciterName: 'Sheikh Hani ar-Rifai',
+      translationId: 20,
+      aiTier: 'scholar',
+      swipeDirection: 'horizontal',
+      reciteHideVerses: false,
+      reciteHideVersesDefault: false,
+      recitationAccuracy: 'intermediate',
+      showDiagnostics: false,
+      showWordTooltip: true,
+      showAccuracyColors: false,
+      verseRepeat: 1,
+      versePause: 'none',
+    }));
+  });
+
+  try {
+    await page.goto('https://quran.alqari.no/2/255', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
+      .evaluate((button) => button.click());
+    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: aiQuestion }).click();
+    await page.getByTitle('Copy').waitFor({ timeout: 120_000 });
+
+    const result = await page.evaluate(() => {
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key?.startsWith('ai_cache_')) return JSON.parse(localStorage.getItem(key));
+      }
+      return null;
+    });
+    if (!result?.answer) throw new Error('The app did not cache the screenshot AI response.');
+    console.log(`Fetched the screenshot AI response through the app (${result.answer.length} characters).`);
+    return result;
+  } finally {
+    await context.close();
+  }
 }
 
 const onlyArgument = process.argv.find((argument) => argument.startsWith('--only='));
@@ -434,12 +513,15 @@ await server.listen();
 
 const browser = await chromium.launch({ headless: true });
 try {
+  const cachedAiResponse = requiredSources.has('ai')
+    ? await fetchClassicTafsirResponse(browser)
+    : undefined;
   for (const device of devices) {
     const rawPaths = new Map();
     const deviceSources = new Set(requiredSources);
     deviceSources.add(layouts[0].sources[0]);
     for (const scene of captures.filter((capture) => deviceSources.has(capture.id))) {
-      rawPaths.set(scene.id, await capture(browser, device, scene));
+      rawPaths.set(scene.id, await capture(browser, device, scene, cachedAiResponse));
       console.log(`Captured ${device.name}/${scene.id}`);
     }
     const templateResult = await buildLayers(device, layouts[0], rawPaths);

@@ -12,7 +12,6 @@ const previewRoot = path.join(root, 'app-store', 'previews');
 const rawRoot = path.join(previewRoot, '.raw');
 const serverPort = 4175;
 const aiQuestion = 'What do scholars say in tafsir about this verse?';
-const aiAnswer = "**Classical tafsir:** Ayat al-Kursi declares Allah's absolute oneness and authority. Ibn Kathir emphasizes that Allah is eternally living, sustains all creation, never sleeps, knows all things, and is never burdened by preserving the heavens and earth.";
 const devices = [
   {
     name: 'iphone',
@@ -35,7 +34,7 @@ if (selectedDevices.length === 0) {
   throw new Error(`Unknown preview device: ${requestedDevice}`);
 }
 
-async function showBrandCard(page, title, duration = 2400) {
+async function showBrandCard(page, title, duration = 2400, persist = false) {
   await page.evaluate(({ title }) => {
     document.getElementById('app-preview-brand-card')?.remove();
     const isTablet = window.innerWidth >= 700;
@@ -106,6 +105,7 @@ async function showBrandCard(page, title, duration = 2400) {
   }, { title });
 
   await page.waitForTimeout(duration);
+  if (persist) return;
   await page.evaluate(() => {
     const card = document.getElementById('app-preview-brand-card');
     if (card) card.style.opacity = '0';
@@ -114,7 +114,96 @@ async function showBrandCard(page, title, duration = 2400) {
   await page.evaluate(() => document.getElementById('app-preview-brand-card')?.remove());
 }
 
-async function recordPreview(browser, device) {
+async function installPreviewState(page, cachedAiResponse, aiTier = 'classic') {
+  await page.addInitScript(({ aiQuestion, cachedAiResponse, aiTier }) => {
+    localStorage.clear();
+    localStorage.setItem('quranAppSettings', JSON.stringify({
+      theme: 'light',
+      viewMode: 'mushaf',
+      reciterId: 5,
+      reciterName: 'Sheikh Hani ar-Rifai',
+      translationId: 20,
+      aiTier,
+      swipeDirection: 'horizontal',
+      reciteHideVerses: false,
+      reciteHideVersesDefault: false,
+      recitationAccuracy: 'intermediate',
+      showDiagnostics: false,
+      showWordTooltip: true,
+      showAccuracyColors: false,
+      verseRepeat: 1,
+      versePause: 'none',
+    }));
+    localStorage.setItem('fabMode', 'play');
+    localStorage.setItem(
+      'quran-selected-resources',
+      JSON.stringify(['translation:20', 'translation:85', 'tafsir:169', 'tafsir:14']),
+    );
+    localStorage.setItem('quran-ai-font-scale', '1.3');
+
+    if (cachedAiResponse) {
+      const nativeSetInterval = window.setInterval.bind(window);
+      window.setInterval = (handler, timeout, ...args) => (
+        nativeSetInterval(handler, timeout === 15 ? 1 : timeout, ...args)
+      );
+      const cacheInput = `${aiQuestion.toLowerCase().trim()}|2:255|scholar`;
+      let hash = 0;
+      for (let index = 0; index < cacheInput.length; index++) {
+        hash = ((hash << 5) - hash) + cacheInput.charCodeAt(index);
+        hash |= 0;
+      }
+      localStorage.setItem(`ai_cache_${Math.abs(hash).toString(36)}`, JSON.stringify({
+        ...cachedAiResponse,
+        timestamp: Date.now(),
+      }));
+    }
+  }, { aiQuestion, cachedAiResponse, aiTier });
+}
+
+async function fetchClassicTafsirResponse(browser) {
+  const context = await browser.newContext({
+    viewport: devices[0].viewport,
+    colorScheme: 'light',
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+  await installPreviewState(page, undefined, 'scholar');
+
+  try {
+    await page.goto('https://quran.alqari.no/2/255', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
+      .evaluate((button) => button.click());
+    await page.getByRole('button', { name: /AI/ }).click();
+    await page.getByRole('button', { name: aiQuestion }).click();
+    await page.getByTitle('Copy').waitFor({ timeout: 120_000 });
+
+    const result = await page.evaluate(() => {
+      let cachedResponse = null;
+      for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        if (key?.startsWith('ai_cache_')) {
+          cachedResponse = JSON.parse(localStorage.getItem(key));
+          break;
+        }
+      }
+      const responses = document.querySelectorAll('.ai-response');
+      return {
+        cachedResponse,
+        displayedResponse: responses.item(responses.length - 1)?.textContent?.trim() ?? '',
+      };
+    });
+    if (!result.cachedResponse?.answer) {
+      throw new Error(`The app did not cache the classical tafsir response: ${result.displayedResponse}`);
+    }
+    console.log(`Fetched the App Preview AI response through the app (${result.cachedResponse.answer.length} characters).`);
+    return result.cachedResponse;
+  } finally {
+    await context.close();
+  }
+}
+
+async function recordPreview(browser, device, cachedAiResponse) {
   const recordingStartedAt = Date.now();
   const deviceRawRoot = path.join(rawRoot, device.name);
   await mkdir(deviceRawRoot, { recursive: true });
@@ -133,44 +222,7 @@ async function recordPreview(browser, device) {
   });
 
   const page = await context.newPage();
-  await page.addInitScript(({ aiQuestion, aiAnswer }) => {
-    localStorage.clear();
-    localStorage.setItem('quranAppSettings', JSON.stringify({
-      theme: 'light',
-      viewMode: 'mushaf',
-      reciterId: 5,
-      reciterName: 'Sheikh Hani ar-Rifai',
-      translationId: 20,
-      aiTier: 'scholar',
-      swipeDirection: 'horizontal',
-      reciteHideVerses: false,
-      reciteHideVersesDefault: false,
-      recitationAccuracy: 'intermediate',
-      showDiagnostics: false,
-      showWordTooltip: true,
-      showAccuracyColors: false,
-      verseRepeat: 1,
-      versePause: 'none',
-    }));
-    localStorage.setItem('fabMode', 'play');
-    localStorage.setItem(
-      'quran-selected-resources',
-      JSON.stringify(['translation:20', 'translation:85', 'tafsir:169', 'tafsir:14']),
-    );
-    localStorage.setItem('quran-ai-font-scale', '1.3');
-
-    const cacheInput = `${aiQuestion.toLowerCase().trim()}|2:255|scholar`;
-    let hash = 0;
-    for (let index = 0; index < cacheInput.length; index++) {
-      hash = ((hash << 5) - hash) + cacheInput.charCodeAt(index);
-      hash |= 0;
-    }
-    localStorage.setItem(`ai_cache_${Math.abs(hash).toString(36)}`, JSON.stringify({
-      answer: aiAnswer,
-      actualTier: 'scholar',
-      timestamp: Date.now(),
-    }));
-  }, { aiQuestion, aiAnswer });
+  await installPreviewState(page, cachedAiResponse);
 
   await page.goto(`http://127.0.0.1:${serverPort}/18/1`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
@@ -192,9 +244,14 @@ async function recordPreview(browser, device) {
   await page.waitForTimeout(1300);
   await page.getByRole('button', { name: /Ibn Kathir \(Abridged\), تفسير ابن كثير/ }).click();
   await page.waitForTimeout(2200);
+  await page.getByRole('button', { name: 'Close panel' }).click();
+  await page.waitForTimeout(500);
 
-  await page.goto(`http://127.0.0.1:${serverPort}/2/255`, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/2/255');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await page.getByText('Page 42', { exact: true }).waitFor();
   await page.waitForTimeout(1800);
   await page.getByRole('button', { name: 'Open translation, tafsir, and AI study tools' })
     .evaluate((button) => button.click());
@@ -203,18 +260,18 @@ async function recordPreview(browser, device) {
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: aiQuestion }).click();
   await page.waitForFunction(
-    (answerEnding) => document.querySelector('.ai-response')?.textContent?.includes(answerEnding),
-    'preserving the heavens and earth.',
+    () => (document.querySelector('.ai-response')?.textContent?.length ?? 0) >= 900,
+    undefined,
+    { timeout: 30_000 },
   );
-  await page.waitForTimeout(4200);
+  await page.waitForTimeout(2600);
 
-  await showBrandCard(page, 'Mushaf Al-Qari', 2600);
+  await showBrandCard(page, 'Mushaf Al-Qari', 2600, true);
   const video = page.video();
   await context.close();
   if (!video) throw new Error('Playwright did not create an app preview recording.');
 
-  const rawPath = path.join(deviceRawRoot, 'app-preview-01.webm');
-  await video.saveAs(rawPath);
+  const rawPath = await video.path();
   return { rawPath, trimStartSeconds };
 }
 
@@ -243,7 +300,7 @@ async function convertToMov(rawPath, trimStartSeconds, device) {
   return outputPath;
 }
 
-await rm(rawRoot, { recursive: true, force: true });
+await rm(rawRoot, { recursive: true, force: true, maxRetries: 6, retryDelay: 500 });
 await mkdir(rawRoot, { recursive: true });
 
 const server = await createServer({
@@ -255,13 +312,14 @@ await server.listen();
 
 const browser = await chromium.launch({ headless: true });
 try {
+  const cachedAiResponse = await fetchClassicTafsirResponse(browser);
   for (const device of selectedDevices) {
-    const { rawPath, trimStartSeconds } = await recordPreview(browser, device);
+    const { rawPath, trimStartSeconds } = await recordPreview(browser, device, cachedAiResponse);
     const outputPath = await convertToMov(rawPath, trimStartSeconds, device);
     console.log(`Created ${path.relative(root, outputPath)}`);
   }
 } finally {
   await browser.close();
   await server.close();
-  await rm(rawRoot, { recursive: true, force: true });
+  await rm(rawRoot, { recursive: true, force: true, maxRetries: 6, retryDelay: 500 });
 }

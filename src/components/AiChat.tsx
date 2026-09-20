@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
 import { AI_TIER_INFO } from '../hooks/useSettings';
-import type { AiTier } from '../hooks/useSettings';
+import type { AiMode } from '../hooks/useSettings';
 import { getCachedResponse, setCachedResponse } from '../utils/aiCache';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorHttp } from '@capacitor/core';
@@ -16,7 +16,9 @@ const mdComponents = {
 const AI_FUNCTION_URL = import.meta.env.VITE_AI_FUNCTION_URL || 'https://quran-ai-func.azurewebsites.net/api/ask';
 const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
-const SHARE_FOOTER = '\n\n— Shared via Mushaf Al-Qari\nhttps://quran.alqari.no';
+const APP_URL = 'https://quran.alqari.no';
+const SHARE_ATTRIBUTION = '\n\n— Shared via Mushaf Al-Qari';
+const SHARE_FOOTER = `${SHARE_ATTRIBUTION}\n${APP_URL}`;
 const DAILY_LIMIT_MESSAGE = 'Your daily AI request limit has been reached. Please try again tomorrow.';
 const DAILY_LIMIT_STORAGE_PREFIX = 'quran-ai-daily-limit';
 
@@ -61,7 +63,7 @@ interface AiChatProps {
   verseText?: string;
   translation?: string;
   surahName?: string;
-  tier?: string;
+  tier?: Exclude<AiMode, 'off'>;
 }
 
 interface ChatMessage {
@@ -71,6 +73,7 @@ interface ChatMessage {
 }
 
 export function AiChat({ verseKey, verseText, translation, surahName, tier = 'quick' }: AiChatProps) {
+  const backendTier = tier === 'classic' ? 'scholar' : 'quick';
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -79,13 +82,13 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [isTyping, setIsTyping] = useState(false);
   const [actualTier, setActualTier] = useState<string | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
-  const [dailyLimitReached, setDailyLimitReached] = useState(() => hasReachedDailyLimit(tier));
+  const [dailyLimitReached, setDailyLimitReached] = useState(() => hasReachedDailyLimit(backendTier));
   const [fontScale, setFontScale] = useState(() => {
     try { return Number(localStorage.getItem('quran-ai-font-scale')) || 1.15; } catch { return 1.15; }
   });
   const fullTextRef = useRef('');
   const streamingRef = useRef(false); // true when using SSE streaming (skip typing animation)
-  const tierRef = useRef(tier);
+  const tierRef = useRef(backendTier);
 
   // Clear chat when verse context changes
   useEffect(() => {
@@ -99,7 +102,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
 
   // Keep tier ref in sync; clear chat when tier changes
   useEffect(() => {
-    if (tierRef.current !== tier) {
+    if (tierRef.current !== backendTier) {
       setMessages([]);
       setFollowUps([]);
       setInput('');
@@ -107,10 +110,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
       setIsTyping(false);
       setActualTier(null);
       setRemainingScholar(null);
-      setDailyLimitReached(hasReachedDailyLimit(tier));
+      setDailyLimitReached(hasReachedDailyLimit(backendTier));
     }
-    tierRef.current = tier;
-  }, [tier]);
+    tierRef.current = backendTier;
+  }, [backendTier]);
 
   useEffect(() => {
     try { localStorage.setItem('quran-ai-font-scale', String(fontScale)); } catch { /* ignore */ }
@@ -362,7 +365,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         "What are the most frequently mentioned prophets in the Quran?",
       ];
 
-  const tierInfo = AI_TIER_INFO[tier as AiTier] ?? AI_TIER_INFO.quick;
+  const tierInfo = AI_TIER_INFO[tier];
   const modeLabel = tier === 'quick'
     ? `${tierInfo.label} mode`
     : remainingScholar != null
@@ -441,7 +444,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           >
           <div className={msg.role === 'assistant'
             ? 'ai-response prose dark:prose-invert max-w-none'
-            : 'ai-question prose prose-sm dark:prose-invert max-w-none'}
+            : 'ai-question prose prose-sm prose-invert max-w-none'}
           >
             <Suspense fallback={<span>{msg.content}</span>}><Markdown components={mdComponents}>{msg.content}</Markdown></Suspense>
           </div>
@@ -456,11 +459,18 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
               </button>
               {typeof navigator.share === 'function' && (
                 <button
-                  onClick={() => { navigator.share({ text: mdToPlainText(msg.content) + SHARE_FOOTER }).catch(() => {}); }}
-                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-gray-200 dark:hover:bg-stone-600 transition-colors"
+                  onClick={() => {
+                    navigator.share({
+                      title: 'Mushaf Al-Qari',
+                      text: mdToPlainText(msg.content) + SHARE_ATTRIBUTION,
+                      url: APP_URL,
+                    }).catch(() => {});
+                  }}
+                  className="min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
                   title="Share"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .799l6.733 3.365a2.5 2.5 0 11-.671 1.341l-6.733-3.366a2.5 2.5 0 110-3.482l6.733-3.366A2.52 2.52 0 0113 4.5z" /></svg>
+                  <span className="text-sm font-semibold">Share</span>
                 </button>
               )}
             </div>

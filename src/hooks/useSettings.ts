@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-export type AiTier = 'quick' | 'scholar' | 'research';
+export type AiMode = 'off' | 'quick' | 'classic';
 export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 export type ViewMode = 'mushaf' | 'flowing';
@@ -11,7 +11,7 @@ export interface AppSettings {
   reciterId: number;
   reciterName: string;
   translationId: number;
-  aiTier: AiTier;
+  aiTier: AiMode;
   swipeDirection: SwipeDirection;
   viewMode: ViewMode;
   reciteHideVerses: boolean;
@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   reciterId: 5,        // Sheikh Hani ar-Rifai
   reciterName: 'Sheikh Hani ar-Rifai',
   translationId: 20,   // Saheeh English
-  aiTier: 'quick',
+  aiTier: 'classic',
   swipeDirection: 'horizontal',
   viewMode: 'mushaf',
   reciteHideVerses: false,
@@ -87,20 +87,20 @@ export const VERSE_PAUSE_OPTIONS: Record<VersePause, { label: string; descriptio
   long: { label: 'Extended', description: '8 second pause between verses' },
 };
 
-export const AI_TIER_INFO: Record<AiTier, { label: string; description: string; limit: string }> = {
+export const AI_TIER_INFO: Record<AiMode, { label: string; description: string; limit: string }> = {
+  off: {
+    label: 'Off',
+    description: 'Hide AI tools and disable AI requests',
+    limit: 'Disabled',
+  },
   quick: {
     label: 'Quick',
     description: 'Fast, concise answers',
     limit: 'Unlimited',
   },
-  scholar: {
-    label: 'Strict',
+  classic: {
+    label: 'Classic',
     description: 'Strictly classical tafsir sources',
-    limit: '10/day',
-  },
-  research: {
-    label: 'Research',
-    description: 'Detailed, wide-ranging responses',
     limit: '10/day',
   },
 };
@@ -113,8 +113,15 @@ function loadSettings(): AppSettings {
       const theme: ThemeMode = parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
         ? parsed.theme
         : 'system';
-      const settings = { ...DEFAULT_SETTINGS, ...parsed, theme };
-      if (parsed.theme !== theme) localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      const aiTier: AiMode = parsed.aiTier === 'off' || parsed.aiTier === 'quick' || parsed.aiTier === 'classic'
+        ? parsed.aiTier
+        : parsed.aiTier === 'scholar' || parsed.aiTier === 'research'
+          ? 'classic'
+          : DEFAULT_SETTINGS.aiTier;
+      const settings = { ...DEFAULT_SETTINGS, ...parsed, theme, aiTier };
+      if (parsed.theme !== theme || parsed.aiTier !== aiTier) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      }
       return settings;
     }
   } catch { /* ignore */ }

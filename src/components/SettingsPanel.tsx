@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { POPULAR_RECITERS, AI_TIER_INFO, RECITATION_ACCURACY_PROFILES, VERSE_PAUSE_OPTIONS } from '../hooks/useSettings';
-import type { AppSettings, AiTier, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
+import type { AppSettings, AiMode, RecitationAccuracy, ThemeMode, ViewMode, VersePause } from '../hooks/useSettings';
 
 interface SettingsPanelProps {
   settings: AppSettings;
@@ -479,7 +479,7 @@ export function SettingsPanel({ settings, onUpdate, onClose }: SettingsPanelProp
                   AI Mode
                 </label>
                 <div className="flex gap-2">
-                  {(Object.keys(AI_TIER_INFO) as AiTier[]).map(t => {
+                  {(Object.keys(AI_TIER_INFO) as AiMode[]).map(t => {
                     const info = AI_TIER_INFO[t];
                     const selected = settings.aiTier === t;
                     return (
