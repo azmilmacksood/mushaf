@@ -33,9 +33,10 @@ if (selectedDevices.length === 0) {
   throw new Error(`Unknown preview device: ${requestedDevice}`);
 }
 
-async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
-  await page.evaluate(({ title, detail, bottom }) => {
+async function showCaption(page, title, detail, duration = 2400) {
+  await page.evaluate(({ title, detail }) => {
     document.getElementById('app-preview-caption')?.remove();
+    const isTablet = window.innerWidth >= 700;
 
     const caption = document.createElement('div');
     caption.id = 'app-preview-caption';
@@ -43,59 +44,56 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
       position: 'fixed',
       left: '50%',
       width: 'calc(100% - 36px)',
-      maxWidth: '520px',
-      bottom: `${bottom}px`,
+      maxWidth: isTablet ? '560px' : '390px',
+      top: isTablet ? '34px' : '28px',
       zIndex: '9999',
-      display: 'grid',
-      gridTemplateColumns: '4px 1fr',
-      columnGap: '12px',
-      padding: '12px 14px',
+      padding: isTablet ? '15px 22px 16px' : '13px 18px 14px',
       border: '1px solid rgba(5,150,105,.18)',
-      borderRadius: '16px',
+      borderRadius: '18px',
       color: '#064e3b',
       background: 'linear-gradient(135deg, rgba(255,255,255,.96), rgba(236,253,245,.92))',
       boxShadow: '0 12px 32px rgba(6,78,59,.16), inset 0 1px 0 rgba(255,255,255,.8)',
       backdropFilter: 'blur(20px) saturate(1.2)',
       WebkitBackdropFilter: 'blur(20px) saturate(1.2)',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      textAlign: 'center',
       opacity: '0',
-      transform: 'translate(-50%, 9px) scale(.985)',
+      transform: 'translate(-50%, -9px) scale(.985)',
       transition: 'opacity 320ms ease, transform 320ms cubic-bezier(.2,.8,.2,1)',
       pointerEvents: 'none',
     });
 
     const accent = document.createElement('div');
     Object.assign(accent.style, {
-      width: '4px',
-      height: '100%',
-      minHeight: '42px',
+      width: isTablet ? '46px' : '38px',
+      height: '3px',
+      margin: '0 auto 8px',
       borderRadius: '999px',
-      background: 'linear-gradient(180deg, #10b981, #047857)',
+      background: 'linear-gradient(90deg, #10b981, #047857)',
     });
     caption.appendChild(accent);
 
-    const copy = document.createElement('div');
     const eyebrow = document.createElement('div');
     eyebrow.textContent = 'MUSHAF AL-QARI';
     Object.assign(eyebrow.style, {
-      marginBottom: '3px',
+      marginBottom: '4px',
       color: '#059669',
-      fontSize: '8px',
+      fontSize: isTablet ? '10px' : '9px',
       lineHeight: '1',
       fontWeight: '800',
-      letterSpacing: '.18em',
+      letterSpacing: '.2em',
     });
-    copy.appendChild(eyebrow);
+    caption.appendChild(eyebrow);
 
     const heading = document.createElement('div');
     heading.textContent = title;
     Object.assign(heading.style, {
-      fontSize: '17px',
+      fontSize: isTablet ? '23px' : '19px',
       lineHeight: '1.18',
       fontWeight: '760',
       letterSpacing: '-0.015em',
     });
-    copy.appendChild(heading);
+    caption.appendChild(heading);
 
     if (detail) {
       const supporting = document.createElement('div');
@@ -103,27 +101,26 @@ async function showCaption(page, title, detail, duration = 2400, bottom = 42) {
       Object.assign(supporting.style, {
         marginTop: '4px',
         color: '#286b59',
-        fontSize: '11.5px',
-        lineHeight: '1.3',
+        fontSize: isTablet ? '15px' : '13px',
+        lineHeight: '1.35',
         fontWeight: '500',
       });
-      copy.appendChild(supporting);
+      caption.appendChild(supporting);
     }
 
-    caption.appendChild(copy);
     document.body.appendChild(caption);
     requestAnimationFrame(() => {
       caption.style.opacity = '1';
       caption.style.transform = 'translate(-50%, 0) scale(1)';
     });
-  }, { title, detail, bottom });
+  }, { title, detail });
 
   await page.waitForTimeout(duration);
   await page.evaluate(() => {
     const caption = document.getElementById('app-preview-caption');
     if (!caption) return;
     caption.style.opacity = '0';
-    caption.style.transform = 'translate(-50%, 6px) scale(.99)';
+    caption.style.transform = 'translate(-50%, -6px) scale(.99)';
   });
   await page.waitForTimeout(380);
 }
@@ -333,7 +330,7 @@ async function recordPreview(browser, device) {
 
   await page.getByRole('button', { name: /AI/ }).click();
   await page.waitForTimeout(600);
-  await showCaption(page, 'Ask with Quranic context', 'Thoughtful prompts for deeper study and reflection.', 2400, 166);
+  await showCaption(page, 'Ask with Quranic context', 'Thoughtful prompts for deeper study and reflection.', 2400);
 
   await showBrandCard(page, {
     title: 'Read. Listen. Reflect.',

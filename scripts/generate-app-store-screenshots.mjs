@@ -138,49 +138,44 @@ const captures = [
 const layouts = [
   {
     file: '01-beautiful-mushaf.png',
-    heading: 'Authentic Madinah Mushaf',
-    pill: 'Powerful tools. Completely free.',
-    detail: 'No ads. No pop-ups. No subscriptions. No paywalls.',
+    headingLines: ['Authentic Madinah', 'Mushaf'],
+    pill: 'Beautiful. Focused. Free.',
+    verticalShift: 0.045,
     style: 'tilted',
     sources: ['reader'],
   },
   {
     file: '02-complete-mushaf.png',
-    heading: 'The complete Mushaf',
-    pill: 'in your pocket',
-    detail: 'Beautiful Mushaf pages in light and dark',
+    headingLines: ['Beautiful in', 'every mode'],
+    pill: 'Light or dark',
     style: 'triple',
     sources: ['reader-dark', 'reader', 'reader-alt'],
   },
   {
     file: '03-translation-and-tafsir.png',
-    heading: 'Read, translate',
-    pill: '& explore tafsir',
-    detail: 'Trusted resources beside every verse',
+    headingLines: ['Understand', 'every verse'],
+    pill: 'Translation & tafsir',
     style: 'feature',
     sources: ['resources', 'reader-dark'],
   },
   {
     file: '04-search-and-navigate.png',
-    heading: 'Find every Surah',
-    pill: 'and verse',
-    detail: 'Fast navigation across the entire Qur’an',
+    headingLines: ['Find any Surah', 'or verse'],
+    pill: 'Search in seconds',
     style: 'dual',
     sources: ['search', 'reader-alt'],
   },
   {
     file: '05-ai-study-companion.png',
-    heading: 'Study deeper with',
-    pill: 'AI guidance',
-    detail: 'Ask questions grounded in the verse',
+    headingLines: ['Ask. Learn.', 'Reflect.'],
+    pill: 'Quran-guided AI',
     style: 'single',
     sources: ['ai'],
   },
   {
     file: '06-personalized-reading.png',
-    heading: 'Your reading,',
-    pill: 'with no distractions',
-    detail: 'Reading mode, appearance, and reciter settings',
+    headingLines: ['Make reading', 'your own'],
+    pill: 'Thoughtful settings',
     style: 'feature',
     sources: ['settings', 'reader'],
   },
@@ -196,9 +191,9 @@ function escapeXml(value) {
 function backgroundSvg(device, layout) {
   const { width, height } = device.output;
   const isPhone = device.form === 'phone';
-  const headingSize = isPhone ? 58 : 76;
-  const pillSize = isPhone ? 54 : 70;
-  const detailSize = isPhone ? 29 : 36;
+  const contentOffset = height * (layout.verticalShift ?? 0);
+  const headingSize = isPhone ? 84 : 112;
+  const pillSize = isPhone ? 64 : 82;
   const pillWidth = Math.min(width * 0.82, layout.pill.length * pillSize * 0.58 + 90);
   const pillX = (width - pillWidth) / 2;
   return Buffer.from(`
@@ -216,16 +211,13 @@ function backgroundSvg(device, layout) {
       <rect width="${width}" height="${height}" fill="url(#emeraldBackground)"/>
       <path d="M 0 ${height * 0.76} Q ${width * 0.32} ${height * 0.68}, ${width * 0.58} ${height * 0.79} T ${width} ${height * 0.73} L ${width} ${height} L 0 ${height} Z" fill="#c7ead8"/>
       <path d="M 0 ${height * 0.86} Q ${width * 0.34} ${height * 0.76}, ${width * 0.64} ${height * 0.88} T ${width} ${height * 0.82} L ${width} ${height} L 0 ${height} Z" fill="url(#emeraldWave)" opacity="0.78"/>
-      <text x="${width / 2}" y="${isPhone ? 100 : 90}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${isPhone ? 22 : 27}" font-weight="700"
-        letter-spacing="5" fill="#0f766e">MUSHAF AL-QARI</text>
-      <text x="${width / 2}" y="${isPhone ? 175 : 185}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${headingSize}" font-weight="700" fill="#064e3b">${escapeXml(layout.heading)}</text>
-      <rect x="${pillX}" y="${isPhone ? 215 : 235}" width="${pillWidth}" height="${isPhone ? 78 : 94}" rx="18" fill="#047857"/>
-      <text x="${width / 2}" y="${isPhone ? 271 : 303}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${pillSize}" font-weight="700" fill="#ecfdf5">${escapeXml(layout.pill)}</text>
-      <text x="${width / 2}" y="${isPhone ? 355 : 385}" text-anchor="middle"
-        font-family="Arial, sans-serif" font-size="${detailSize}" fill="#286b59">${escapeXml(layout.detail)}</text>
+      <text x="${width / 2}" y="${(isPhone ? 112 : 98) + contentOffset}" text-anchor="middle" dominant-baseline="middle"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="${headingSize}" font-weight="780" fill="#064e3b">${escapeXml(layout.headingLines[0])}</text>
+      <text x="${width / 2}" y="${(isPhone ? 202 : 218) + contentOffset}" text-anchor="middle" dominant-baseline="middle"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="${headingSize}" font-weight="780" fill="#064e3b">${escapeXml(layout.headingLines[1])}</text>
+      <rect x="${pillX}" y="${(isPhone ? 268 : 280) + contentOffset}" width="${pillWidth}" height="${isPhone ? 92 : 116}" rx="20" fill="#047857"/>
+      <text x="${width / 2}" y="${(isPhone ? 314 : 338) + contentOffset}" text-anchor="middle" dominant-baseline="middle"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="${pillSize}" font-weight="750" fill="#ecfdf5">${escapeXml(layout.pill)}</text>
     </svg>
   `);
 }
@@ -328,7 +320,7 @@ async function buildLayers(device, layout, rawPaths) {
     ...spec,
     width: Math.round(spec.width * widthScale),
     left: Math.round(spec.left * widthScale),
-    top: Math.round(spec.top * heightScale),
+    top: Math.round(spec.top * heightScale + device.output.height * (layout.verticalShift ?? 0)),
   }));
 
   const layers = [];
