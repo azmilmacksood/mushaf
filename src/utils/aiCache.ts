@@ -16,7 +16,7 @@ interface CacheEntry {
 
 function generateKey(question: string, verseKey?: string, tier?: string): string {
   const normalized = question.toLowerCase().trim();
-  const parts = [normalized, verseKey || '', tier || 'quick'];
+  const parts = [normalized, verseKey || '', tier || 'scholar'];
   return CACHE_PREFIX + hashCode(parts.join('|'));
 }
 

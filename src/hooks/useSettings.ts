@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-export type AiMode = 'off' | 'quick' | 'classic';
+export type AiMode = 'off' | 'classic';
 export type SwipeDirection = 'horizontal' | 'vertical';
 export type RecitationAccuracy = 'beginner' | 'intermediate' | 'advanced';
 export type ViewMode = 'mushaf' | 'flowing';
@@ -98,15 +98,10 @@ export const AI_TIER_INFO: Record<AiMode, { label: string; description: string; 
     description: 'Hide AI tools and disable AI requests',
     limit: 'Disabled',
   },
-  quick: {
-    label: 'Quick',
-    description: 'Fast, concise answers',
-    limit: 'Unlimited',
-  },
   classic: {
     label: 'Classic',
     description: 'Strictly classical tafsir sources',
-    limit: '10/day',
+    limit: '100/day',
   },
 };
 
@@ -120,11 +115,7 @@ function loadSettings(): AppSettings {
       const theme: ThemeMode = parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
         ? parsed.theme
         : 'system';
-      const aiTier: AiMode = parsed.aiTier === 'off' || parsed.aiTier === 'quick' || parsed.aiTier === 'classic'
-        ? parsed.aiTier
-        : parsed.aiTier === 'scholar' || parsed.aiTier === 'research'
-          ? 'classic'
-          : DEFAULT_SETTINGS.aiTier;
+      const aiTier: AiMode = parsed.aiTier === 'off' ? 'off' : 'classic';
       const settings = {
         ...DEFAULT_SETTINGS,
         ...parsed,

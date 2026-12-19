@@ -744,7 +744,6 @@ export function RightPanel({
                   verseText={verses.find(v => v.verseKey === vk)?.textUthmani}
                   translation={verses.find(v => v.verseKey === vk)?.translation}
                   surahName={surah?.englishName}
-                  tier={aiTier === 'classic' ? 'classic' : 'quick'}
                 />
               );
             })()

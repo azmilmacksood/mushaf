@@ -12,8 +12,8 @@ var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
 
-// Register ChatClientProvider with per-tier ChatClients
-builder.Services.AddSingleton<ChatClientProvider>(_ =>
+// Classic mode uses the Scholar deployment.
+builder.Services.AddSingleton<ChatClient>(_ =>
 {
     var endpoint = Environment.GetEnvironmentVariable("AZURE_OPENAI_ENDPOINT")
         ?? "https://mazmil-openai-ne.openai.azure.com/";
@@ -22,46 +22,15 @@ builder.Services.AddSingleton<ChatClientProvider>(_ =>
 
     var aoaiClient = new AzureOpenAIClient(new Uri(endpoint), new AzureKeyCredential(apiKey));
 
-    // Quick tier: gpt-4o-mini
-    var quickDeployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT") ?? "gpt-4o-mini";
-    var quickClient = aoaiClient.GetChatClient(quickDeployment);
-
-    // Scholar tier: gpt-4o
     var scholarDeployment = Environment.GetEnvironmentVariable("AZURE_OPENAI_DEPLOYMENT_SCHOLAR") ?? "gpt-4o";
-    var scholarClient = aoaiClient.GetChatClient(scholarDeployment);
-
-    return new ChatClientProvider(quickClient, scholarClient);
+    return aoaiClient.GetChatClient(scholarDeployment);
 });
-
-// Keep singleton ChatClient for backward compatibility (points to quick tier)
-builder.Services.AddSingleton<ChatClient>(sp => sp.GetRequiredService<ChatClientProvider>().GetClient("quick"));
 
 // Register rate limiters (shared across requests)
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<TierRateLimiter>();
 
 builder.Build().Run();
-
-/// <summary>
-/// Provides ChatClient instances keyed by tier name (quick / scholar / research).
-/// </summary>
-public class ChatClientProvider
-{
-    private readonly Dictionary<string, ChatClient> _clients;
-
-    public ChatClientProvider(ChatClient quick, ChatClient scholar)
-    {
-        _clients = new Dictionary<string, ChatClient>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["quick"] = quick,
-            ["scholar"] = scholar,
-            ["research"] = scholar,
-        };
-    }
-
-    public ChatClient GetClient(string tier) =>
-        _clients.TryGetValue(tier, out var client) ? client : _clients["quick"];
-}
 
 /// <summary>
 /// Simple sliding-window rate limiter per IP address.
@@ -100,35 +69,32 @@ public class RateLimiter
 }
 
 /// <summary>
-/// Per-tier daily rate limiter. Tracks scholar/research usage per IP with midnight UTC reset.
+/// Tracks Classic usage per IP with midnight UTC reset.
 /// </summary>
 public class TierRateLimiter
 {
     private readonly ConcurrentDictionary<string, TierUsage> _usage = new();
-    private const int ScholarDailyLimit = 10;
+    private const int ScholarDailyLimit = 100;
 
     /// <summary>
-    /// Checks if the requested tier is allowed. If not, downgrades to quick.
-    /// Records usage for the tier that is ultimately used.
+    /// Records a Classic request only if the daily limit has not been reached.
     /// </summary>
-    public string ResolveAndRecord(string clientIp, string requestedTier, out int remainingScholar)
+    public bool IsAllowed(string clientIp, out int remainingScholar)
     {
         var usage = _usage.GetOrAdd(clientIp, _ => new TierUsage());
         lock (usage)
         {
             usage.ResetIfNewDay();
 
-            var tier = requestedTier.ToLowerInvariant();
+            if (usage.ScholarCount >= ScholarDailyLimit)
+            {
+                remainingScholar = 0;
+                return false;
+            }
 
-            // Both scholar and research share the same daily limit
-            if ((tier == "scholar" || tier == "research") && usage.ScholarCount >= ScholarDailyLimit)
-                tier = "quick";
-
-            if (tier == "scholar" || tier == "research")
-                usage.ScholarCount++;
-
+            usage.ScholarCount++;
             remainingScholar = Math.Max(0, ScholarDailyLimit - usage.ScholarCount);
-            return tier;
+            return true;
         }
     }
 

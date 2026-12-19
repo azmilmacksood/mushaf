@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect, lazy, Suspense } from 'react';
 import { AI_TIER_INFO } from '../hooks/useSettings';
-import type { AiMode } from '../hooks/useSettings';
 import { getCachedResponse, setCachedResponse } from '../utils/aiCache';
 import { withShareAttribution } from '../utils/share';
 import { Capacitor } from '@capacitor/core';
@@ -19,6 +18,7 @@ const AI_PING_URL = AI_FUNCTION_URL.replace(/\/ask$/, '/ping');
 
 const DAILY_LIMIT_MESSAGE = 'Your daily AI request limit has been reached. Please try again tomorrow.';
 const DAILY_LIMIT_STORAGE_PREFIX = 'quran-ai-daily-limit';
+const BACKEND_TIER = 'scholar';
 
 function getLocalDateKey(): string {
   const now = new Date();
@@ -32,7 +32,6 @@ function getDailyLimitStorageKey(tier: string): string {
 }
 
 function hasReachedDailyLimit(tier: string): boolean {
-  if (tier === 'quick') return false;
   try {
     return localStorage.getItem(getDailyLimitStorageKey(tier)) === getLocalDateKey();
   } catch {
@@ -61,7 +60,6 @@ interface AiChatProps {
   verseText?: string;
   translation?: string;
   surahName?: string;
-  tier?: Exclude<AiMode, 'off'>;
 }
 
 interface ChatMessage {
@@ -70,8 +68,12 @@ interface ChatMessage {
   tier?: string;
 }
 
-export function AiChat({ verseKey, verseText, translation, surahName, tier = 'quick' }: AiChatProps) {
-  const backendTier = tier === 'classic' ? 'scholar' : 'quick';
+interface RateLimitResponse {
+  error?: string;
+  remainingScholar?: number;
+}
+
+export function AiChat({ verseKey, verseText, translation, surahName }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -80,13 +82,12 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
   const [isTyping, setIsTyping] = useState(false);
   const [actualTier, setActualTier] = useState<string | null>(null);
   const [remainingScholar, setRemainingScholar] = useState<number | null>(null);
-  const [dailyLimitReached, setDailyLimitReached] = useState(() => hasReachedDailyLimit(backendTier));
+  const [dailyLimitReached, setDailyLimitReached] = useState(() => hasReachedDailyLimit(BACKEND_TIER));
   const [fontScale, setFontScale] = useState(() => {
     try { return Number(localStorage.getItem('quran-ai-font-scale')) || 1.15; } catch { return 1.15; }
   });
   const fullTextRef = useRef('');
   const streamingRef = useRef(false); // true when using SSE streaming (skip typing animation)
-  const tierRef = useRef(backendTier);
 
   // Clear chat when verse context changes
   useEffect(() => {
@@ -97,21 +98,6 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     setIsTyping(false);
     setActualTier(null);
   }, [verseKey, surahName]);
-
-  // Keep tier ref in sync; clear chat when tier changes
-  useEffect(() => {
-    if (tierRef.current !== backendTier) {
-      setMessages([]);
-      setFollowUps([]);
-      setInput('');
-      setTypingText('');
-      setIsTyping(false);
-      setActualTier(null);
-      setRemainingScholar(null);
-      setDailyLimitReached(hasReachedDailyLimit(backendTier));
-    }
-    tierRef.current = backendTier;
-  }, [backendTier]);
 
   useEffect(() => {
     try { localStorage.setItem('quran-ai-font-scale', String(fontScale)); } catch { /* ignore */ }
@@ -127,11 +113,18 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
 
   const markDailyLimitReached = useCallback(() => {
     setDailyLimitReached(true);
-    if (tierRef.current === 'quick') return;
     try {
-      localStorage.setItem(getDailyLimitStorageKey(tierRef.current), getLocalDateKey());
+      localStorage.setItem(getDailyLimitStorageKey(BACKEND_TIER), getLocalDateKey());
     } catch { /* ignore */ }
   }, []);
+
+  const rateLimitError = useCallback((response: RateLimitResponse) => {
+    if (response.remainingScholar === 0) {
+      markDailyLimitReached();
+      return new Error(DAILY_LIMIT_MESSAGE);
+    }
+    return new Error(response.error || 'Too many AI requests. Please wait before trying again.');
+  }, [markDailyLimitReached]);
 
   // Warmup ping to prevent Azure Function cold start
   useEffect(() => {
@@ -170,7 +163,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
 
     try {
       // Check cache first
-      const cached = getCachedResponse(question, verseKey, tierRef.current);
+      const cached = getCachedResponse(question, verseKey, BACKEND_TIER);
       if (cached) {
         if (cached.actualTier) setActualTier(cached.actualTier);
         fullTextRef.current = cached.answer;
@@ -188,7 +181,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         verseKey,
         verseText,
         translation,
-        tier: tierRef.current,
+        tier: BACKEND_TIER,
         // Limit history to last 4 messages to reduce token count and latency
         history: messages.slice(-4).map(m => ({ role: m.role, content: m.content })),
       };
@@ -201,8 +194,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           data: payload,
         });
         if (nativeRes.status === 429) {
-          markDailyLimitReached();
-          throw new Error(DAILY_LIMIT_MESSAGE);
+          const response: RateLimitResponse = typeof nativeRes.data === 'string'
+            ? JSON.parse(nativeRes.data)
+            : nativeRes.data;
+          throw rateLimitError(response);
         }
         if (nativeRes.status < 200 || nativeRes.status >= 300) throw new Error('Failed to get response');
         // Native gets SSE text — parse it
@@ -229,10 +224,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           .filter(l => !l.trimStart().startsWith('>>>FOLLOWUP:'))
           .join('\n')
           .replace(/\n{2,}$/, '\n');
-        setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
+        setCachedResponse(question, verseKey, BACKEND_TIER, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
-        if (resRemaining === 0 && tierRef.current !== 'quick') markDailyLimitReached();
+        if (resRemaining === 0) markDailyLimitReached();
         fullTextRef.current = cleanedAnswer;
         setTypingText('');
         setIsTyping(true);
@@ -246,8 +241,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         });
 
         if (res.status === 429) {
-          markDailyLimitReached();
-          throw new Error(DAILY_LIMIT_MESSAGE);
+          throw rateLimitError(await res.json());
         }
         if (!res.ok) throw new Error('Failed to get response');
 
@@ -309,10 +303,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
           .join('\n')
           .replace(/\n{2,}$/, '\n');
 
-        setCachedResponse(question, verseKey, tierRef.current, cleanedAnswer, followUpsResult, resTier);
+        setCachedResponse(question, verseKey, BACKEND_TIER, cleanedAnswer, followUpsResult, resTier);
         if (resTier) setActualTier(resTier);
         if (resRemaining != null) setRemainingScholar(resRemaining);
-        if (resRemaining === 0 && tierRef.current !== 'quick') markDailyLimitReached();
+        if (resRemaining === 0) markDailyLimitReached();
         // Add completed message
         streamingRef.current = false;
         setIsTyping(false);
@@ -329,7 +323,7 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
     } finally {
       setLoading(false);
     }
-  }, [input, loading, dailyLimitReached, verseKey, verseText, translation, markDailyLimitReached]);
+  }, [input, loading, dailyLimitReached, verseKey, verseText, translation, markDailyLimitReached, rateLimitError]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -363,12 +357,10 @@ export function AiChat({ verseKey, verseText, translation, surahName, tier = 'qu
         "What are the most frequently mentioned prophets in the Quran?",
       ];
 
-  const tierInfo = AI_TIER_INFO[tier];
-  const modeLabel = tier === 'quick'
-    ? `${tierInfo.label} mode`
-    : remainingScholar != null
-      ? `${tierInfo.label} mode (${remainingScholar} ${remainingScholar === 1 ? 'response' : 'responses'} left)`
-      : `${tierInfo.label} mode`;
+  const tierInfo = AI_TIER_INFO.classic;
+  const modeLabel = remainingScholar != null
+    ? `${tierInfo.label} mode (${remainingScholar} ${remainingScholar === 1 ? 'response' : 'responses'} left)`
+    : `${tierInfo.label} mode`;
 
   return (
     <div

@@ -12,32 +12,9 @@ namespace QuranAiFunc;
 public class AskFunction
 {
     private readonly ILogger _logger;
-    private readonly ChatClientProvider _clientProvider;
+    private readonly ChatClient _chatClient;
     private readonly RateLimiter _rateLimiter;
     private readonly TierRateLimiter _tierRateLimiter;
-
-    private static readonly Dictionary<string, int> TierMaxTokens = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["quick"] = 1200,
-        ["scholar"] = 4000,
-        ["research"] = 4000,
-    };
-
-    private const string SystemPrompt = """
-        You are a knowledgeable Quran assistant. Answer questions about Quranic verses, meanings, tafsir, Arabic linguistics, and surah context.
-        
-        Guidelines:
-        - Be concise but substantive — give meaningful insight, not surface-level summaries
-        - Always cite Surah:Ayah references when relevant
-        - Mention the Arabic term and its meaning when discussing key concepts
-        - If a verse has a well-known reason for revelation (sabab al-nuzul), mention it briefly
-        - Connect to practical lessons when appropriate
-        
-        If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
-        However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
-        End with exactly 3 follow-up suggestions as direct Quran questions (not meta-questions like "Would you like to know...").
-        Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
-        """;
 
     private const string ScholarSystemPrompt = """
         You are a Quran assistant that strictly references classical tafsir sources only.
@@ -72,45 +49,10 @@ public class AskFunction
         Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
         """;
 
-    private const string ResearchSystemPrompt = """
-        You are a deeply knowledgeable Quran scholar assistant. Provide thorough, detailed, and academically rigorous answers about Quranic verses, tafsir, Arabic linguistics, historical context, and Islamic scholarship.
-        
-        When answering:
-        - Reference classical tafsir works (Ibn Kathir, al-Tabari, al-Qurtubi, al-Razi, etc.) when relevant
-        - Explain Arabic root words, morphology, and rhetorical devices (balagha) in the verses
-        - Discuss the asbab al-nuzul (reasons for revelation) when applicable
-        - Mention different scholarly opinions and interpretive traditions
-        - Connect verses to broader Quranic themes and cross-references
-        - Be comprehensive — do not cut answers short
-        
-        REFERENCES:
-        - At the end of your answer (before follow-ups), include a "**References:**" section with clickable links.
-        - For Quran verses, link to: https://quran.com/SURAH:AYAH (e.g., https://quran.com/2:255)
-        - For tafsir references, use these exact URL slugs with SURAH:AYAH format:
-          - Ibn Kathir (English): https://quran.com/SURAH:AYAH/tafsirs/en-tafisr-ibn-kathir
-          - Ibn Kathir (Arabic): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-ibn-kathir
-          - Al-Tabari: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-tabari
-          - Al-Qurtubi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-qurtubi
-          - Al-Sa'di: https://quran.com/SURAH:AYAH/tafsirs/ar-tafseer-al-saddi
-          - Al-Baghawi: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-baghawi
-          - Al-Wasit (Tantawi): https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-al-wasit
-          - Tafsir Muyassar: https://quran.com/SURAH:AYAH/tafsirs/ar-tafsir-muyassar
-        - For tafsirs not listed above, link to the general page: https://quran.com/SURAH/AYAH/tafsirs
-        - For hadith, provide the collection name, book and hadith number.
-        - For academic works, provide the author, title, and year.
-        - Example: [Tafsir Ibn Kathir, 2:255](https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir)
-        
-        If a question is clearly unrelated to the Quran (e.g., coding, politics, sports), politely decline with: "I can only help with questions about the Quran and its verses."
-        However, always interpret follow-up questions generously in the context of the ongoing conversation — if the user is continuing a Quran discussion, answer helpfully.
-        Cite Surah:Ayah references when relevant.
-        End with exactly 3 follow-up suggestions as direct Quran questions (not meta-questions like "Would you like to know...").
-        Format each on its own line prefixed with ">>>FOLLOWUP:" (no space after colon).
-        """;
-
-    public AskFunction(ILoggerFactory loggerFactory, ChatClientProvider clientProvider, RateLimiter rateLimiter, TierRateLimiter tierRateLimiter)
+    public AskFunction(ILoggerFactory loggerFactory, ChatClient chatClient, RateLimiter rateLimiter, TierRateLimiter tierRateLimiter)
     {
         _logger = loggerFactory.CreateLogger<AskFunction>();
-        _clientProvider = clientProvider;
+        _chatClient = chatClient;
         _rateLimiter = rateLimiter;
         _tierRateLimiter = tierRateLimiter;
     }
@@ -154,17 +96,26 @@ public class AskFunction
             return badReq;
         }
 
-        // Resolve tier with daily rate limiting and auto-downgrade
-        var requestedTier = string.IsNullOrWhiteSpace(askRequest.Tier) ? "quick" : askRequest.Tier.Trim().ToLowerInvariant();
-        if (!TierMaxTokens.ContainsKey(requestedTier))
-            requestedTier = "quick";
+        if (!_tierRateLimiter.IsAllowed(clientIp, out var remainingScholar))
+        {
+            var tooMany = req.CreateResponse(HttpStatusCode.TooManyRequests);
+            var retryAfterSeconds = (int)Math.Ceiling((DateTime.UtcNow.Date.AddDays(1) - DateTime.UtcNow).TotalSeconds);
+            tooMany.Headers.Add("Retry-After", retryAfterSeconds.ToString());
+            tooMany.Headers.Add("Content-Type", "application/json");
+            await tooMany.WriteStringAsync(JsonSerializer.Serialize(new
+            {
+                error = "Your daily AI request limit has been reached. Please try again tomorrow.",
+                remainingScholar = 0,
+                retryAfterSeconds
+            }));
+            return tooMany;
+        }
 
-        var actualTier = _tierRateLimiter.ResolveAndRecord(clientIp, requestedTier, out var remainingScholar);
-        var chatClient = _clientProvider.GetClient(actualTier);
+        const string actualTier = "scholar";
 
         var messages = new List<ChatMessage>
         {
-            new SystemChatMessage(actualTier == "research" ? ResearchSystemPrompt : actualTier == "scholar" ? ScholarSystemPrompt : SystemPrompt)
+            new SystemChatMessage(ScholarSystemPrompt)
         };
 
         // Add verse context if provided
@@ -184,8 +135,7 @@ public class AskFunction
         // Add conversation history for multi-turn context
         if (askRequest.History != null)
         {
-            // Limit history to control token usage (more for scholar)
-            var historyLimit = (actualTier == "scholar" || actualTier == "research") ? 10 : 6;
+            const int historyLimit = 10;
             var recentHistory = askRequest.History.Length > historyLimit
                 ? askRequest.History[^historyLimit..]
                 : askRequest.History;
@@ -203,11 +153,10 @@ public class AskFunction
 
         try
         {
-            var maxTokens = TierMaxTokens[actualTier];
             var options = new ChatCompletionOptions
             {
                 Temperature = 0.7f,
-                MaxOutputTokenCount = maxTokens,
+                MaxOutputTokenCount = 4000,
             };
 
             // Use streaming for faster time-to-first-token
@@ -221,7 +170,7 @@ public class AskFunction
             var stream = response.Body;
             var writer = new System.IO.StreamWriter(stream, leaveOpen: true);
 
-            await foreach (var update in chatClient.CompleteChatStreamingAsync(messages, options))
+            await foreach (var update in _chatClient.CompleteChatStreamingAsync(messages, options))
             {
                 foreach (var part in update.ContentUpdate)
                 {
