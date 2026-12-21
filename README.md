@@ -79,7 +79,10 @@ user-assigned managed identity with **Website Contributor** scoped only to
 the existing `quran-ai-func` function app. Its federated credential must use
 issuer `https://token.actions.githubusercontent.com`, audience
 `api://AzureADTokenExchange`, and subject
-`repo:azmilmacksood/mushaf:ref:refs/heads/main`. Set repository variables
+`repo:azmilmacksood@18195181/mushaf@1505926491:ref:refs/heads/main`.
+This is the subject actually issued by GitHub for this repository, including
+immutable owner/repository IDs; the legacy name-only subject does not match.
+Set repository variables
 `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` for that identity.
 The deployment job grants only `id-token: write` and `contents: read` and runs
 only on `main`, including manual dispatches. `azure/login` authenticates before
