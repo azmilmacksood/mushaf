@@ -2,7 +2,7 @@
 
 A Quran reading and study app with authentic Mushaf typography, audio recitation, translations, and tafsir.
 
-**[Open Mushaf Al-Qari](https://quran.alqari.no)**
+**[Open Mushaf Al-Qari](https://mushaf.alqari.no)**
 
 ## Features
 
@@ -63,7 +63,7 @@ For browser tests, install Chromium with `npx playwright install chromium`, then
 
 ## Privacy and attribution
 
-See the [privacy policy](https://quran.alqari.no/privacy.html), [support page](https://quran.alqari.no/support.html), and [font licenses and artwork attribution](licenses/README.md).
+See the [privacy policy](https://mushaf.alqari.no/privacy.html), [support page](https://mushaf.alqari.no/support.html), and [font licenses and artwork attribution](licenses/README.md).
 
 Quran reading resources and audio use Quran.com/Quran CDN services; Mushaf rendering uses QCF4 fonts. Branding uses Scheherazade New glyph outlines under the SIL Open Font License.
 
