@@ -28,3 +28,13 @@ public/fonts/qcf4/
 public/data/qcf4/
 
 .test-audio/
+
+# Local verification output and signing material
+playwright-report/
+*.tsbuildinfo
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+/api/local.settings.json

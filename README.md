@@ -47,6 +47,54 @@ npm run build    # Production build
 npm run preview  # Preview production build
 ```
 
+## Standalone publishing
+
+This repository is the publishing source for Mushaf. The former `quran-app/`
+contents now live at the root, including the `api/` speech-token function.
+The Classic AI backend remains in `quran-ai-func/`; the ancillary Python
+service and its history remain in `quran-whisper-api/`.
+
+| Workflow | Manual dispatch on `main` | Destination |
+| --- | --- | --- |
+| `deploy-quran-app.yml` | No inputs | Existing Azure Static Web App `rg-quran-app/quran-mushaf-app`, root `dist` plus `api` |
+| `deploy-quran-ai-func.yml` | No inputs | Existing Azure Function `quran-ai-func` |
+| `build-android-app.yml` | `build_type=release` | Signed AAB artifact only, no Google Play upload |
+| `build-ios-app.yml` | `build_type=release`, `upload_to_store=false` | Signed IPA artifact only, no Apple/TestFlight upload |
+
+Keep the production domain `https://quran.alqari.no`, Azure hostname
+`orange-forest-06e91030f.7.azurestaticapps.net`, backend URLs, browser storage
+keys, native ID `com.alqari.quran`, and existing signing identities unchanged.
+Classic-only AI and its server-side 100/day quota are retained.
+
+Native CI requires repository variable `NATIVE_BUILD_NUMBER_OFFSET=1000`.
+Both platforms use validated offset + workflow run number, above the previous
+Android code 63 and iOS build 198, without changing marketing version 1.0.63.
+Do not lower the offset, submit older runs after newer builds, or reuse a rerun
+as a new store build. See the [Android](ANDROID_BUILD_GUIDE.md) and
+[iOS](IOS_BUILD_GUIDE.md) guides for continuity limits and explicit store publishing.
+
+Required deployment secrets: `QURAN_AZURE_STATIC_WEB_APPS_API_TOKEN` and
+`AZURE_FUNCTIONAPP_PUBLISH_PROFILE`. The speech-token API also uses the existing
+Azure application settings (not repository secrets). Native signing and optional
+Apple upload secret names are listed in the native guides. Preserve Azure runtime
+settings, including the Classic/Scholar deployment and speech configuration.
+
+Before publishing changes, run from the repository root:
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+node --test scripts/native-build-number.test.mjs
+npx playwright test e2e/ai-modes.spec.ts --project=mobile
+dotnet publish quran-ai-func/QuranAiFunc.csproj -c Release -o quran-ai-func/output
+```
+
+The existing `v*` tags and filtered component history are retained. The migrated
+`v1.0.63` GitHub Release preserves its original title, notes and signed AAB;
+it is not a new store release. Do not dispatch native workflows from historical
+tags during migration: those commits predate the standalone path changes.
+
 ## Privacy
 
 Mushaf Al-Qari collects no personal data. See [Privacy Policy](https://quran.alqari.no/privacy.html).

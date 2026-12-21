@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'quran-ai-func/**'
+      - '.github/workflows/deploy-quran-ai-func.yml'
   workflow_dispatch:
 
 env:
@@ -25,8 +26,7 @@ jobs:
 
       - name: Build
         run: |
-          cd ${{ env.AZURE_FUNCTIONAPP_PACKAGE_PATH }}
-          dotnet publish -c Release -o ./output
+          dotnet publish "${{ env.AZURE_FUNCTIONAPP_PACKAGE_PATH }}/QuranAiFunc.csproj" -c Release -o "${{ env.AZURE_FUNCTIONAPP_PACKAGE_PATH }}/output"
 
       - name: Deploy to Azure Functions
         uses: Azure/functions-action@v1

@@ -14,15 +14,17 @@ on:
         options:
           - development
           - release
+      upload_to_store:
+        description: 'Upload release to App Store Connect (leave false for verification)'
+        required: true
+        default: false
+        type: boolean
 
 jobs:
   build-ios:
     runs-on: macos-15
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    defaults:
-      run:
-        working-directory: quran-app
 
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +34,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: quran-app/package-lock.json
+          cache-dependency-path: package-lock.json
+
+      - name: Validate native build number
+        env:
+          NATIVE_BUILD_NUMBER_OFFSET: ${{ vars.NATIVE_BUILD_NUMBER_OFFSET }}
+        run: |
+          node --test scripts/native-build-number.test.mjs
+          node scripts/native-build-number.mjs
 
       - name: Install dependencies
         run: npm ci
@@ -109,7 +118,7 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             PROVISIONING_PROFILE_SPECIFIER="Mushaf AlQari AppStore" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }}
+            CURRENT_PROJECT_VERSION="$NATIVE_BUILD_NUMBER"
 
       - name: Export IPA
         if: github.event_name == 'push' || inputs.build_type == 'release'
@@ -139,16 +148,28 @@ jobs:
             -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
             -exportPath $RUNNER_TEMP/export
 
+      - name: Verify signed IPA identity and version
+        if: github.event_name == 'push' || inputs.build_type == 'release'
+        run: |
+          IPA_PATH=$(find "$RUNNER_TEMP/export" -name "*.ipa" -print -quit)
+          unzip -q "$IPA_PATH" -d "$RUNNER_TEMP/ipa-verification"
+          APP_PATH=$(find "$RUNNER_TEMP/ipa-verification/Payload" -maxdepth 1 -name "*.app" -print -quit)
+          codesign --verify --deep --strict "$APP_PATH"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist")" = "com.alqari.quran"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP_PATH/Info.plist")" = "$(node -p "require('./package.json').version")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP_PATH/Info.plist")" = "$NATIVE_BUILD_NUMBER"
+
       - name: Upload IPA artifact
         if: github.event_name == 'push' || inputs.build_type == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: QuranAlQari.ipa
           path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: error
           retention-days: 14
 
       - name: Upload to App Store Connect
-        if: github.event_name == 'push' || inputs.build_type == 'release'
+        if: github.event_name == 'push' || (inputs.build_type == 'release' && inputs.upload_to_store)
         env:
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}

@@ -18,9 +18,6 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: quran-app
 
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +27,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: quran-app/package-lock.json
+          cache-dependency-path: package-lock.json
+
+      - name: Validate native build number
+        env:
+          NATIVE_BUILD_NUMBER_OFFSET: ${{ vars.NATIVE_BUILD_NUMBER_OFFSET }}
+        run: |
+          node --test scripts/native-build-number.test.mjs
+          node scripts/native-build-number.mjs
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -50,7 +54,7 @@ jobs:
       # Development build (debug APK)
       - name: Build debug APK
         if: github.event_name != 'push' && inputs.build_type != 'release'
-        working-directory: quran-app/android
+        working-directory: android
         run: ./gradlew assembleDebug
 
       - name: Upload debug APK
@@ -58,7 +62,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: al-qari-debug.apk
-          path: quran-app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 14
 
       # Release build (signed AAB for Play Store)
@@ -68,7 +73,7 @@ jobs:
 
       - name: Build release AAB
         if: github.event_name == 'push' || inputs.build_type == 'release'
-        working-directory: quran-app/android
+        working-directory: android
         env:
           KEYSTORE_FILE: release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -76,17 +81,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ./gradlew bundleRelease \
+            -PnativeBuildNumber="$NATIVE_BUILD_NUMBER" \
             -Pandroid.injected.signing.store.file=$PWD/app/release.keystore \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Verify signed release AAB
+        if: github.event_name == 'push' || inputs.build_type == 'release'
+        run: |
+          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab > "$RUNNER_TEMP/aab-verification.txt"
+          grep -q "jar verified." "$RUNNER_TEMP/aab-verification.txt"
 
       - name: Upload release AAB
         if: github.event_name == 'push' || inputs.build_type == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: al-qari-release.aab
-          path: quran-app/android/app/build/outputs/bundle/release/app-release.aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           retention-days: 14
 
       - name: Clean up keystore

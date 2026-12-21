@@ -19,7 +19,7 @@ The Al-Qari app uses **Capacitor** to wrap the web app into a native Android app
 ### Build & open in Android Studio
 
 ```bash
-cd quran-app
+cd mushaf
 npm install
 npm run android:sync    # Build web app + sync to Android project
 npm run android:open    # Opens Android Studio
@@ -54,9 +54,9 @@ No signing or fees required for sideloading debug builds.
 
 The workflow `.github/workflows/build-android-app.yml` provides two build modes:
 
-### 1. Development Build (automatic)
+### 1. Development Build (manual)
 
-Runs on every push to `main` that touches `quran-app/`. Builds a **debug APK** and uploads it as a downloadable artifact.
+Dispatch with `build_type=development`. Builds a **debug APK** and uploads it as a downloadable artifact. Native builds do not run on ordinary `main` pushes.
 
 **To download:**
 1. Go to **Actions** tab → click the workflow run
@@ -69,6 +69,12 @@ Runs on every push to `main` that touches `quran-app/`. Builds a **debug APK** a
 Trigger via **Actions tab → "Build Quran Android App" → Run workflow → select "release"**.
 
 Builds a signed `.aab` (Android App Bundle) for Google Play Store upload.
+
+Tags matching `v*` also build a signed release. Neither path uploads to Google Play; upload remains a separate, explicitly authorized operation. For migration verification, dispatch `build_type=release` on `main` without creating a tag.
+
+CI overrides `versionCode` with the validated `NATIVE_BUILD_NUMBER_OFFSET + github.run_number` (repository variable `NATIVE_BUILD_NUMBER_OFFSET=1000`). This starts above the previous Android code 63 and iOS build 198 while preserving marketing version **1.0.63** and application ID **com.alqari.quran**. Never lower/reset the offset or reuse an older workflow run for a new store submission: reruns retain the same number. The shared counter fails outside 199-9999 to respect iOS build-number limits; plan a new numbering scheme before exhaustion. Local builds without `-PnativeBuildNumber` retain code 63.
+
+Reuse the existing signing keystore and aliases during repository migration; do not generate replacement identities.
 
 ### Required GitHub Secrets for Release Builds
 
@@ -144,7 +150,7 @@ First review typically takes 1-3 days.
 ## Project Structure
 
 ```
-quran-app/
+mushaf/
 ├── capacitor.config.ts          # Capacitor configuration
 ├── android/                     # Native Android project
 │   ├── app/

@@ -16,6 +16,8 @@ The Mushaf Al-Qari app uses **Capacitor** to wrap the web app into a native iOS 
 
 ## Step 1: Generate a Certificate Signing Request (CSR)
 
+For the repository migration, reuse the existing certificate, provisioning profile, team and App Store record. The initial-setup instructions below are not instructions to replace existing signing identities.
+
 Open PowerShell or Git Bash and run:
 
 ```bash
@@ -113,13 +115,15 @@ Go to your repo → **Settings → Secrets and variables → Actions** → **New
 
 ## Step 8: Build via GitHub Actions
 
-### Development Build (automatic)
-Runs on every push to `main` that touches `quran-app/`. Builds for iOS Simulator (no signing) to validate compilation.
+### Development Build (manual)
+Dispatch with `build_type=development` and `upload_to_store=false`. Builds for iOS Simulator (no signing) to validate compilation. Ordinary `main` pushes do not build native apps.
 
 ### Release Build (manual)
 1. Go to **Actions** tab → **"Build Quran iOS App"**
-2. Click **Run workflow** → select **"release"**
-3. The workflow builds a signed `.ipa` and uploads it as a GitHub artifact
+2. Click **Run workflow** → select **"release"**, keeping **upload_to_store=false**
+3. The workflow builds a signed `.ipa` and uploads it as a GitHub artifact only. This is the migration verification path; it does not contact App Store Connect or TestFlight.
+
+CI sets `CURRENT_PROJECT_VERSION` to the validated `NATIVE_BUILD_NUMBER_OFFSET + github.run_number`. Set the repository variable `NATIVE_BUILD_NUMBER_OFFSET=1000` so fresh workflow counters exceed the previous iOS build **198** (and Android code **63**). Marketing version **1.0.63**, bundle ID **com.alqari.quran**, and provisioning specifier **Mushaf AlQari AppStore** stay unchanged. Never lower/reset this offset or submit an old rerun: reruns reuse the original build number. The shared counter allows 199-9999 (Apple's first build-number component is four digits); revise the scheme before exhaustion.
 
 ---
 
@@ -136,11 +140,11 @@ Add an App Store Connect API key for automated uploads:
 
 | Secret | Value |
 |--------|-------|
-| `ASC_KEY_ID` | API Key ID |
-| `ASC_ISSUER_ID` | Issuer ID |
+| `ASC_API_KEY_ID` | API Key ID |
+| `ASC_API_ISSUER_ID` | Issuer ID |
 | `ASC_API_KEY_BASE64` | Base64-encoded `.p8` file |
 
-The CI workflow will automatically upload the `.ipa` to App Store Connect using `xcrun notarytool` / `altool`.
+An explicitly authorized manual release with `upload_to_store=true` uploads using `xcrun altool`. Future pushes of `v*` tags retain automatic signed release and App Store Connect upload behavior. Do not push a new tag or enable upload for migration verification.
 
 ### Option B: Manual upload via web
 
@@ -182,7 +186,7 @@ After adding secrets to GitHub, **securely store** these files and **delete loca
 ## Project Structure
 
 ```
-quran-app/
+mushaf/
 ├── capacitor.config.ts      # Capacitor configuration
 ├── ios/                      # Native iOS project
 │   ├── App/

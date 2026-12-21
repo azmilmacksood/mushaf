@@ -4,7 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'quran-app/**'
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/copy-qcf4.js'
+      - 'package*.json'
+      - '*.config.*'
+      - 'tsconfig*.json'
+      - 'index.html'
+      - '.npmrc'
       - '.github/workflows/deploy-quran-app.yml'
   workflow_dispatch:
 
@@ -16,12 +24,11 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-          cache-dependency-path: quran-app/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install and build
-        working-directory: quran-app
         run: |
           npm ci
           npm run build
@@ -32,6 +39,6 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.QURAN_AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: upload
-          app_location: quran-app/dist
-          api_location: quran-app/api
+          app_location: dist
+          api_location: api
           skip_app_build: true
