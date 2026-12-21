@@ -73,8 +73,22 @@ Do not lower the offset, submit older runs after newer builds, or reuse a rerun
 as a new store build. See the [Android](ANDROID_BUILD_GUIDE.md) and
 [iOS](IOS_BUILD_GUIDE.md) guides for continuity limits and explicit store publishing.
 
-Required deployment secrets: `QURAN_AZURE_STATIC_WEB_APPS_API_TOKEN` and
-`AZURE_FUNCTIONAPP_PUBLISH_PROFILE`. The speech-token API also uses the existing
+The frontend requires secret `QURAN_AZURE_STATIC_WEB_APPS_API_TOKEN`.
+The backend uses Azure OIDC, not a publish-profile secret. Configure a
+user-assigned managed identity with **Website Contributor** scoped only to
+the existing `quran-ai-func` function app. Its federated credential must use
+issuer `https://token.actions.githubusercontent.com`, audience
+`api://AzureADTokenExchange`, and subject
+`repo:azmilmacksood/mushaf:ref:refs/heads/main`. Set repository variables
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` for that identity.
+The deployment job grants only `id-token: write` and `contents: read` and runs
+only on `main`, including manual dispatches. `azure/login` authenticates before
+`Azure/functions-action` resolves the existing Linux Consumption hosting plan.
+Keep its URL-valued `WEBSITE_RUN_FROM_PACKAGE`: external package storage is the
+supported default for that plan, and must not be cleared to force ZIP deployment.
+See the [official Functions action guidance](https://github.com/Azure/functions-action/tree/v1#use-oidc-recommended).
+
+The speech-token API also uses the existing
 Azure application settings (not repository secrets). Native signing and optional
 Apple upload secret names are listed in the native guides. Preserve Azure runtime
 settings, including the Classic/Scholar deployment and speech configuration.
