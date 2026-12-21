@@ -31,8 +31,10 @@ public/data/qcf4/
 
 # Local verification output and signing material
 playwright-report/
+test-results/
 *.tsbuildinfo
 *.keystore
+/android/app/release.keystore
 *.jks
 *.p12
 *.p8
